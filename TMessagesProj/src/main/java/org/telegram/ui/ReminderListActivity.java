@@ -85,18 +85,8 @@ public class ReminderListActivity extends BaseFragment {
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false));
         listView.setVerticalScrollBarEnabled(false);
         listView.setAdapter(adapter = new ListAdapter());
-        listView.setPadding(0, 0, 0, dp(76));
+        listView.setPadding(0, 0, 0, 0);
         frameLayout.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-
-        final TextView createButton = new TextView(context);
-        createButton.setText("新建自定义提醒");
-        createButton.setGravity(android.view.Gravity.CENTER);
-        createButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 15);
-        createButton.setTypeface(AndroidUtilities.bold());
-        createButton.setTextColor(0xffffffff);
-        createButton.setBackground(Theme.createRoundRectDrawable(dp(10), Theme.getColor(Theme.key_featuredStickers_addButton)));
-        createButton.setOnClickListener(v -> showCreateCustomReminder());
-        frameLayout.addView(createButton, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, android.view.Gravity.BOTTOM | android.view.Gravity.FILL_HORIZONTAL, 16, 0, 16, 16));
 
         listView.setOnItemClickListener((view, position) -> {
             if (adapter.isRow(position)) {

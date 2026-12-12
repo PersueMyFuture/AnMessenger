@@ -7595,6 +7595,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             searchAnimator = null;
         }
         searchIsShowed = show;
+        updateDndFallbackBanner();
         glassEngine.invalidate();
         if (!show) {
             updateFilterTabs(false, animated);
@@ -13733,8 +13734,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (remindersCount > 0) {
             final org.telegram.ui.ActionBar.ActionBarMenuSubItem lastItem = io.getLast();
             if (lastItem != null) {
+                lastItem.setPadding(lastItem.getPaddingLeft(), lastItem.getPaddingTop(), dp(34), lastItem.getPaddingBottom());
                 final org.telegram.ui.Components.ReminderBadge badge = new org.telegram.ui.Components.ReminderBadge(getContext());
-                lastItem.addView(badge, LayoutHelper.createFrame(18, 18, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, dp(18), 0));
+                lastItem.addView(badge, LayoutHelper.createFrame(16, 16, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, dp(10), 0));
                 badge.setCount(remindersCount);
             }
         }

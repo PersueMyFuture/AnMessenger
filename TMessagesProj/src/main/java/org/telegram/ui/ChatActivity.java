@@ -41444,6 +41444,27 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
+        @Override
+        public void didPressReminderLabel(ChatMessageCell cell) {
+            final MessageObject msg = cell.getMessageObject();
+            if (msg == null || getParentActivity() == null) {
+                return;
+            }
+            if (MessageReminder.getReminderTime(msg.getDialogId(), msg.getId()) <= 0) {
+                return;
+            }
+            ItemOptions io = new ItemOptions(getParentActivity());
+            io.add(R.drawable.menu_premium_clock_add, "修改提醒时间", () -> showReminderEdit(msg));
+            io.add(R.drawable.msg_delete, "删除提醒", true, () -> {
+                MessageReminder.cancel(getParentActivity(), msg.getDialogId(), msg.getId());
+                updateVisibleRows();
+                if (getParentActivity() != null) {
+                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, "提醒已删除").show();
+                }
+            });
+            io.show();
+        }
+
         public void didPressUserStatus(ChatMessageCell cell, TLRPC.User user, TLRPC.Document document, String giftSlug) {
             if (cell == null) {
                 return;
@@ -48115,6 +48136,36 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             showReminderTextDialog(reminderDialogId, reminderMessageId, reminderText, time);
+        }, null, new AlertsCreator.ScheduleDatePickerColors(themeDelegate), themeDelegate);
+    }
+
+    private void showReminderEdit(MessageObject message) {
+        if (getParentActivity() == null || message == null) {
+            return;
+        }
+        final long oldTime = MessageReminder.getReminderTime(message.getDialogId(), message.getId());
+        if (oldTime <= 0) {
+            return;
+        }
+        String t = "";
+        if (message.caption != null && message.caption.length() > 0) {
+            t = message.caption.toString();
+        } else if (message.messageText != null && message.messageText.length() > 0) {
+            t = message.messageText.toString();
+        }
+        final String text = t;
+        AlertsCreator.createScheduleDatePickerDialog(getParentActivity(), "修改提醒时间", dialog_id, (int) (oldTime / 1000L), 0, true, (notify, scheduleDate, scheduleRepeatPeriod) -> {
+            if (scheduleDate <= 0) {
+                return;
+            }
+            final long time = scheduleDate * 1000L;
+            if (time <= System.currentTimeMillis()) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "请选择未来的时间").show();
+                return;
+            }
+            MessageReminder.cancel(getParentActivity(), message.getDialogId(), message.getId());
+            MessageReminder.schedule(getParentActivity(), currentAccount, message.getDialogId(), message.getId(), text, time);
+            updateVisibleRows();
         }, null, new AlertsCreator.ScheduleDatePickerColors(themeDelegate), themeDelegate);
     }
 

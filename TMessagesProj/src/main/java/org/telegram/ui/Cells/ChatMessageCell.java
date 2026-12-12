@@ -583,6 +583,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         }
 
+        default void didPressReminderLabel(ChatMessageCell cell) {
+        }
+
         default void didPressUserAvatar(ChatMessageCell cell, TLRPC.User user, float touchX, float touchY, boolean asForward) {
         }
 
@@ -1672,6 +1675,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     public int timeWidth;
     int timeTextWidth;
     public int timeX;
+    private float reminderLabelLeft;
+    private float reminderLabelRight;
+    private float reminderLabelTop;
+    private float reminderLabelBottom;
     public int signWidth;
     CharSequence currentTimeString;
     boolean drawTime = true;
@@ -4370,6 +4377,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lastTouchDownTime = event.getDownTime();
+
+        if (event.getActionMasked() == MotionEvent.ACTION_UP && reminderLabelRight > reminderLabelLeft
+                && event.getX() >= reminderLabelLeft && event.getX() <= reminderLabelRight
+                && event.getY() >= reminderLabelTop && event.getY() <= reminderLabelBottom) {
+            if (delegate != null) {
+                delegate.didPressReminderLabel(this);
+            }
+            return true;
+        }
         if (currentMessageObject == null || delegate != null && !delegate.canPerformActions() || animationRunning) {
             if (currentMessageObject != null && currentMessageObject.richLayout != null
                     && (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL)) {
@@ -21722,6 +21738,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
 
+        reminderLabelLeft = reminderLabelRight = reminderLabelTop = reminderLabelBottom = 0;
         if (currentMessageObject != null && !currentMessageObject.notime && timeWidth > 0) {
             final long reminderTime = MessageReminder.getReminderTime(currentMessageObject.getDialogId(), currentMessageObject.getId());
             if (reminderTime > 0) {
@@ -21737,6 +21754,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 final float labelWidth = Theme.chat_timePaint.measureText(label.toString());
                 final float labelX = Math.max(getTimeX(), getTimeX() + timeWidth - labelWidth);
                 canvas.drawText(label.toString(), labelX, getTimeY() - dp(3), Theme.chat_timePaint);
+                reminderLabelLeft = labelX - dp(2);
+                reminderLabelRight = labelX + labelWidth + dp(2);
+                reminderLabelBottom = getTimeY() + dp(2);
+                reminderLabelTop = reminderLabelBottom - dp(16);
                 Theme.chat_timePaint.setColor(oldColor);
             }
         }

@@ -181,6 +181,7 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.SendMessageChatArguments;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessageReminder;
 import org.telegram.messenger.MessagePreviewParams;
 import org.telegram.messenger.MessageSuggestionParams;
 import org.telegram.messenger.MessagesController;
@@ -41444,7 +41445,6 @@ public class ChatActivity extends BaseFragment implements
         }
 
         @Override
-        @Override
         public void didPressReminderLabel(ChatMessageCell cell) {
             final MessageObject msg = cell.getMessageObject();
             if (msg == null || getParentActivity() == null) {
@@ -41453,7 +41453,7 @@ public class ChatActivity extends BaseFragment implements
             if (MessageReminder.getReminderTime(msg.getDialogId(), msg.getId()) <= 0) {
                 return;
             }
-            ItemOptions io = new ItemOptions(getParentActivity());
+            ItemOptions io = ItemOptions.makeOptions(ChatActivity.this, fragmentView);
             io.add(R.drawable.menu_premium_clock_add, "修改提醒时间", () -> showReminderEdit(msg));
             io.add(R.drawable.msg_delete, "删除提醒", true, () -> {
                 MessageReminder.cancel(getParentActivity(), msg.getDialogId(), msg.getId());

@@ -59,7 +59,8 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_WHITELIST_HEADER = 11;
     private static final int ID_SEND_AS = 12;
     private static final int ID_GIF = 13;
-    private static final int ID_HASHTAG = 13;
+    private static final int ID_HASHTAG = 14;
+    private static final int ID_MX = 15;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -132,6 +133,9 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_GIF) {
                 OtherFeatures.setGifVideoUi(!OtherFeatures.isGifVideoUi());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isGifVideoUi());
+            } else if (item.id == ID_MX) {
+                OtherFeatures.setMxPlayerGestures(!OtherFeatures.isMxPlayerGestures());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isMxPlayerGestures());
             } else if (item.id == ID_WHITELIST) {
                 presentFragment(new DndWhitelistActivity());
             } else if (item.id == ID_SEND_AS) {
@@ -190,6 +194,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "显示"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_GIF, "GIF 左右翻页", "开启后 GIF 查看器内可左右滑切换上一个/下一个（相册和聊天预览都生效）。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MX, "视频手势增强 (MX Player)", "开启后视频播放支持：左右滑跳进度、左半屏上下滑调亮度、右半屏上下滑调音量、长按 2 倍速、进度条旁上/下一个按钮；关闭恢复默认。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
@@ -275,6 +280,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isStoriesTouch();
                 } else if (item.id == ID_GIF) {
                     checked = OtherFeatures.isGifVideoUi();
+                } else if (item.id == ID_MX) {
+                    checked = OtherFeatures.isMxPlayerGestures();
                 } else if (item.id == ID_REMIND) {
                     checked = OtherFeatures.isRemindersEnabled();
                 } else if (item.id == ID_SEND_AS) {

@@ -19306,7 +19306,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return false;
         }
 
-        if (videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
             if (mxHandleTouch(ev)) {
                 return true;
             }
@@ -21147,7 +21147,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
-        if (videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
             if (!mxLongPressActive) {
                 mxLongPressActive = true;
                 mxSavedSpeed = currentVideoSpeed;
@@ -21338,7 +21338,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     @Override
     public boolean onDoubleTap(MotionEvent e) {
-        if (videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
             if (videoPlayer.isPlaying()) {
                 pauseVideoOrWeb();
                 photoProgressViews[0].setBackgroundState(PROGRESS_PLAY, true, true);

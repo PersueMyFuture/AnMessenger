@@ -65,7 +65,7 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
     public GifVideoOverlay(Context context) {
         super(context);
         setClickable(false);
-        setBackgroundColor(Color.TRANSPARENT);
+        setBackgroundColor(Color.BLACK);
 
         textureView = new TextureView(context);
         addView(textureView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));

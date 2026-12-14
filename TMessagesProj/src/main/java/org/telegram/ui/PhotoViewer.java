@@ -10072,15 +10072,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (OtherFeatures.isGifVideoUi() && messageObject != null && messageObject.isGif() && !messageObject.isVideo()) {
             java.io.File file = org.telegram.messenger.FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner);
             if (file != null && file.exists()) {
-                if (centerImage != null) centerImage.setVisibility(View.INVISIBLE);
                 gifVideoOverlay.play(Uri.fromFile(file), () -> {
-                    if (centerImage != null) centerImage.setVisibility(View.VISIBLE);
                 });
                 return;
             }
         }
         gifVideoOverlay.stop();
-        if (centerImage != null) centerImage.setVisibility(View.VISIBLE);
     }
 
     private void updateVideoPlayerTime() {

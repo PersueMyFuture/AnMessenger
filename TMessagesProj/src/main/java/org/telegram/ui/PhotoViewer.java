@@ -9809,20 +9809,30 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setTextSize(14);
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
+        android.graphics.drawable.GradientDrawable videoBtnBg1 = new android.graphics.drawable.GradientDrawable();
+        videoBtnBg1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        videoBtnBg1.setColor(0x66000000);
         videoPlayerPrevButton = new SimpleTextView(containerView.getContext());
         videoPlayerPrevButton.setText("\u23ee");
-        videoPlayerPrevButton.setTextSize(18);
+        videoPlayerPrevButton.setTextSize(24);
         videoPlayerPrevButton.setTextColor(0xffffffff);
         videoPlayerPrevButton.setGravity(Gravity.CENTER);
+        videoPlayerPrevButton.setMaxLines(2);
+        videoPlayerPrevButton.setBackground(videoBtnBg1);
         videoPlayerPrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
-        videoPlayerControlFrameLayout.addView(videoPlayerPrevButton, LayoutHelper.createFrame(36, 36, Gravity.LEFT | Gravity.BOTTOM, 8, 0, 0, 6));
+        containerView.addView(videoPlayerPrevButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+        android.graphics.drawable.GradientDrawable videoBtnBg2 = new android.graphics.drawable.GradientDrawable();
+        videoBtnBg2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        videoBtnBg2.setColor(0x66000000);
         videoPlayerNextButton = new SimpleTextView(containerView.getContext());
         videoPlayerNextButton.setText("\u23ed");
-        videoPlayerNextButton.setTextSize(18);
+        videoPlayerNextButton.setTextSize(24);
         videoPlayerNextButton.setTextColor(0xffffffff);
         videoPlayerNextButton.setGravity(Gravity.CENTER);
+        videoPlayerNextButton.setMaxLines(2);
+        videoPlayerNextButton.setBackground(videoBtnBg2);
         videoPlayerNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
-        videoPlayerControlFrameLayout.addView(videoPlayerNextButton, LayoutHelper.createFrame(36, 36, Gravity.LEFT | Gravity.BOTTOM, 48, 0, 0, 6));
+        containerView.addView(videoPlayerNextButton, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
 
         exitFullscreenButton = new ImageView(containerView.getContext());
         exitFullscreenButton.setImageResource(R.drawable.msg_minvideo);
@@ -10110,6 +10120,30 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return caption;
     }
 
+    private void mxApplyArrowCutoutInsets(android.view.View v, boolean left) {
+        if (v == null || containerView == null) return;
+        int base = dp(12);
+        int inset = base;
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowInsets wi = containerView.getRootWindowInsets();
+            if (wi != null) {
+                android.view.DisplayCutout dc = wi.getDisplayCutout();
+                if (dc != null) {
+                    inset += left ? dc.getSafeInsetLeft() : dc.getSafeInsetRight();
+                }
+            }
+        }
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams flp = (android.widget.FrameLayout.LayoutParams) lp;
+            if (left) {
+                if (flp.leftMargin != inset) { flp.leftMargin = inset; v.setLayoutParams(flp); }
+            } else {
+                if (flp.rightMargin != inset) { flp.rightMargin = inset; v.setLayoutParams(flp); }
+            }
+        }
+    }
+
     private void updateMxNavButtons() {
         int mxTotal = placeProvider != null ? placeProvider.getTotalImageCount() : 0;
         boolean canPrev = leftImage != null && leftImage.hasImageSet() && currentIndex > 0;
@@ -10118,12 +10152,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             boolean show = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo();
             videoPlayerPrevButton.setVisibility(show && canPrev ? View.VISIBLE : View.INVISIBLE);
             videoPlayerNextButton.setVisibility(show && canNext ? View.VISIBLE : View.INVISIBLE);
+            mxApplyArrowCutoutInsets(videoPlayerPrevButton, true);
+            mxApplyArrowCutoutInsets(videoPlayerNextButton, false);
         }
         boolean photoMode = videoPlayer == null && currentMessageObject != null && !currentMessageObject.isVideo();
         if (photoMode && isActionBarVisible && (canPrev || canNext)) {
             ensureImageNavButtons();
             imagePrevButton.setVisibility(canPrev ? View.VISIBLE : View.INVISIBLE);
             imageNextButton.setVisibility(canNext ? View.VISIBLE : View.INVISIBLE);
+            mxApplyArrowCutoutInsets(imagePrevButton, true);
+            mxApplyArrowCutoutInsets(imageNextButton, false);
         } else {
             if (imagePrevButton != null) imagePrevButton.setVisibility(View.GONE);
             if (imageNextButton != null) imageNextButton.setVisibility(View.GONE);

@@ -306,7 +306,6 @@ import org.telegram.ui.Components.VideoCompressButton;
 import org.telegram.ui.Components.VideoEditTextureView;
 import org.telegram.ui.Components.VideoForwardDrawable;
 import org.telegram.ui.Components.VideoPlayer;
-import org.telegram.ui.Components.GifVideoOverlay;
 import org.telegram.ui.Components.VideoPlayerSeekBar;
 import org.telegram.ui.Components.VideoSeekPreviewImage;
 import org.telegram.ui.Components.VideoTimelinePlayView;
@@ -1105,7 +1104,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private SimpleTextView videoPlayerTime;
     private ImageView exitFullscreenButton;
     private VideoPlayerSeekBar videoPlayerSeekbar;
-    private GifVideoOverlay gifVideoOverlay;
     private View videoPlayerSeekbarView;
     private VideoSeekPreviewImage videoPreviewFrame;
     private AnimatorSet videoPreviewFrameAnimation;
@@ -4981,9 +4979,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         actionBarBackButtonDrawableGlass = null;
         actionBarContainer = new PhotoViewerActionBarContainer(activity);
         actionBar.addView(actionBarContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.FILL));
-        gifVideoOverlay = new GifVideoOverlay(activity);
-        gifVideoOverlay.setVisibility(View.GONE);
-        containerView.addView(gifVideoOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         containerView.addView(actionBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
 
         countView = new PhotoCountView(activity);
@@ -10067,19 +10062,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return caption;
     }
 
-    private void maybeStartGifVideoOverlay(MessageObject messageObject) {
-        if (gifVideoOverlay == null || containerView == null) return;
-        if (OtherFeatures.isGifVideoUi() && messageObject != null && messageObject.isGif() && !messageObject.isVideo()) {
-            java.io.File file = org.telegram.messenger.FileLoader.getInstance(currentAccount).getPathToMessage(messageObject.messageOwner);
-            if (file != null && file.exists()) {
-                gifVideoOverlay.play(Uri.fromFile(file), () -> {
-                });
-                return;
-            }
-        }
-        gifVideoOverlay.stop();
-    }
-
     private void updateVideoPlayerTime() {
         Arrays.fill(videoPlayerCurrentTime, 0);
         Arrays.fill(videoPlayerTotalTime, 0);
@@ -14707,7 +14689,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             newMessageObject.updateTranslation();
             isLivePhoto = newMessageObject.isLivePhoto();
             isVideo = newMessageObject.isVideo();
-            maybeStartGifVideoOverlay(newMessageObject);
 
             title = FilteredSearchView.createFromInfoString(newMessageObject, opennedFromMedia && !openedFromProfile, 0);
             CharSequence subtitle = null;
@@ -15870,7 +15851,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             isLivePhoto = newMessageObject.isLivePhoto();
             isVideo = newMessageObject.isVideo();
-            maybeStartGifVideoOverlay(newMessageObject);
             if (newMessageObject.isSponsored()) {
                 AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
             }
@@ -16571,6 +16551,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (a == 0 && currentMessageObject != null && currentMessageObject.isGif()) {
                 AnimatedFileDrawable gifAnimation = centerImage.getAnimation();
                 if (gifAnimation != null && gifAnimation.hasBitmap()) {
+                    photoProgressViews[a].setBackgroundState(PROGRESS_NONE, animated, true);
+                    return;
+                }
+                java.io.File gifFile = org.telegram.messenger.FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
+                if (gifFile != null && gifFile.exists()) {
                     photoProgressViews[a].setBackgroundState(PROGRESS_NONE, animated, true);
                     return;
                 }

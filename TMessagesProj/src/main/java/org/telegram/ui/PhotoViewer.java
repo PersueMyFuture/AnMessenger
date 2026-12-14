@@ -9707,6 +9707,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (photoViewerWebView != null && photoViewerWebView.isYouTube() && videoPreviewFrame != null) {
                     videoPreviewFrame.setProgressForYouTube(photoViewerWebView, progress, videoPlayerSeekbar.getWidth());
                 } else if (videoPlayer != null && videoPreviewFrame != null) {
+                    videoPreviewFrame.open(currentMessageObject, videoPlayer);
                     videoPreviewFrame.setProgress(currentMessageObject, progress, videoPlayerSeekbar.getWidth());
                 }
                 showVideoSeekPreviewPosition(true);
@@ -19298,6 +19299,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (videoPreviewFrame != null && videoPlayer != null && currentMessageObject != null) {
                     float prog = max > 0 ? (float) mxSeekTarget / max : 0f;
                     needShowOnReady = true;
+                    videoPreviewFrame.open(currentMessageObject, videoPlayer);
                     videoPreviewFrame.setProgress(currentMessageObject, prog, videoPlayerSeekbar.getWidth());
                     showVideoSeekPreviewPosition(true);
                     updateVideoSeekPreviewPosition();

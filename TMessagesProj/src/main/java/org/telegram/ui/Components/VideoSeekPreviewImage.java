@@ -265,7 +265,7 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
                 return;
             }
             final int bitmapSize = Math.max(300, dp(150));
-            Bitmap bitmap = fileDrawable.getFrameAtTime(time, false);
+            Bitmap bitmap = fileDrawable.getFrameAtTime(time, true);
 //            final long resultedTime = fileDrawable.getProgressMs();
 //            if (Math.abs(time - resultedTime) > Math.max(1500, 0.10f * duration)) {
 //                bitmap = fileDrawable.getFrameAtTime(time, true);

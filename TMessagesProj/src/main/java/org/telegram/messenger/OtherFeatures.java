@@ -38,6 +38,7 @@ public class OtherFeatures {
     public static final String KEY_HASHTAG_IN_CHAT = "other_hashtag_in_chat";
     public static final String KEY_GIF_VIDEO_UI = "other_gif_video_ui";
     public static final String KEY_MX_PLAYER_GESTURES = "other_mx_player_gestures";
+    public static final String KEY_PULL_DOWN_NEXT = "other_pull_down_next";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -292,6 +293,14 @@ public class OtherFeatures {
 
     public static boolean isMxPlayerGestures() {
         return prefs().getBoolean(KEY_MX_PLAYER_GESTURES, true);
+    }
+
+    public static boolean isPullDownNext() {
+        return prefs().getBoolean(KEY_PULL_DOWN_NEXT, true);
+    }
+
+    public static void setPullDownNext(boolean value) {
+        prefs().edit().putBoolean(KEY_PULL_DOWN_NEXT, value).apply();
     }
 
     public static void setMxPlayerGestures(boolean value) {

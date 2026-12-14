@@ -16548,6 +16548,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             index -= 1;
         }
         if (currentFileNames[a] != null) {
+            if (a == 0 && currentMessageObject != null && currentMessageObject.isGif()) {
+                AnimatedFileDrawable gifAnimation = centerImage.getAnimation();
+                if (gifAnimation != null && gifAnimation.hasBitmap()) {
+                    photoProgressViews[a].setBackgroundState(PROGRESS_NONE, animated, true);
+                    return;
+                }
+            }
             File f1 = null;
             File f2 = null;
             boolean fileExist = false;

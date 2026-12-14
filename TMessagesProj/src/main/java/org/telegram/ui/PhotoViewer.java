@@ -10470,6 +10470,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         final boolean currentIsGif = OtherFeatures.isGifVideoUi() && currentMessageObject != null && currentMessageObject.isGif();
         if (currentIsGif) {
             muteVideo = true;
+            isCurrentVideo = true;
         }
         if (!preview) {
             currentPlayingVideoFile = uri;
@@ -15863,7 +15864,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 newMessageObject.openedInViewer = true;
             }
             isLivePhoto = newMessageObject.isLivePhoto();
-            isVideo = newMessageObject.isVideo();
+            isVideo = newMessageObject.isVideo() || (OtherFeatures.isGifVideoUi() && newMessageObject.isGif());
             if (newMessageObject.isSponsored()) {
                 AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
             }

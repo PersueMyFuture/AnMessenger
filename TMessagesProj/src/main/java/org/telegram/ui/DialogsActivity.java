@@ -6886,7 +6886,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions.dismiss();
             filterOptions = null;
         }
-        final boolean hideAllChatsTab = !temporaryShowFolderTabs && MessagesController.getGlobalMainSettings().getBoolean("hideAllChatsTab", false);
+        final boolean hideAllChatsTab = !temporaryShowFolderTabs && MessagesController.getMainSettings(currentAccount).getBoolean("hideAllChatsTab", false);
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         if (filters.size() > 1) {
             if (force || filterTabsView.getVisibility() != View.VISIBLE) {
@@ -13734,9 +13734,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (remindersCount > 0) {
             final org.telegram.ui.ActionBar.ActionBarMenuSubItem lastItem = io.getLast();
             if (lastItem != null) {
-                lastItem.setPadding(lastItem.getPaddingLeft(), lastItem.getPaddingTop(), dp(34), lastItem.getPaddingBottom());
+                lastItem.setPadding(lastItem.getPaddingLeft(), lastItem.getPaddingTop(), dp(52), lastItem.getPaddingBottom());
                 final org.telegram.ui.Components.ReminderBadge badge = new org.telegram.ui.Components.ReminderBadge(getContext());
-                lastItem.addView(badge, LayoutHelper.createFrame(16, 16, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, dp(10), 0));
+                lastItem.addView(badge, LayoutHelper.createFrame(14, 14, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, dp(6), 0));
                 badge.setCount(remindersCount);
             }
         }

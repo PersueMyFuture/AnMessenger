@@ -692,7 +692,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
         }) : LocaleController.getString(R.string.FolderShowTagsInfo)));
 
         items.add(ItemInner.asCheck(LocaleController.getString(R.string.FilterHideAllFolders)).asHideFoldersRow());
-        items.add(ItemInner.asShadow(LocaleController.getString(R.string.FilterHideAllFoldersInfo)));
+        items.add(ItemInner.asShadow("仅在当前账号生效。开启后聊天列表不再显示「全部」标签，长按标签栏可临时切回。"));
 
         if (adapter != null) {
             if (animated) {
@@ -801,8 +801,9 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
             }
             if (item.viewType == VIEW_TYPE_CHECK) {
                 if (item.hideFolders) {
-                    boolean value = !MessagesController.getGlobalMainSettings().getBoolean("hideAllChatsTab", false);
-                    MessagesController.getGlobalMainSettings().edit().putBoolean("hideAllChatsTab", value).apply();
+                    final android.content.SharedPreferences prefs = MessagesController.getMainSettings(UserConfig.selectedAccount);
+                    boolean value = !prefs.getBoolean("hideAllChatsTab", false);
+                    prefs.edit().putBoolean("hideAllChatsTab", value).apply();
                     ((TextCheckCell) view).setChecked(value);
                     getNotificationCenter().postNotificationName(NotificationCenter.dialogFiltersUpdated);
                     return;
@@ -1216,7 +1217,7 @@ public class FiltersSetupActivity extends BaseFragment implements NotificationCe
                 case VIEW_TYPE_CHECK: {
                     TextCheckCell cell = (TextCheckCell) holder.itemView;
                     if (item.hideFolders) {
-                        cell.setTextAndCheck(item.text, MessagesController.getGlobalMainSettings().getBoolean("hideAllChatsTab", false), divider);
+                        cell.setTextAndCheck(item.text, MessagesController.getMainSettings(UserConfig.selectedAccount).getBoolean("hideAllChatsTab", false), divider);
                         cell.setCheckBoxIcon(0);
                     } else {
                         cell.setTextAndCheck(item.text, getMessagesController().folderTags, divider);

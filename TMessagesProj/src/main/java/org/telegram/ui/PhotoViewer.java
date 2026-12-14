@@ -10108,6 +10108,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         imagePrevButton.setTextColor(0xffffffff);
         imagePrevButton.setGravity(Gravity.CENTER);
         imagePrevButton.setText("\u2039");
+        imagePrevButton.setMaxLines(2);
         imagePrevButton.setBackground(d1);
         imagePrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
         containerView.addView(imagePrevButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
@@ -10119,6 +10120,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         imageNextButton.setTextColor(0xffffffff);
         imageNextButton.setGravity(Gravity.CENTER);
         imageNextButton.setText("\u203a");
+        imageNextButton.setMaxLines(2);
         imageNextButton.setBackground(d2);
         imageNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
         containerView.addView(imageNextButton, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
@@ -19334,6 +19336,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             mxHintView.setTypeface(AndroidUtilities.bold());
             mxHintView.setGravity(Gravity.CENTER);
             mxHintView.setPadding(dp(16), dp(10), dp(16), dp(10));
+            mxHintView.setMaxLines(2);
+            mxHintView.setElevation(dp(10));
             android.graphics.drawable.GradientDrawable hintBg = new android.graphics.drawable.GradientDrawable();
             hintBg.setColor(0xB3000000);
             hintBg.setCornerRadius(dp(10));

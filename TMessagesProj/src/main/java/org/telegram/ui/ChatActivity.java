@@ -38089,11 +38089,18 @@ public class ChatActivity extends BaseFragment implements
                     processExternalUrl(0, str, url, cell, false, false);
                 }
             } else if (str.startsWith("#") || str.startsWith("$")) {
+                String hashtag = str;
+                final int at = hashtag.indexOf('@');
+                if (at > 0) {
+                    hashtag = hashtag.substring(0, at);
+                }
                 if (chatMode == MODE_SCHEDULED || chatMode == MODE_PINNED || chatMode == MODE_SEARCH) {
                     chatActivityDelegate.openHashtagSearch(str);
                     if (chatMode != MODE_SEARCH) {
                         finishFragment();
                     }
+                } else if (org.telegram.messenger.OtherFeatures.isHashtagSearchInChat()) {
+                    openHashtagSearch(hashtag);
                 } else if (str.contains("@")) {
                     presentFragment(new HashtagActivity(str, resourceProvider));
                 } else {

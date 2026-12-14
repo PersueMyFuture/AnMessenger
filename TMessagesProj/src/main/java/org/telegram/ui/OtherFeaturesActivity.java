@@ -58,6 +58,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_WHITELIST = 10;
     private static final int ID_WHITELIST_HEADER = 11;
     private static final int ID_SEND_AS = 12;
+    private static final int ID_HASHTAG = 13;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -132,6 +133,9 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_SEND_AS) {
                 OtherFeatures.setShowSendAsButton(!OtherFeatures.showSendAsButton());
                 ((TextCheckCell) view).setChecked(OtherFeatures.showSendAsButton());
+            } else if (item.id == ID_HASHTAG) {
+                OtherFeatures.setHashtagSearchInChat(!OtherFeatures.isHashtagSearchInChat());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isHashtagSearchInChat());
             } else if (item.id == ID_REMIND) {
                 OtherFeatures.setRemindersEnabled(!OtherFeatures.isRemindersEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isRemindersEnabled());
@@ -178,6 +182,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "消息"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_REMIND, "消息定时提醒", "开启后，长按聊天中的消息可在菜单里设置「定时提醒」，到点弹出通知，点击通知跳转到该消息。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_AS, "显示切换发言身份按钮", "关闭后输入框左侧不显示发言身份头像。重新进入聊天生效。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HASHTAG, "标签搜索在当前聊天", "点击消息里的 #标签 时，直接在当前聊天的搜索页里查找；关闭后恢复为打开公开帖子搜索。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "显示"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
@@ -267,6 +272,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isRemindersEnabled();
                 } else if (item.id == ID_SEND_AS) {
                     checked = OtherFeatures.showSendAsButton();
+                } else if (item.id == ID_HASHTAG) {
+                    checked = OtherFeatures.isHashtagSearchInChat();
                 } else {
                     return;
                 }

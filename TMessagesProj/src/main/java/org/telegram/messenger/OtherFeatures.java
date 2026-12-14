@@ -35,6 +35,7 @@ public class OtherFeatures {
     public static final String KEY_SHOW_SEND_AS = "other_show_send_as";
     public static final String KEY_REMINDERS = "other_reminders";
     public static final String KEY_DND_WHITELIST = "other_dnd_whitelist";
+    public static final String KEY_HASHTAG_IN_CHAT = "other_hashtag_in_chat";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -241,6 +242,14 @@ public class OtherFeatures {
 
     public static void clearDndWhitelist() {
         prefs().edit().remove(KEY_DND_WHITELIST).apply();
+    }
+
+    public static boolean isHashtagSearchInChat() {
+        return prefs().getBoolean(KEY_HASHTAG_IN_CHAT, true);
+    }
+
+    public static void setHashtagSearchInChat(boolean value) {
+        prefs().edit().putBoolean(KEY_HASHTAG_IN_CHAT, value).apply();
     }
 
     public static boolean isRemindersEnabled() {

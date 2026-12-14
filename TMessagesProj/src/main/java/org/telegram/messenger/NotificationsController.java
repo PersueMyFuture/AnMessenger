@@ -4186,7 +4186,7 @@ public class NotificationsController extends BaseController implements Notificat
     private boolean isAnyPushWhitelisted() {
         for (int i = 0; i < pushMessages.size(); i++) {
             MessageObject messageObject = pushMessages.get(i);
-            if (OtherFeatures.isDndWhitelisted(messageObject.getDialogId())) {
+            if (OtherFeatures.isDndWhitelisted(messageObject.getDialogId(), currentAccount)) {
                 return true;
             }
         }
@@ -4198,7 +4198,7 @@ public class NotificationsController extends BaseController implements Notificat
             dismissNotification();
             return;
         }
-        if (OtherFeatures.isDndActiveNow() && OtherFeatures.getDndMode() == OtherFeatures.MODE_DEFER && !isAnyPushWhitelisted()) {
+        if (OtherFeatures.isDndActiveNow(currentAccount) && OtherFeatures.getDndMode(currentAccount) == OtherFeatures.MODE_DEFER && !isAnyPushWhitelisted()) {
             MessageObject lastPush = null;
             for (int i = pushMessages.size() - 1; i >= 0; i--) {
                 MessageObject pushMessage = pushMessages.get(i);
@@ -4208,7 +4208,7 @@ public class NotificationsController extends BaseController implements Notificat
                 }
             }
             if (lastPush != null) {
-                OtherFeatures.countDeferredPush(lastPush.messageOwner.date, lastPush.getId());
+                OtherFeatures.countDeferredPush(lastPush.messageOwner.date, lastPush.getId(), currentAccount);
             }
             return;
         }
@@ -5014,7 +5014,7 @@ public class NotificationsController extends BaseController implements Notificat
                     FileLog.w("show dialog notification with id " + id + " " + dialogId +  " user=" + user + " chat=" + chat);
                 }
                 try {
-                    if (OtherFeatures.isDndActiveNow() && !OtherFeatures.isDndWhitelisted(dialogId)) {
+                    if (OtherFeatures.isDndActiveNow(currentAccount) && !OtherFeatures.isDndWhitelisted(dialogId, currentAccount)) {
                         notification.setSilent(true);
                     }
                     notificationManager.notify(id, notification.build());

@@ -13729,17 +13729,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         io.setColors(getThemedColor(Theme.key_actionBarDefaultTitle), getThemedColor(Theme.key_actionBarDefaultTitle));
         io.setDimAlpha(0x08);
 
-        io.add(R.drawable.menu_premium_clock_add, "待提醒消息", () -> presentFragment(new ReminderListActivity()));
         final int remindersCount = org.telegram.messenger.MessageReminder.countAll();
-        if (remindersCount > 0) {
-            final org.telegram.ui.ActionBar.ActionBarMenuSubItem lastItem = io.getLast();
-            if (lastItem != null) {
-                lastItem.setPadding(lastItem.getPaddingLeft(), lastItem.getPaddingTop(), dp(52), lastItem.getPaddingBottom());
-                final org.telegram.ui.Components.ReminderBadge badge = new org.telegram.ui.Components.ReminderBadge(getContext());
-                lastItem.addView(badge, LayoutHelper.createFrame(14, 14, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, dp(6), 0));
-                badge.setCount(remindersCount);
-            }
-        }
+        io.add(R.drawable.menu_premium_clock_add, remindersCount > 0 ? "待提醒消息 (" + remindersCount + ")" : "待提醒消息", () -> presentFragment(new ReminderListActivity()));
         io.addGap();
 
         final Activity activity = getParentActivity();

@@ -43,11 +43,19 @@ public class OtherFeatures {
     private static boolean started;
 
     public static SharedPreferences prefs() {
-        return MessagesController.getGlobalMainSettings();
+        return prefs(UserConfig.selectedAccount);
+    }
+
+    public static SharedPreferences prefs(int account) {
+        return MessagesController.getMainSettings(account >= 0 ? account : UserConfig.selectedAccount);
     }
 
     public static boolean isDndEnabled() {
-        return prefs().getBoolean(KEY_DND_ENABLED, false);
+        return isDndEnabled(UserConfig.selectedAccount);
+    }
+
+    public static boolean isDndEnabled(int account) {
+        return prefs(account).getBoolean(KEY_DND_ENABLED, false);
     }
 
     public static void setDndEnabled(boolean value) {
@@ -55,7 +63,11 @@ public class OtherFeatures {
     }
 
     public static int getDndStart() {
-        return prefs().getInt(KEY_DND_START, 23 * 60);
+        return getDndStart(UserConfig.selectedAccount);
+    }
+
+    public static int getDndStart(int account) {
+        return prefs(account).getInt(KEY_DND_START, 23 * 60);
     }
 
     public static void setDndStart(int minutes) {
@@ -63,7 +75,11 @@ public class OtherFeatures {
     }
 
     public static int getDndEnd() {
-        return prefs().getInt(KEY_DND_END, 7 * 60);
+        return getDndEnd(UserConfig.selectedAccount);
+    }
+
+    public static int getDndEnd(int account) {
+        return prefs(account).getInt(KEY_DND_END, 7 * 60);
     }
 
     public static void setDndEnd(int minutes) {
@@ -71,7 +87,11 @@ public class OtherFeatures {
     }
 
     public static int getDndMode() {
-        return prefs().getInt(KEY_DND_MODE, MODE_SILENT);
+        return getDndMode(UserConfig.selectedAccount);
+    }
+
+    public static int getDndMode(int account) {
+        return prefs(account).getInt(KEY_DND_MODE, MODE_SILENT);
     }
 
     public static void setDndMode(int mode) {
@@ -79,11 +99,19 @@ public class OtherFeatures {
     }
 
     public static int getPendingCount() {
-        return prefs().getInt(KEY_DND_PENDING, 0);
+        return getPendingCount(UserConfig.selectedAccount);
+    }
+
+    public static int getPendingCount(int account) {
+        return prefs(account).getInt(KEY_DND_PENDING, 0);
     }
 
     public static void setPendingCount(int count) {
-        prefs().edit().putInt(KEY_DND_PENDING, count).apply();
+        setPendingCount(UserConfig.selectedAccount, count);
+    }
+
+    public static void setPendingCount(int account, int count) {
+        prefs(account).edit().putInt(KEY_DND_PENDING, count).apply();
     }
 
     public static int currentMinuteOfDay() {
@@ -92,7 +120,11 @@ public class OtherFeatures {
     }
 
     public static boolean isDndManual() {
-        return prefs().getBoolean(KEY_DND_MANUAL, false);
+        return isDndManual(UserConfig.selectedAccount);
+    }
+
+    public static boolean isDndManual(int account) {
+        return prefs(account).getBoolean(KEY_DND_MANUAL, false);
     }
 
     public static void setDndManual(boolean value) {
@@ -104,7 +136,11 @@ public class OtherFeatures {
     }
 
     public static boolean isDndActiveNow() {
-        return isDndManual() || isDndActive();
+        return isDndActiveNow(UserConfig.selectedAccount);
+    }
+
+    public static boolean isDndActiveNow(int account) {
+        return isDndManual(account) || isActive(currentMinuteOfDay(), account);
     }
 
     public static boolean isDndActive() {
@@ -112,11 +148,15 @@ public class OtherFeatures {
     }
 
     public static boolean isActive(int minute) {
-        if (!isDndEnabled()) {
+        return isActive(minute, UserConfig.selectedAccount);
+    }
+
+    public static boolean isActive(int minute, int account) {
+        if (!isDndEnabled(account)) {
             return false;
         }
-        int start = getDndStart();
-        int end = getDndEnd();
+        int start = getDndStart(account);
+        int end = getDndEnd(account);
         if (start == end) {
             return false;
         }
@@ -127,7 +167,11 @@ public class OtherFeatures {
     }
 
     public static boolean isDndWhitelisted(long dialogId) {
-        String list = prefs().getString(KEY_DND_WHITELIST, "");
+        return isDndWhitelisted(dialogId, UserConfig.selectedAccount);
+    }
+
+    public static boolean isDndWhitelisted(long dialogId, int account) {
+        String list = prefs(account).getString(KEY_DND_WHITELIST, "");
         if (list.isEmpty()) {
             return false;
         }
@@ -165,8 +209,12 @@ public class OtherFeatures {
     }
 
     public static java.util.ArrayList<Long> getDndWhitelistIds() {
+        return getDndWhitelistIds(UserConfig.selectedAccount);
+    }
+
+    public static java.util.ArrayList<Long> getDndWhitelistIds(int account) {
         java.util.ArrayList<Long> result = new java.util.ArrayList<>();
-        String list = prefs().getString(KEY_DND_WHITELIST, "");
+        String list = prefs(account).getString(KEY_DND_WHITELIST, "");
         if (list.isEmpty()) {
             return result;
         }
@@ -180,7 +228,11 @@ public class OtherFeatures {
     }
 
     public static int getDndWhitelistCount() {
-        String list = prefs().getString(KEY_DND_WHITELIST, "");
+        return getDndWhitelistCount(UserConfig.selectedAccount);
+    }
+
+    public static int getDndWhitelistCount(int account) {
+        String list = prefs(account).getString(KEY_DND_WHITELIST, "");
         if (list.isEmpty()) {
             return 0;
         }
@@ -235,6 +287,10 @@ public class OtherFeatures {
     }
 
     public static void countDeferredPush(int date, int id) {
+        countDeferredPush(date, id, UserConfig.selectedAccount);
+    }
+
+    public static void countDeferredPush(int date, int id, int account) {
         long start = getDndPeriodStart();
         if (start > 0 && date < start) {
             return;
@@ -244,7 +300,7 @@ public class OtherFeatures {
         }
         lastCountedDate = date;
         lastCountedId = id;
-        setPendingCount(Math.min(999, getPendingCount() + 1));
+        setPendingCount(account, Math.min(999, getPendingCount(account) + 1));
     }
 
     public static void init(Context context) {

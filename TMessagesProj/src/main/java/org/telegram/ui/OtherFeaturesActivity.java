@@ -168,7 +168,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.clear();
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "免打扰"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MANUAL, "手动免打扰", "开启后立即进入免打扰，不受时段限制。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_DND, "免打扰时段", "在设定时段内自动进入免打扰，按手机本地时间生效，跨天（如 23:00–07:00）自动处理。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_DND, "免打扰时段", "仅对当前账号生效。在设定时段内自动进入免打扰，按手机本地时间生效，跨天（如 23:00–07:00）自动处理。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_START, "开始时间", formatMinutes(OtherFeatures.getDndStart())));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_END, "结束时间", formatMinutes(OtherFeatures.getDndEnd())));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MODE_SILENT, "静默通知", "时段内通知照常出现，但没有声音和震动。"));

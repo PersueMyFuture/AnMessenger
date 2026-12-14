@@ -9748,10 +9748,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         videoPreviewFrame.setTag(show ? 1 : null);
         videoPreviewFrameAnimation = new AnimatorSet();
+        float targetScale = mxSeekPreviewScale();
         videoPreviewFrameAnimation.playTogether(
             ObjectAnimator.ofFloat(videoPreviewFrame, View.ALPHA, show ? 1.0f : 0.0f),
-            ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_X, show ? 1.0f : 0.5f),
-            ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_Y, show ? 1.0f : 0.5f)
+            ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_X, show ? targetScale : 0.5f),
+            ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_Y, show ? targetScale : 0.5f)
         );
         videoPreviewFrameAnimation.setDuration(380);
         videoPreviewFrameAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -10281,15 +10282,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.contact_check, orientationLocked ? "已锁定屏幕方向" : "已恢复自动旋转").show();
         }
     }
-    private void mxUpdateVideoPreviewScale() {
-        if (aspectRatioFrameLayout == null || containerView == null) return;
+    private float mxSeekPreviewScale() {
+        if (containerView == null) return 1f;
         int cw = containerView.getWidth(), ch = containerView.getHeight();
-        if (cw <= 0 || ch <= 0 || videoWidth <= 0 || videoHeight <= 0) return;
-        boolean same = (cw > ch) == (videoWidth > videoHeight);
-        float scale = same ? 1.5f : 1f;
-        if (aspectRatioFrameLayout.getScaleX() != scale) {
-            aspectRatioFrameLayout.setScaleX(scale);
-            aspectRatioFrameLayout.setScaleY(scale);
+        if (cw <= 0 || ch <= 0 || videoWidth <= 0 || videoHeight <= 0) return 1f;
+        return ((cw > ch) == (videoWidth > videoHeight)) ? 1.5f : 1f;
+    }
+    private void mxUpdateVideoPreviewScale() {
+        if (videoPreviewFrame != null && videoPreviewFrame.getTag() != null) {
+            float scale = mxSeekPreviewScale();
+            videoPreviewFrame.setScaleX(scale);
+            videoPreviewFrame.setScaleY(scale);
         }
     }
     private void mxUpdateArrowVerticalAlignment() {

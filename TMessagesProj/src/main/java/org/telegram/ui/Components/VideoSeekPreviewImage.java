@@ -638,7 +638,6 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
             frameDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
             frameDrawable.draw(canvas);
 
-            canvas.drawText(frameTime, (getMeasuredWidth() - timeWidth) / 2f, getMeasuredHeight() - dp(9), textPaint);
         } else if (bitmapToDraw != null && bitmapShader != null) {
             matrix.reset();
             float scale = getMeasuredWidth() / (float) bitmapToDraw.getWidth();
@@ -648,7 +647,6 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
             frameDrawable.setBounds(0, 0, getMeasuredWidth(), getMeasuredHeight());
             frameDrawable.draw(canvas);
 
-            canvas.drawText(frameTime, (getMeasuredWidth() - timeWidth) / 2f, getMeasuredHeight() - dp(9), textPaint);
         }
     }
 

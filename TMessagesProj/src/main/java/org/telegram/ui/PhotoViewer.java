@@ -10469,7 +10469,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void preparePlayer(ArrayList<VideoPlayer.Quality> videoUrises, Uri uri, boolean playWhenReady, boolean preview, MediaController.SavedFilterState savedFilterState, boolean livePhoto, long videoByteOffset) {
         final boolean currentIsGif = currentMessageObject != null && currentMessageObject.isGif();
         if (currentIsGif) {
-            isCurrentVideo = true;
             muteVideo = true;
         }
         if (!preview) {
@@ -10859,6 +10858,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             setVideoPlayerControlVisible(false, true);
         } else {
             setVideoPlayerControlVisible(!isCurrentVideo && !livePhoto, true);
+        }
+        if (currentIsGif) {
+            setVideoPlayerControlVisible(true, true);
         }
         if (!isCurrentVideo) {
             scheduleActionBarHide(playerAutoStarted ? 3000 : 1000);

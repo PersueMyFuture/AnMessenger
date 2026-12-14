@@ -9748,7 +9748,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         };
         videoPlayerSeekbarView.setAccessibilityDelegate(accessibilityDelegate);
         videoPlayerSeekbarView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
-        videoPlayerControlFrameLayout.addView(videoPlayerSeekbarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        videoPlayerControlFrameLayout.addView(videoPlayerSeekbarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.BOTTOM, 92, 0, 0, 0));
 
         videoPlayerSeekbar = new VideoPlayerSeekBar(videoPlayerSeekbarView);
         videoPlayerSeekbar.setHorizontalPadding(dp(2));
@@ -9782,21 +9782,21 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setGravity(Gravity.RIGHT | Gravity.TOP);
         videoPlayerTime.setTextSize(14);
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 76, 0));
+        videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
         videoPlayerPrevButton = new SimpleTextView(containerView.getContext());
         videoPlayerPrevButton.setText("\u23ee");
         videoPlayerPrevButton.setTextSize(18);
         videoPlayerPrevButton.setTextColor(0xffffffff);
         videoPlayerPrevButton.setGravity(Gravity.CENTER);
         videoPlayerPrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
-        videoPlayerControlFrameLayout.addView(videoPlayerPrevButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.TOP, 0, 6, 46, 0));
+        videoPlayerControlFrameLayout.addView(videoPlayerPrevButton, LayoutHelper.createFrame(36, 36, Gravity.LEFT | Gravity.BOTTOM, 8, 0, 0, 6));
         videoPlayerNextButton = new SimpleTextView(containerView.getContext());
         videoPlayerNextButton.setText("\u23ed");
         videoPlayerNextButton.setTextSize(18);
         videoPlayerNextButton.setTextColor(0xffffffff);
         videoPlayerNextButton.setGravity(Gravity.CENTER);
         videoPlayerNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
-        videoPlayerControlFrameLayout.addView(videoPlayerNextButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.TOP, 0, 6, 10, 0));
+        videoPlayerControlFrameLayout.addView(videoPlayerNextButton, LayoutHelper.createFrame(36, 36, Gravity.LEFT | Gravity.BOTTOM, 48, 0, 0, 6));
 
         exitFullscreenButton = new ImageView(containerView.getContext());
         exitFullscreenButton.setImageResource(R.drawable.msg_minvideo);
@@ -10085,6 +10085,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void updateVideoPlayerTime() {
+        if (videoPlayerPrevButton != null) {
+            boolean canPrev = leftImage != null && leftImage.hasImageSet();
+            boolean canNext = rightImage != null && rightImage.hasImageSet();
+            videoPlayerPrevButton.setVisibility(canPrev ? View.VISIBLE : View.INVISIBLE);
+            videoPlayerNextButton.setVisibility(canNext ? View.VISIBLE : View.INVISIBLE);
+        }
         Arrays.fill(videoPlayerCurrentTime, 0);
         Arrays.fill(videoPlayerTotalTime, 0);
         if (videoPlayer != null) {
@@ -19300,7 +19306,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return false;
         }
 
-        if (isCurrentVideo && videoPlayer != null && currentEditMode == EDIT_MODE_NONE && sendPhotoType == 0 && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
+        if (videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
             if (mxHandleTouch(ev)) {
                 return true;
             }
@@ -21141,7 +21147,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
-        if (isCurrentVideo && videoPlayer != null && currentEditMode == EDIT_MODE_NONE && sendPhotoType == 0 && scale <= 1.35f) {
+        if (videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
             if (!mxLongPressActive) {
                 mxLongPressActive = true;
                 mxSavedSpeed = currentVideoSpeed;
@@ -21332,7 +21338,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     @Override
     public boolean onDoubleTap(MotionEvent e) {
-        if (isCurrentVideo && videoPlayer != null && currentEditMode == EDIT_MODE_NONE && sendPhotoType == 0 && scale <= 1.35f) {
+        if (videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
             if (videoPlayer.isPlaying()) {
                 pauseVideoOrWeb();
                 photoProgressViews[0].setBackgroundState(PROGRESS_PLAY, true, true);

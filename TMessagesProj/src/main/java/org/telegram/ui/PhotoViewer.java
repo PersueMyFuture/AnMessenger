@@ -14297,7 +14297,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 menuItem.setSubItemShown(gallery_menu_create_sticker, !noforwards && messageObject.isPhoto() && !messageObject.isLivePhoto());
                 if (messageObject.eventId != 0) {
                     needSearchImageInArr = false;
-                } else if (currentAnimation != null) {
+                } else if (currentAnimation != null && !messageObject.isGif()) {
                     needSearchImageInArr = false;
                     if (messageObject.canForwardMessage() && !noforwards) {
                         setItemVisible(sendItem, true, false);

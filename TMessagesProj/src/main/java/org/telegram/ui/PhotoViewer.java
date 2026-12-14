@@ -9729,10 +9729,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (videoPreviewFrame == null || containerView == null) return;
         int w = videoPreviewFrame.getMeasuredWidth();
         int h = videoPreviewFrame.getMeasuredHeight();
+        int cw = containerView.getWidth();
+        int ch = containerView.getHeight();
         videoPreviewFrame.setPivotX(w / 2f);
         videoPreviewFrame.setPivotY(h / 2f);
-        videoPreviewFrame.setTranslationX((getContainerViewWidth() - w) / 2f);
-        videoPreviewFrame.setTranslationY((getContainerViewHeight() - h) / 2f);
+        videoPreviewFrame.setTranslationX((cw - w) / 2f);
+        videoPreviewFrame.setTranslationY((ch - h) / 2f);
     }
 
     private void showVideoSeekPreviewPosition(boolean show) {

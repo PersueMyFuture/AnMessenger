@@ -15849,6 +15849,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void setImageIndex(int index, boolean init, boolean animateCaption, boolean force) {
+        if (containerView != null) {
+            containerView.post(this::updateMxNavButtons);
+        }
         if (!force && currentIndex == index || placeProvider == null) {
             return;
         }

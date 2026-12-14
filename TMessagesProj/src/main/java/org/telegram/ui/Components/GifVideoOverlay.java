@@ -60,6 +60,8 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
     private boolean dragging;
     private boolean rotateLocked;
     private int speedIndex;
+    private int videoWidth;
+    private int videoHeight;
     private final float[] speeds = {1f, 1.5f, 2f, 0.5f};
 
     public GifVideoOverlay(Context context) {
@@ -177,7 +179,6 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
         speedView.setText("1x");
         playView.setText("⏸");
         setVisibility(VISIBLE);
-        bringToFront();
         if (uri != null) player.preparePlayer(uri, "other");
         player.setLooping(true);
         player.setMute(true);
@@ -209,6 +210,29 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
 
     @Override
     public void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
+        videoWidth = width;
+        videoHeight = height;
+        updateTextureMatrix();
+    }
+
+    @Override
+    protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+        super.onLayout(changed, left, top, right, bottom);
+        updateTextureMatrix();
+    }
+
+    private void updateTextureMatrix() {
+        int vw = getWidth();
+        int vh = getHeight();
+        if (vw == 0 || vh == 0 || videoWidth <= 0 || videoHeight <= 0) {
+            return;
+        }
+        float scale = Math.max((float) vw / videoWidth, (float) vh / videoHeight);
+        float sx = videoWidth * scale / vw;
+        float sy = videoHeight * scale / vh;
+        android.graphics.Matrix matrix = new android.graphics.Matrix();
+        matrix.setScale(sx, sy, vw / 2f, vh / 2f);
+        textureView.setTransform(matrix);
     }
 
     @Override

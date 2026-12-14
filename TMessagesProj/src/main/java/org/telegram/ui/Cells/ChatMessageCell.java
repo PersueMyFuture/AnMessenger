@@ -10971,9 +10971,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     handled = delegate.didLongPressChannelAvatar(this, currentChat, id, lastTouchX, lastTouchY);
                 }
             } else if (sideButtonPressed) {
+                if (pressedSideButton == 2 || pressedSideButton == 3) {
+                    sideButtonPressed = false;
+                    pressedSideButton = 0;
+                    handled = true;
+
+                    return false;
+                }
                 if (pressedSideButton != SIDE_BUTTON_SPONSORED_CLOSE &&
-                    pressedSideButton != SIDE_BUTTON_SPONSORED_MORE &&
-                    pressedSideButton != 3 && pressedSideButton != 2
+                    pressedSideButton != SIDE_BUTTON_SPONSORED_MORE
                 ) {
                     delegate.didQuickShareStart(this, lastTouchX, lastTouchY);
                     sideButtonPressed = false;

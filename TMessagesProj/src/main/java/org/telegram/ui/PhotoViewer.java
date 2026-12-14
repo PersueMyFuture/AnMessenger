@@ -2768,7 +2768,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
 
         public int getY() {
-            int y = ((AndroidUtilities.displaySize.y + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0)) - (int) (size * scale)) / 2;
+            int h = containerView != null ? containerView.getHeight() : (AndroidUtilities.displaySize.y + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0));
+            int y = (h - (int) (size * scale)) / 2;
             y += currentPanTranslationY;
             if (sendPhotoType == SELECT_TYPE_AVATAR) {
                 y -= dp(38);

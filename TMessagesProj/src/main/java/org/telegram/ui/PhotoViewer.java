@@ -970,6 +970,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private float mxSavedSpeed = 1f;
     private SimpleTextView mxHintView;
     private SimpleTextView videoPlayerPrevButton, videoPlayerNextButton;
+    private SimpleTextView imagePrevButton, imageNextButton;
 
     private long lastPhotoSetTime;
 
@@ -9641,20 +9642,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void updateVideoSeekPreviewPosition() {
-        int x = videoPlayerSeekbar.getThumbX() + dp(2) - videoPreviewFrame.getMeasuredWidth() / 2;
-        int min = dp(10);
-        int max = videoPlayerControlFrameLayout.getMeasuredWidth() - dp(10) - videoPreviewFrame.getMeasuredWidth() / 2;
-        if (x < min) {
-            videoPreviewFrame.setPivotX(Utilities.clamp(videoPreviewFrame.getMeasuredWidth() / 2f - (min - x), videoPreviewFrame.getMeasuredWidth(), 0));
-            x = min;
-        } else if (x >= max) {
-            videoPreviewFrame.setPivotX(Utilities.clamp(videoPreviewFrame.getMeasuredWidth() / 2f + (x - max), videoPreviewFrame.getMeasuredWidth(), 0));
-            x = max;
-        } else {
-            videoPreviewFrame.setPivotX(videoPreviewFrame.getMeasuredWidth() / 2f);
-        }
-        videoPreviewFrame.setTranslationX(x);
-     }
+        if (videoPreviewFrame == null || containerView == null) return;
+        int w = videoPreviewFrame.getMeasuredWidth();
+        int h = videoPreviewFrame.getMeasuredHeight();
+        videoPreviewFrame.setPivotX(w / 2f);
+        videoPreviewFrame.setPivotY(h / 2f);
+        videoPreviewFrame.setTranslationX((getContainerViewWidth() - w) / 2f);
+        videoPreviewFrame.setTranslationY((getContainerViewHeight() - h) / 2f);
+    }
 
     private void showVideoSeekPreviewPosition(boolean show) {
         if (show && videoPreviewFrame.getTag() != null || !show && videoPreviewFrame.getTag() == null) {
@@ -9672,8 +9667,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPreviewFrameAnimation.playTogether(
             ObjectAnimator.ofFloat(videoPreviewFrame, View.ALPHA, show ? 1.0f : 0.0f),
             ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_X, show ? 1.0f : 0.5f),
-            ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_Y, show ? 1.0f : 0.5f),
-            ObjectAnimator.ofFloat(videoPreviewFrame, View.TRANSLATION_Y, show ? 0f : dp(12))
+            ObjectAnimator.ofFloat(videoPreviewFrame, View.SCALE_Y, show ? 1.0f : 0.5f)
         );
         videoPreviewFrameAnimation.setDuration(380);
         videoPreviewFrameAnimation.setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT);
@@ -9775,12 +9769,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         };
         videoPreviewFrame.setAlpha(0.0f);
-        containerView.addView(videoPreviewFrame, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 48 + 10));
+        containerView.addView(videoPreviewFrame, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 0, 0, 0, 0));
 
         videoPlayerTime = new SimpleTextView(containerView.getContext());
         videoPlayerTime.setTextColor(0xffffffff);
         videoPlayerTime.setGravity(Gravity.RIGHT | Gravity.TOP);
         videoPlayerTime.setTextSize(14);
+        videoPlayerTime.setTypeface(AndroidUtilities.bold());
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
         videoPlayerPrevButton = new SimpleTextView(containerView.getContext());
@@ -10084,13 +10079,56 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return caption;
     }
 
-    private void updateVideoPlayerTime() {
+    private void updateMxNavButtons() {
+        boolean canPrev = leftImage != null && leftImage.hasImageSet();
+        boolean canNext = rightImage != null && rightImage.hasImageSet();
         if (videoPlayerPrevButton != null) {
-            boolean canPrev = leftImage != null && leftImage.hasImageSet();
-            boolean canNext = rightImage != null && rightImage.hasImageSet();
-            videoPlayerPrevButton.setVisibility(canPrev ? View.VISIBLE : View.INVISIBLE);
-            videoPlayerNextButton.setVisibility(canNext ? View.VISIBLE : View.INVISIBLE);
+            boolean show = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo();
+            videoPlayerPrevButton.setVisibility(show && canPrev ? View.VISIBLE : View.INVISIBLE);
+            videoPlayerNextButton.setVisibility(show && canNext ? View.VISIBLE : View.INVISIBLE);
         }
+        boolean photoMode = videoPlayer == null && currentMessageObject != null && !currentMessageObject.isVideo();
+        if (photoMode && isActionBarVisible && (canPrev || canNext)) {
+            ensureImageNavButtons();
+            imagePrevButton.setVisibility(canPrev ? View.VISIBLE : View.INVISIBLE);
+            imageNextButton.setVisibility(canNext ? View.VISIBLE : View.INVISIBLE);
+        } else {
+            if (imagePrevButton != null) imagePrevButton.setVisibility(View.GONE);
+            if (imageNextButton != null) imageNextButton.setVisibility(View.GONE);
+        }
+    }
+
+    private void ensureImageNavButtons() {
+        if (imagePrevButton != null || containerView == null) return;
+        int bg = 0x66000000;
+        android.graphics.drawable.GradientDrawable d1 = new android.graphics.drawable.GradientDrawable();
+        d1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        d1.setColor(bg);
+        imagePrevButton = new SimpleTextView(containerView.getContext());
+        imagePrevButton.setTextSize(24);
+        imagePrevButton.setTextColor(0xffffffff);
+        imagePrevButton.setGravity(Gravity.CENTER);
+        imagePrevButton.setText("\u2039");
+        imagePrevButton.setBackground(d1);
+        imagePrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
+        containerView.addView(imagePrevButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+        android.graphics.drawable.GradientDrawable d2 = new android.graphics.drawable.GradientDrawable();
+        d2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        d2.setColor(bg);
+        imageNextButton = new SimpleTextView(containerView.getContext());
+        imageNextButton.setTextSize(24);
+        imageNextButton.setTextColor(0xffffffff);
+        imageNextButton.setGravity(Gravity.CENTER);
+        imageNextButton.setText("\u203a");
+        imageNextButton.setBackground(d2);
+        imageNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
+        containerView.addView(imageNextButton, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+        imagePrevButton.setVisibility(View.GONE);
+        imageNextButton.setVisibility(View.GONE);
+    }
+
+    private void updateVideoPlayerTime() {
+        updateMxNavButtons();
         Arrays.fill(videoPlayerCurrentTime, 0);
         Arrays.fill(videoPlayerTotalTime, 0);
         if (videoPlayer != null) {
@@ -13503,6 +13541,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         }
         isActionBarVisible = show;
+        updateMxNavButtons();
 
         if (photoViewerWebView != null) {
             photoViewerWebView.setTouchDisabled(isActionBarVisible);
@@ -18523,6 +18562,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         removeObservers();
 
         isActionBarVisible = false;
+        updateMxNavButtons();
 
         if (velocityTracker != null) {
             velocityTracker.recycle();
@@ -19212,6 +19252,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 videoPlayer.setPlaybackSpeed(currentVideoSpeed);
             }
             if (mxHintView != null) mxHintView.setVisibility(View.GONE);
+            if (mxGestureMode == 1 && videoPreviewFrame != null) showVideoSeekPreviewPosition(false);
             mxGestureMode = 0;
             mxConsumed = false;
             return consumed;
@@ -19250,6 +19291,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 long delta = (long) (dx / Math.max(1, getContainerViewWidth()) * span);
                 long max = dur == C.TIME_UNSET || dur <= 0 ? Long.MAX_VALUE : dur;
                 mxSeekTarget = Math.max(0, Math.min(max, mxStartPos + delta));
+                if (videoPreviewFrame != null && videoPlayer != null && currentMessageObject != null) {
+                    float prog = max > 0 ? (float) mxSeekTarget / max : 0f;
+                    needShowOnReady = true;
+                    videoPreviewFrame.setProgress(currentMessageObject, prog, videoPlayerSeekbar.getWidth());
+                    showVideoSeekPreviewPosition(true);
+                    updateVideoSeekPreviewPosition();
+                }
                 mxShowHint(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET ? 0 : dur));
             } else if (mxGestureMode == 2) {
                 float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));
@@ -19282,11 +19330,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (containerView == null) return;
         if (mxHintView == null) {
             mxHintView = new SimpleTextView(containerView.getContext());
-            mxHintView.setTextSize(15);
+            mxHintView.setTextSize(16);
             mxHintView.setTextColor(0xffffffff);
+            mxHintView.setTypeface(AndroidUtilities.bold());
             mxHintView.setGravity(Gravity.CENTER);
-            mxHintView.setPadding(dp(14), dp(8), dp(14), dp(8));
-            containerView.addView(mxHintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+            mxHintView.setPadding(dp(16), dp(10), dp(16), dp(10));
+            android.graphics.drawable.GradientDrawable hintBg = new android.graphics.drawable.GradientDrawable();
+            hintBg.setColor(0xB3000000);
+            hintBg.setCornerRadius(dp(10));
+            mxHintView.setBackground(hintBg);
+            containerView.addView(mxHintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, -dp(140), 0, 0));
         }
         mxHintView.setText(text);
         mxHintView.setVisibility(View.VISIBLE);

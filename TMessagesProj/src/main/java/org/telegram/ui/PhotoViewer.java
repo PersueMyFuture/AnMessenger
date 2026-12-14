@@ -10109,8 +10109,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void updateMxNavButtons() {
-        boolean canPrev = leftImage != null && leftImage.hasImageSet();
-        boolean canNext = rightImage != null && rightImage.hasImageSet();
+        int mxTotal = placeProvider != null ? placeProvider.getTotalImageCount() : 0;
+        boolean canPrev = leftImage != null && leftImage.hasImageSet() && currentIndex > 0;
+        boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
         if (videoPlayerPrevButton != null) {
             boolean show = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo();
             videoPlayerPrevButton.setVisibility(show && canPrev ? View.VISIBLE : View.INVISIBLE);
@@ -19889,6 +19890,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void switchToNextIndex(int add, boolean init) {
+        int mxTotal = placeProvider != null ? placeProvider.getTotalImageCount() : 0;
+        int mxNext = currentIndex + add;
+        if (mxTotal > 0 && (mxNext < 0 || mxNext >= mxTotal)) {
+            return;
+        }
         if (currentMessageObject != null) {
             releasePlayer(false);
             FileLoader.getInstance(currentAccount).cancelLoadFile(currentMessageObject.getDocument());

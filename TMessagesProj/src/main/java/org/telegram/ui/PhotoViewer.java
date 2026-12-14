@@ -17109,6 +17109,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     ImageLocation fullImage = needFullImage ? imageLocation : null;
                     imageReceiver.setImage(fullImage, filter, imageThumbLocation, "b", thumbPlaceHolder, size[0], null, parentObject, cacheType);
                     imageReceiver.setMark(needFullImage ? null : MARK_DEFERRED_IMAGE_LOADING);
+                    if (messageObject != null && messageObject.isGif()) {
+                        imageReceiver.setAllowStartAnimation(true);
+                    }
                 }
             } else {
                 if (size[0] == 0) {

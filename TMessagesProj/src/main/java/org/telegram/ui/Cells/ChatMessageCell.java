@@ -5975,6 +5975,13 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             observersGroup = null;
         }
 
+        if (currentMessageObject != null && (documentAttachType == DOCUMENT_ATTACH_TYPE_VIDEO || documentAttachType == DOCUMENT_ATTACH_TYPE_GIF || documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND)) {
+            AnimatedFileDrawable animation = photoImage.getAnimation();
+            if (animation != null && animation.hasBitmap()) {
+                currentMessageObject.hadAnimationNotReadyLoading = false;
+            }
+        }
+
         observersGroup = NotificationCenter.getInstance(currentAccount)
             .createObserversGroup(this)
             .add(NotificationCenter.userInfoDidLoad)
@@ -14911,6 +14918,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if ((documentAttachType == DOCUMENT_ATTACH_TYPE_VIDEO || documentAttachType == DOCUMENT_ATTACH_TYPE_GIF || documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND) && autoPlayingMedia) {
                     isLoadingVideo = FileLoader.getInstance(currentAccount).isLoadingVideo(documentAttach, MediaController.getInstance().isPlayingMessage(currentMessageObject));
                     AnimatedFileDrawable animation = photoImage.getAnimation();
+                    if (isLoadingVideo && fileExists && animation != null && animation.hasBitmap()) {
+                        isLoadingVideo = false;
+                    }
                     if (animation != null) {
                         if (currentMessageObject.hadAnimationNotReadyLoading) {
                             if (animation.hasBitmap()) {

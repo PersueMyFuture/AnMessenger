@@ -10162,6 +10162,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void updateMxNavButtons() {
+        mxEnsureArrowLayoutListener();
         int mxTotal = placeProvider != null ? placeProvider.getTotalImageCount() : 0;
         boolean canPrev = leftImage != null && leftImage.hasImageSet() && currentIndex > 0;
         boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
@@ -10183,6 +10184,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (imagePrevButton != null) imagePrevButton.setVisibility(View.GONE);
             if (imageNextButton != null) imageNextButton.setVisibility(View.GONE);
         }
+    }
+
+    private boolean mxArrowsLayoutListenerAdded;
+    private void mxEnsureArrowLayoutListener() {
+        if (mxArrowsLayoutListenerAdded || containerView == null) return;
+        mxArrowsLayoutListenerAdded = true;
+        containerView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (videoPlayerPrevButton != null && videoPlayerPrevButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(videoPlayerPrevButton, true);
+            if (videoPlayerNextButton != null && videoPlayerNextButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(videoPlayerNextButton, false);
+            if (imagePrevButton != null && imagePrevButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(imagePrevButton, true);
+            if (imageNextButton != null && imageNextButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(imageNextButton, false);
+        });
     }
 
     private void ensureImageNavButtons() {

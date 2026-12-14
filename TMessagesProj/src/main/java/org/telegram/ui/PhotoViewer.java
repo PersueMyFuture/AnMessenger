@@ -19227,7 +19227,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             if (b < 0) b = 0.5f;
                             mxStartBrightness = b;
                         } else {
-                            AudioManager am = (AudioManager) AndroidUtilities.applicationContext.getSystemService(android.content.Context.AUDIO_SERVICE);
+                            AudioManager am = (AudioManager) org.telegram.messenger.ApplicationLoader.applicationContext.getSystemService(android.content.Context.AUDIO_SERVICE);
                             mxMaxVolume = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
                             mxStartVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
                         }
@@ -19253,7 +19253,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 float frac = -dy / (h * 0.6f);
                 int v = (int) Math.round(mxStartVolume + frac * mxMaxVolume);
                 v = Math.max(0, Math.min(mxMaxVolume, v));
-                AudioManager am = (AudioManager) AndroidUtilities.applicationContext.getSystemService(android.content.Context.AUDIO_SERVICE);
+                AudioManager am = (AudioManager) org.telegram.messenger.ApplicationLoader.applicationContext.getSystemService(android.content.Context.AUDIO_SERVICE);
                 try { am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); } catch (Throwable ignore) {}
                 mxShowHint("音量 " + Math.round(v * 100f / Math.max(1, mxMaxVolume)) + "%");
             }
@@ -21332,6 +21332,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     @Override
     public boolean onDoubleTap(MotionEvent e) {
+        if (isCurrentVideo && videoPlayer != null && currentEditMode == EDIT_MODE_NONE && sendPhotoType == 0 && scale <= 1.35f) {
+            if (videoPlayer.isPlaying()) {
+                pauseVideoOrWeb();
+                photoProgressViews[0].setBackgroundState(PROGRESS_PLAY, true, true);
+            } else {
+                playVideoOrWeb();
+                photoProgressViews[0].setBackgroundState(PROGRESS_NONE, true, true);
+            }
+            containerView.invalidate();
+            return true;
+        }
         if ((videoPlayer != null || photoViewerWebView != null && photoViewerWebView.isControllable()) && videoPlayerControlVisible) {
             long current = getCurrentVideoPosition();
             long total = getVideoDuration();

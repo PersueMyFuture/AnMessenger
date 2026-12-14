@@ -177,7 +177,7 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
         speedView.setText("1x");
         playView.setText("⏸");
         setVisibility(VISIBLE);
-        player.preparePlayer(uri, null);
+        if (uri != null) player.preparePlayer(uri, "other");
         player.setLooping(true);
         player.setMute(true);
         player.play();

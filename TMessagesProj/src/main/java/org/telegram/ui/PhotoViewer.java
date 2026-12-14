@@ -3618,7 +3618,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         extraWidth = 0;
                     }
 
-                    videoPlayerSeekbar.setSize((int) (getMeasuredWidth() - dp(2 + 14) - value - extraWidth), getMeasuredHeight());
+                    videoPlayerSeekbar.setSize((int) (getMeasuredWidth() - dp(2 + 14) - dp(92) - value - extraWidth), getMeasuredHeight());
                 });
 
         public VideoPlayerControlFrameLayout(@NonNull Context context) {
@@ -3631,7 +3631,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (progress < 1f) {
                 return false;
             }
-            if (videoPlayerSeekbar.onTouch(event.getAction(), event.getX() - dp(2), event.getY())) {
+            if (videoPlayerSeekbar.onTouch(event.getAction(), event.getX() - dp(2) - dp(92), event.getY())) {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 videoPlayerSeekbarView.invalidate();
                 return true;
@@ -3701,7 +3701,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 timeSpring.getSpring().setFinalPosition(size);
                 timeSpring.start();
             } else {
-                videoPlayerSeekbar.setSize(getMeasuredWidth() - dp(2 + 14) - size - extraWidth, getMeasuredHeight());
+                videoPlayerSeekbar.setSize(getMeasuredWidth() - dp(2 + 14) - dp(92) - size - extraWidth, getMeasuredHeight());
                 timeValue.setValue(size);
             }
             lastTimeWidth = size;
@@ -19306,7 +19306,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return false;
         }
 
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
             if (mxHandleTouch(ev)) {
                 return true;
             }
@@ -21147,7 +21147,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
             if (!mxLongPressActive) {
                 mxLongPressActive = true;
                 mxSavedSpeed = currentVideoSpeed;
@@ -21338,7 +21338,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     @Override
     public boolean onDoubleTap(MotionEvent e) {
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && sendPhotoType == SELECT_TYPE_NO_SELECT && scale <= 1.35f) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
             if (videoPlayer.isPlaying()) {
                 pauseVideoOrWeb();
                 photoProgressViews[0].setBackgroundState(PROGRESS_PLAY, true, true);

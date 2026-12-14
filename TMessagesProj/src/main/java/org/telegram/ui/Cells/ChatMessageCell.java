@@ -15615,7 +15615,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
         }
         if (currentMessageObject != null) {
-            final String transferredSpeed = TransferSpeed.format(currentMessageObject.getDialogId(), currentMessageObject.getId(), loadedSize);
+            final boolean streamingMedia = documentAttachType == DOCUMENT_ATTACH_TYPE_VIDEO || documentAttachType == DOCUMENT_ATTACH_TYPE_GIF || documentAttachType == DOCUMENT_ATTACH_TYPE_ROUND;
+            final String transferredSpeed = streamingMedia
+                ? TransferSpeed.formatStreaming(currentMessageObject.getDialogId(), currentMessageObject.getId(), loadedSize)
+                : TransferSpeed.format(currentMessageObject.getDialogId(), currentMessageObject.getId(), loadedSize);
             if (transferredSpeed != null) {
                 str = str + " \u00b7 " + transferredSpeed;
             }

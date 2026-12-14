@@ -11,26 +11,49 @@ public class TransferSpeed {
     private static final HashMap<String, double[]> samples = new HashMap<>();
 
     public static String format(long dialogId, int messageId, long bytes) {
-        return formatKey("m" + dialogId + "_" + messageId, bytes);
+        return format(dialogId, messageId, bytes, 500, 0.4);
     }
 
-    public static synchronized String formatKey(String key, long bytes) {
+    // Streaming media reports progress per cache segment, so a longer window and softer smoothing are needed
+    public static String formatStreaming(long dialogId, int messageId, long bytes) {
+        return format(dialogId, messageId, bytes, 2000, 0.3);
+    }
+
+    public static String format(long dialogId, int messageId, long bytes, long windowMs, double weight) {
+        return formatKey("m" + dialogId + "_" + messageId, bytes, windowMs, weight);
+    }
+
+    public static String formatKey(String key, long bytes) {
+        return formatKey(key, bytes, 500, 0.4);
+    }
+
+    public static synchronized String formatKey(String key, long bytes, long windowMs, double weight) {
         if (!OtherFeatures.isShowSpeed()) {
             return null;
         }
         long now = SystemClock.elapsedRealtime();
         double[] entry = samples.get(key);
         if (entry == null) {
-            samples.put(key, new double[]{bytes, now, 0});
+            samples.put(key, new double[]{bytes, now, 0, windowMs, weight});
             return null;
         }
+        if (entry.length < 5) {
+            double[] grown = new double[5];
+            System.arraycopy(entry, 0, grown, 0, entry.length);
+            grown[3] = windowMs;
+            grown[4] = weight;
+            entry = grown;
+            samples.put(key, entry);
+        }
+        entry[3] = windowMs;
+        entry[4] = weight;
         long dt = now - (long) entry[1];
-        if (dt >= 500) {
+        if (dt >= windowMs) {
             double speed = (bytes - entry[0]) * 1000.0 / dt;
             if (speed < 0) {
                 speed = 0;
             }
-            entry[2] = entry[2] == 0 ? speed : entry[2] * 0.6 + speed * 0.4;
+            entry[2] = entry[2] == 0 ? speed : entry[2] * (1 - weight) + speed * weight;
             entry[0] = bytes;
             entry[1] = now;
             if (bytes <= 0) {

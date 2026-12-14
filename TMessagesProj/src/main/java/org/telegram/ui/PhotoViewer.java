@@ -10143,12 +10143,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         int w = containerView.getWidth(), h = containerView.getHeight();
         boolean landscape = w > h || (w == 0 && parentActivity != null && parentActivity.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
         if (landscape && cut == 0) cut = dp(52);
-        float dy = 0;
-        if (!landscape && containerView != null) {
-            int playCenterY = (AndroidUtilities.displaySize.y + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0)) / 2;
-            dy = playCenterY - containerView.getHeight() / 2f;
-        }
-        v.setTranslationY(dy);
         int inset = base + cut;
         android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
         if (lp instanceof android.widget.FrameLayout.LayoutParams) {
@@ -10196,6 +10190,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (imagePrevButton != null && imagePrevButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(imagePrevButton, true);
             if (imageNextButton != null && imageNextButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(imageNextButton, false);
         });
+    }
+
+    private void mxUpdateArrowVerticalAlignment() {
+        if (containerView == null || photoProgressViews[0] == null) return;
+        boolean portrait = containerView.getWidth() <= containerView.getHeight();
+        float dy = 0;
+        if (portrait) {
+            float playCenterY = photoProgressViews[0].getY() + photoProgressViews[0].size * photoProgressViews[0].scale / 2f + currentPanTranslationY;
+            dy = playCenterY - containerView.getHeight() / 2f;
+        }
+        if (videoPlayerPrevButton != null && videoPlayerPrevButton.getVisibility() == View.VISIBLE && videoPlayerPrevButton.getTranslationY() != dy) videoPlayerPrevButton.setTranslationY(dy);
+        if (videoPlayerNextButton != null && videoPlayerNextButton.getVisibility() == View.VISIBLE && videoPlayerNextButton.getTranslationY() != dy) videoPlayerNextButton.setTranslationY(dy);
+        if (imagePrevButton != null && imagePrevButton.getVisibility() == View.VISIBLE && imagePrevButton.getTranslationY() != dy) imagePrevButton.setTranslationY(dy);
+        if (imageNextButton != null && imageNextButton.getVisibility() == View.VISIBLE && imageNextButton.getTranslationY() != dy) imageNextButton.setTranslationY(dy);
     }
 
     private void ensureImageNavButtons() {
@@ -20080,6 +20088,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     @SuppressLint({"NewApi", "DrawAllocation"})
     private void onDraw(Canvas canvas) {
         Canvas realCanvas = canvas;
+        mxUpdateArrowVerticalAlignment();
         if (BLUR_RENDERNODE()) {
             if (renderNode == null) {
                 renderNode = new RenderNode("photo viewer");

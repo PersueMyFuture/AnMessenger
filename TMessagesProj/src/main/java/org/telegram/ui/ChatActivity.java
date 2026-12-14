@@ -37004,7 +37004,7 @@ public class ChatActivity extends BaseFragment implements
         if (searchUserButton != null) {
             searchUserButton.setVisibility(View.GONE);
         }
-        if (channelHashtags || forcePublic || ChatObject.isChannelAndNotMegaGroup(currentChat) && ChatObject.isPublic(currentChat) && searchingHashtag != null) {
+        if (channelHashtags || forcePublic || (!OtherFeatures.isHashtagSearchInChat() && ChatObject.isChannelAndNotMegaGroup(currentChat) && ChatObject.isPublic(currentChat) && searchingHashtag != null)) {
             defaultSearchPage = 2;
         } else {
             defaultSearchPage = 0;

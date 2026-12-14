@@ -962,6 +962,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private Runnable onUserLeaveHintListener = this::onUserLeaveHint;
 
     private float currentVideoSpeed;
+    private int mxGestureMode;
+    private float mxDownX, mxDownY, mxStartBrightness;
+    private long mxStartPos, mxSeekTarget;
+    private int mxStartVolume, mxMaxVolume;
+    private boolean mxLongPressActive, mxConsumed, mxHintShown;
+    private float mxSavedSpeed = 1f;
+    private SimpleTextView mxHintView;
+    private SimpleTextView videoPlayerPrevButton, videoPlayerNextButton;
 
     private long lastPhotoSetTime;
 
@@ -9774,7 +9782,21 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setGravity(Gravity.RIGHT | Gravity.TOP);
         videoPlayerTime.setTextSize(14);
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
+        videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 76, 0));
+        videoPlayerPrevButton = new SimpleTextView(containerView.getContext());
+        videoPlayerPrevButton.setText("\u23ee");
+        videoPlayerPrevButton.setTextSize(18);
+        videoPlayerPrevButton.setTextColor(0xffffffff);
+        videoPlayerPrevButton.setGravity(Gravity.CENTER);
+        videoPlayerPrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
+        videoPlayerControlFrameLayout.addView(videoPlayerPrevButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.TOP, 0, 6, 46, 0));
+        videoPlayerNextButton = new SimpleTextView(containerView.getContext());
+        videoPlayerNextButton.setText("\u23ed");
+        videoPlayerNextButton.setTextSize(18);
+        videoPlayerNextButton.setTextColor(0xffffffff);
+        videoPlayerNextButton.setGravity(Gravity.CENTER);
+        videoPlayerNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
+        videoPlayerControlFrameLayout.addView(videoPlayerNextButton, LayoutHelper.createFrame(36, 36, Gravity.RIGHT | Gravity.TOP, 0, 6, 10, 0));
 
         exitFullscreenButton = new ImageView(containerView.getContext());
         exitFullscreenButton.setImageResource(R.drawable.msg_minvideo);
@@ -19158,6 +19180,113 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     float longPressX;
     Runnable longPressRunnable = this::onLongPress;
 
+    private boolean mxHandleTouch(MotionEvent ev) {
+        int action = ev.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            mxDownX = ev.getX();
+            mxDownY = ev.getY();
+            mxGestureMode = 0;
+            mxConsumed = false;
+            mxLongPressActive = false;
+            mxStartPos = videoPlayer.getCurrentPosition();
+            mxSeekTarget = mxStartPos;
+            return false;
+        }
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+            boolean consumed = mxConsumed || mxLongPressActive;
+            if (mxGestureMode == 1) {
+                long dur = videoPlayer.getDuration();
+                if (dur != C.TIME_UNSET && dur > 0 && mxSeekTarget > dur) mxSeekTarget = dur;
+                if (mxSeekTarget >= 0) videoPlayer.seekTo(mxSeekTarget);
+            } else if (mxGestureMode == 2) {
+                try { if (parentActivity != null) { android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes(); lp.screenBrightness = -1f; parentActivity.getWindow().setAttributes(lp); } } catch (Throwable ignore) {}
+            }
+            if (mxLongPressActive) {
+                mxLongPressActive = false;
+                videoPlayer.setPlaybackSpeed(currentVideoSpeed);
+            }
+            if (mxHintView != null) mxHintView.setVisibility(View.GONE);
+            mxGestureMode = 0;
+            mxConsumed = false;
+            return consumed;
+        }
+        if (action == MotionEvent.ACTION_MOVE) {
+            float dx = ev.getX() - mxDownX;
+            float dy = ev.getY() - mxDownY;
+            if (mxGestureMode == 0) {
+                if (Math.abs(dx) > AndroidUtilities.touchSlop || Math.abs(dy) > AndroidUtilities.touchSlop) {
+                    AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
+                    if (Math.abs(dx) > Math.abs(dy)) {
+                        mxGestureMode = 1;
+                    } else {
+                        int w = getContainerViewWidth();
+                        mxGestureMode = mxDownX < w / 2f ? 2 : 3;
+                        if (mxGestureMode == 2) {
+                            float b = -1f;
+                            try { if (parentActivity != null) b = parentActivity.getWindow().getAttributes().screenBrightness; } catch (Throwable ignore) {}
+                            if (b < 0) b = 0.5f;
+                            mxStartBrightness = b;
+                        } else {
+                            AudioManager am = (AudioManager) AndroidUtilities.applicationContext.getSystemService(android.content.Context.AUDIO_SERVICE);
+                            mxMaxVolume = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                            mxStartVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
+                        }
+                    }
+                    mxConsumed = true;
+                } else {
+                    return false;
+                }
+            }
+            int h = Math.max(1, getContainerViewHeight());
+            if (mxGestureMode == 1) {
+                long dur = videoPlayer.getDuration();
+                long span = dur == C.TIME_UNSET || dur <= 0 ? 60000 : Math.min(dur, 180000);
+                long delta = (long) (dx / Math.max(1, getContainerViewWidth()) * span);
+                long max = dur == C.TIME_UNSET || dur <= 0 ? Long.MAX_VALUE : dur;
+                mxSeekTarget = Math.max(0, Math.min(max, mxStartPos + delta));
+                mxShowHint(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET ? 0 : dur));
+            } else if (mxGestureMode == 2) {
+                float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));
+                try { if (parentActivity != null) { android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes(); lp.screenBrightness = b; parentActivity.getWindow().setAttributes(lp); } } catch (Throwable ignore) {}
+                mxShowHint("亮度 " + Math.round(b * 100) + "%");
+            } else if (mxGestureMode == 3) {
+                float frac = -dy / (h * 0.6f);
+                int v = (int) Math.round(mxStartVolume + frac * mxMaxVolume);
+                v = Math.max(0, Math.min(mxMaxVolume, v));
+                AudioManager am = (AudioManager) AndroidUtilities.applicationContext.getSystemService(android.content.Context.AUDIO_SERVICE);
+                try { am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); } catch (Throwable ignore) {}
+                mxShowHint("音量 " + Math.round(v * 100f / Math.max(1, mxMaxVolume)) + "%");
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static String mxFormatTime(long ms) {
+        if (ms < 0) ms = 0;
+        long totalSec = ms / 1000;
+        long h = totalSec / 3600;
+        long m = (totalSec % 3600) / 60;
+        long sec = totalSec % 60;
+        if (h > 0) return String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec);
+        return String.format(java.util.Locale.US, "%d:%02d", m, sec);
+    }
+
+    private void mxShowHint(String text) {
+        if (containerView == null) return;
+        if (mxHintView == null) {
+            mxHintView = new SimpleTextView(containerView.getContext());
+            mxHintView.setTextSize(15);
+            mxHintView.setTextColor(0xffffffff);
+            mxHintView.setGravity(Gravity.CENTER);
+            mxHintView.setPadding(dp(14), dp(8), dp(14), dp(8));
+            containerView.addView(mxHintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER));
+        }
+        mxHintView.setText(text);
+        mxHintView.setVisibility(View.VISIBLE);
+        mxHintView.bringToFront();
+    }
+
     private boolean onTouchEvent(MotionEvent ev) {
         lastX = ev.getX();
         if (currentEditMode == EDIT_MODE_PAINT && animationStartTime != 0 && (ev.getActionMasked() == MotionEvent.ACTION_DOWN || ev.getActionMasked() == MotionEvent.ACTION_POINTER_DOWN)) {
@@ -19169,6 +19298,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (animationInProgress != 0 || animationStartTime != 0) {
             return false;
+        }
+
+        if (isCurrentVideo && videoPlayer != null && currentEditMode == EDIT_MODE_NONE && sendPhotoType == 0 && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
+            if (mxHandleTouch(ev)) {
+                return true;
+            }
         }
 
         if (longVideoPlayerRewinder.rewindCount > 0) {
@@ -21006,6 +21141,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
+        if (isCurrentVideo && videoPlayer != null && currentEditMode == EDIT_MODE_NONE && sendPhotoType == 0 && scale <= 1.35f) {
+            if (!mxLongPressActive) {
+                mxLongPressActive = true;
+                mxSavedSpeed = currentVideoSpeed;
+                videoPlayer.setPlaybackSpeed(Math.max(2f, currentVideoSpeed * 2f));
+                mxShowHint("2x 播放");
+            }
+            return;
+        }
         if (videoPlayer != null && scale <= 1.35f) {
             long current = videoPlayer.getCurrentPosition();
             long total = videoPlayer.getDuration();

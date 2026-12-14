@@ -10123,16 +10123,27 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void mxApplyArrowCutoutInsets(android.view.View v, boolean left) {
         if (v == null || containerView == null) return;
         int base = dp(12);
-        int inset = base;
+        int cut = 0;
         if (Build.VERSION.SDK_INT >= 28) {
             android.view.WindowInsets wi = containerView.getRootWindowInsets();
+            if (wi == null && windowView != null) wi = windowView.getRootWindowInsets();
             if (wi != null) {
                 android.view.DisplayCutout dc = wi.getDisplayCutout();
-                if (dc != null) {
-                    inset += left ? dc.getSafeInsetLeft() : dc.getSafeInsetRight();
-                }
+                if (dc != null) cut += left ? dc.getSafeInsetLeft() : dc.getSafeInsetRight();
+            }
+            if (cut == 0 && Build.VERSION.SDK_INT >= 30 && parentActivity != null) {
+                try {
+                    android.view.WindowMetrics wm = parentActivity.getWindowManager().getCurrentWindowMetrics();
+                    android.view.WindowInsets wi2 = wm.getWindowInsets();
+                    android.view.DisplayCutout dc2 = wi2.getDisplayCutout();
+                    if (dc2 != null) cut += left ? dc2.getSafeInsetLeft() : dc2.getSafeInsetRight();
+                } catch (Throwable ignore) {}
             }
         }
+        int w = containerView.getWidth(), h = containerView.getHeight();
+        boolean landscape = w > h || (w == 0 && parentActivity != null && parentActivity.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        if (landscape && cut == 0) cut = dp(52);
+        int inset = base + cut;
         android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
         if (lp instanceof android.widget.FrameLayout.LayoutParams) {
             android.widget.FrameLayout.LayoutParams flp = (android.widget.FrameLayout.LayoutParams) lp;
@@ -19434,6 +19445,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     private void mxShowHint(String text) {
         if (containerView == null) return;
+        android.view.ViewGroup host = windowView != null ? windowView : containerView;
         if (mxHintView == null) {
             mxHintView = new android.widget.TextView(containerView.getContext());
             mxHintView.setIncludeFontPadding(false);
@@ -19442,16 +19454,25 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             mxHintView.setTypeface(AndroidUtilities.bold());
             mxHintView.setGravity(Gravity.CENTER);
             mxHintView.setPadding(dp(16), dp(10), dp(16), dp(10));
-            mxHintView.setElevation(dp(10));
+            mxHintView.setElevation(dp(20));
+            mxHintView.setTranslationZ(dp(20));
+            mxHintView.setClickable(false);
+            mxHintView.setFocusable(false);
             android.graphics.drawable.GradientDrawable hintBg = new android.graphics.drawable.GradientDrawable();
             hintBg.setColor(0xB3000000);
             hintBg.setCornerRadius(dp(10));
             mxHintView.setBackground(hintBg);
-            containerView.addView(mxHintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, -dp(140), 0, 0));
+        }
+        if (mxHintView.getParent() != host) {
+            if (mxHintView.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) mxHintView.getParent()).removeView(mxHintView);
+            android.widget.FrameLayout.LayoutParams hlp = new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            hlp.gravity = Gravity.CENTER;
+            host.addView(mxHintView, hlp);
         }
         mxHintView.setText(text);
         mxHintView.setVisibility(View.VISIBLE);
         mxHintView.bringToFront();
+        mxHintView.setTranslationY(-dp(140));
     }
 
     private boolean onTouchEvent(MotionEvent ev) {

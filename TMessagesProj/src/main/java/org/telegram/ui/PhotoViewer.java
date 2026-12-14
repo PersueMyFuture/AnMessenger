@@ -703,6 +703,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         float centerWidth, centerTop;
         AnimatedTextView.AnimatedTextDrawable right;
         private String lng;
+        private float mxCenterShift;
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            super.onLayout(changed, left, top, right, bottom);
+            android.view.ViewParent p = getParent();
+            if (p instanceof android.view.View) {
+                android.view.View parent = (android.view.View) p;
+                mxCenterShift = (parent.getPaddingRight() - parent.getPaddingLeft()) / 2f;
+            }
+        }
 
         public PhotoCountView(Context context) {
             super(context);
@@ -810,8 +821,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             float width = left.getCurrentWidth() + centerWidth + right.getCurrentWidth() + dp(9 + 9);
             float marginTop = this.marginTop + (1f - show) * -dp(8);
-            float cx = getWidth() / 2f;
-            if (containerView != null) cx += (containerView.getPaddingLeft() - containerView.getPaddingRight()) / 2f;
+            float cx = getWidth() / 2f + mxCenterShift;
 
             AndroidUtilities.rectTmp.set(
                 cx - width / 2f,

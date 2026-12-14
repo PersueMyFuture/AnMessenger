@@ -810,11 +810,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             float width = left.getCurrentWidth() + centerWidth + right.getCurrentWidth() + dp(9 + 9);
             float marginTop = this.marginTop + (1f - show) * -dp(8);
+            float cx = getWidth() / 2f;
+            if (containerView != null) cx += (containerView.getPaddingLeft() - containerView.getPaddingRight()) / 2f;
 
             AndroidUtilities.rectTmp.set(
-                (getWidth() - width) / 2f,
+                cx - width / 2f,
                 marginTop + dpf2(10),
-                (getWidth() + width) / 2f,
+                cx + width / 2f,
                 marginTop + dpf2(10 + 23)
             );
             int wasAlpha = backgroundPaint.getAlpha();
@@ -828,7 +830,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             backgroundPaint.setAlpha(wasAlpha);
 
             canvas.save();
-            canvas.translate((getWidth() - width) / 2f + dp(9), marginTop + dp(9.5f));
+            canvas.translate(cx - width / 2f + dp(9), marginTop + dp(9.5f));
             left.setBounds(0, 0, (int) left.getCurrentWidth(), dp(23));
             left.setAlpha((int) (0xFF * show));
             left.draw(canvas);

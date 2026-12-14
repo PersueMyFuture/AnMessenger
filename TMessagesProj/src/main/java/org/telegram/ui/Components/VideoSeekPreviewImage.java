@@ -113,7 +113,7 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
                 if (webView == null && storyBoardMap == null) {
                     return;
                 }
-                int viewSize = dp(150);
+                int viewSize = dp(225);
 
                 if (webView != null) {
                     int imageCount = webView.getYoutubeStoryboardImageCount((int) lastPosition);
@@ -264,7 +264,7 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
                 pendingProgress = progress;
                 return;
             }
-            final int bitmapSize = Math.max(200, dp(100));
+            final int bitmapSize = Math.max(300, dp(150));
             Bitmap bitmap = fileDrawable.getFrameAtTime(time, false);
 //            final long resultedTime = fileDrawable.getProgressMs();
 //            if (Math.abs(time - resultedTime) > Math.max(1500, 0.10f * duration)) {
@@ -308,7 +308,7 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
                     bitmapShader.setLocalMatrix(matrix);
                     bitmapPaint.setShader(bitmapShader);
                     invalidate();
-                    final int viewSize = dp(150);
+                    final int viewSize = dp(225);
                     final float bitmapWidth = bitmapFinal.getWidth();
                     final float bitmapHeight = bitmapFinal.getHeight();
                     final float aspect = bitmapWidth / bitmapHeight;

@@ -10245,6 +10245,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (videoPlayerNextButton != null && videoPlayerNextButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(videoPlayerNextButton, false);
             if (imagePrevButton != null && imagePrevButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(imagePrevButton, true);
             if (imageNextButton != null && imageNextButton.getVisibility() == View.VISIBLE) mxApplyArrowCutoutInsets(imageNextButton, false);
+            mxUpdateVideoPreviewScale();
         });
     }
 
@@ -10278,6 +10279,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (containerView != null) {
             BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.contact_check, orientationLocked ? "已锁定屏幕方向" : "已恢复自动旋转").show();
+        }
+    }
+    private void mxUpdateVideoPreviewScale() {
+        if (aspectRatioFrameLayout == null || containerView == null) return;
+        int cw = containerView.getWidth(), ch = containerView.getHeight();
+        if (cw <= 0 || ch <= 0 || videoWidth <= 0 || videoHeight <= 0) return;
+        boolean same = (cw > ch) == (videoWidth > videoHeight);
+        float scale = same ? 1.5f : 1f;
+        if (aspectRatioFrameLayout.getScaleX() != scale) {
+            aspectRatioFrameLayout.setScaleX(scale);
+            aspectRatioFrameLayout.setScaleY(scale);
         }
     }
     private void mxUpdateArrowVerticalAlignment() {
@@ -10938,6 +10950,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         videoWidth = (int) (width * pixelWidthHeightRatio);
                         videoHeight = (int) (height * pixelWidthHeightRatio);
+                        mxUpdateVideoPreviewScale();
                         invalidatePipSession();
 
                         aspectRatioFrameLayout.setAspectRatio(height == 0 ? 1 : (width * pixelWidthHeightRatio) / height, unappliedRotationDegrees);

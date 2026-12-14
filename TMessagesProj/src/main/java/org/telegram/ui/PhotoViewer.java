@@ -19408,6 +19408,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     showVideoSeekPreviewPosition(true);
                     updateVideoSeekPreviewPosition();
                 }
+                if (videoPlayerSeekbar != null && videoPlayerSeekbarView != null) {
+                    videoPlayerSeekbar.setProgress(max > 0 ? (float) mxSeekTarget / max : 0f, false);
+                    videoPlayerSeekbarView.invalidate();
+                }
                 mxShowHint(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET ? 0 : dur));
             } else if (mxGestureMode == 2) {
                 float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));

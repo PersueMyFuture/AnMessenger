@@ -10167,6 +10167,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             videoPlayerNextButton.setVisibility(show && canNext ? View.VISIBLE : View.INVISIBLE);
             mxApplyArrowCutoutInsets(videoPlayerPrevButton, true);
             mxApplyArrowCutoutInsets(videoPlayerNextButton, false);
+            if (show) {
+                mxEnsureRotateLockButton();
+                if (mxRotateLockButton != null) {
+                    mxRotateLockButton.setVisibility(View.VISIBLE);
+                    mxApplyArrowCutoutInsets(mxRotateLockButton, true);
+                }
+            } else if (mxRotateLockButton != null) {
+                mxRotateLockButton.setVisibility(View.GONE);
+            }
         }
         boolean photoMode = videoPlayer == null && currentMessageObject != null && !currentMessageObject.isVideo();
         if (photoMode && isActionBarVisible && (canPrev || canNext)) {
@@ -10193,6 +10202,38 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         });
     }
 
+    private android.widget.ImageView mxRotateLockButton;
+    private void mxEnsureRotateLockButton() {
+        if (mxRotateLockButton != null || containerView == null) return;
+        mxRotateLockButton = new android.widget.ImageView(containerView.getContext());
+        mxRotateLockButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(0x66000000);
+        mxRotateLockButton.setBackground(bg);
+        mxRotateLockButton.setImageResource(orientationLocked ? R.drawable.menu_unlock : R.drawable.wallet_comment_locked);
+        mxRotateLockButton.setColorFilter(0xffffffff);
+        mxRotateLockButton.setOnClickListener(v -> mxToggleOrientationLock());
+        containerView.addView(mxRotateLockButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.BOTTOM, 12, 0, 0, 2));
+        mxRotateLockButton.setVisibility(View.GONE);
+    }
+    private void mxToggleOrientationLock() {
+        orientationLocked = !orientationLocked;
+        MessagesController.getGlobalMainSettings().edit().putBoolean("galleryOrientationLocked", orientationLocked).apply();
+        if (parentActivity != null) {
+            parentActivity.setRequestedOrientation(orientationLocked ? ActivityInfo.SCREEN_ORIENTATION_LOCKED : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+        if (lockOrientationItem != null) {
+            lockOrientationItem.setTextAndIcon(orientationLocked ? "解锁屏幕方向" : "锁定屏幕方向", orientationLocked ? R.drawable.menu_unlock : R.drawable.wallet_comment_locked);
+        }
+        if (mxRotateLockButton != null) {
+            mxRotateLockButton.setImageResource(orientationLocked ? R.drawable.menu_unlock : R.drawable.wallet_comment_locked);
+            mxRotateLockButton.setColorFilter(0xffffffff);
+        }
+        if (containerView != null) {
+            BulletinFactory.of(containerView, resourcesProvider).createSimpleBulletin(R.raw.contact_check, orientationLocked ? "已锁定屏幕方向" : "已恢复自动旋转").show();
+        }
+    }
     private void mxUpdateArrowVerticalAlignment() {
         if (containerView == null || photoProgressViews[0] == null) return;
         boolean portrait = containerView.getWidth() <= containerView.getHeight();

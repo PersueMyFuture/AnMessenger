@@ -979,11 +979,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private float currentVideoSpeed;
     private int mxGestureMode;
     private float mxDownX, mxDownY, mxStartBrightness;
+    private float mxInitialBrightness = -1f;
+    private boolean mxInitialBrightnessSaved;
     private long mxStartPos, mxSeekTarget;
     private int mxStartVolume, mxMaxVolume;
     private boolean mxLongPressActive, mxConsumed, mxHintShown;
     private float mxSavedSpeed = 1f;
-    private SimpleTextView mxHintView;
+    private android.widget.TextView mxHintView;
     private SimpleTextView videoPlayerPrevButton, videoPlayerNextButton;
     private SimpleTextView imagePrevButton, imageNextButton;
 
@@ -15892,6 +15894,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void setImageIndex(int index, boolean init, boolean animateCaption, boolean force) {
         if (containerView != null) {
             containerView.post(this::updateMxNavButtons);
+            containerView.postDelayed(this::updateMxNavButtons, 350);
+            containerView.postDelayed(this::updateMxNavButtons, 1000);
         }
         if (!force && currentIndex == index || placeProvider == null) {
             return;
@@ -18994,7 +18998,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         onHideView();
     }
 
+    private void mxRestoreBrightness() {
+        if (!mxInitialBrightnessSaved) return;
+        mxInitialBrightnessSaved = false;
+        try {
+            if (parentActivity != null) {
+                android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes();
+                lp.screenBrightness = mxInitialBrightness;
+                parentActivity.getWindow().setAttributes(lp);
+            }
+        } catch (Throwable ignore) {}
+    }
+
     private void onPhotoClosed(PlaceProviderObject object) {
+        mxRestoreBrightness();
         if (doneButtonPressed) {
             releasePlayer(true);
         }
@@ -19289,8 +19306,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 long dur = videoPlayer.getDuration();
                 if (dur != C.TIME_UNSET && dur > 0 && mxSeekTarget > dur) mxSeekTarget = dur;
                 if (mxSeekTarget >= 0) videoPlayer.seekTo(mxSeekTarget);
-            } else if (mxGestureMode == 2) {
-                try { if (parentActivity != null) { android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes(); lp.screenBrightness = -1f; parentActivity.getWindow().setAttributes(lp); } } catch (Throwable ignore) {}
             }
             if (mxLongPressActive) {
                 mxLongPressActive = false;
@@ -19347,7 +19362,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 mxShowHint(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET ? 0 : dur));
             } else if (mxGestureMode == 2) {
                 float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));
-                try { if (parentActivity != null) { android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes(); lp.screenBrightness = b; parentActivity.getWindow().setAttributes(lp); } } catch (Throwable ignore) {}
+                try {
+                    if (parentActivity != null) {
+                        android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes();
+                        if (!mxInitialBrightnessSaved) { mxInitialBrightness = lp.screenBrightness; mxInitialBrightnessSaved = true; }
+                        lp.screenBrightness = b;
+                        parentActivity.getWindow().setAttributes(lp);
+                    }
+                } catch (Throwable ignore) {}
                 mxShowHint("亮度 " + Math.round(b * 100) + "%");
             } else if (mxGestureMode == 3) {
                 float frac = -dy / (h * 0.6f);
@@ -19375,13 +19397,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void mxShowHint(String text) {
         if (containerView == null) return;
         if (mxHintView == null) {
-            mxHintView = new SimpleTextView(containerView.getContext());
-            mxHintView.setTextSize(16);
+            mxHintView = new android.widget.TextView(containerView.getContext());
+            mxHintView.setIncludeFontPadding(false);
+            mxHintView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
             mxHintView.setTextColor(0xffffffff);
             mxHintView.setTypeface(AndroidUtilities.bold());
             mxHintView.setGravity(Gravity.CENTER);
             mxHintView.setPadding(dp(16), dp(10), dp(16), dp(10));
-            mxHintView.setMaxLines(2);
             mxHintView.setElevation(dp(10));
             android.graphics.drawable.GradientDrawable hintBg = new android.graphics.drawable.GradientDrawable();
             hintBg.setColor(0xB3000000);

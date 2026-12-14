@@ -937,6 +937,21 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private TextView resetButton;
     private PhotoProgressView[] photoProgressViews = new PhotoProgressView[3];
     private RadialProgressView miniProgressView;
+    private SimpleTextView miniProgressSpeedView;
+    private final Runnable miniProgressSpeedTick = new Runnable() {
+        @Override
+        public void run() {
+            if (miniProgressSpeedView == null || miniProgressView == null || miniProgressView.getVisibility() != View.VISIBLE) return;
+            CharSequence sp = TransferSpeed.networkSpeed();
+            if (sp == null || sp.length() == 0) {
+                miniProgressSpeedView.setVisibility(View.GONE);
+            } else {
+                miniProgressSpeedView.setText(sp);
+                miniProgressSpeedView.setVisibility(View.VISIBLE);
+            }
+            AndroidUtilities.runOnUIThread(this, 500);
+        }
+    };
     private ImageView paintItem;
     private ImageView cropItem;
     private ImageView mirrorItem;
@@ -6285,6 +6300,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         miniProgressView.setVisibility(View.INVISIBLE);
         miniProgressView.setAlpha(0.0f);
         containerView.addView(miniProgressView, LayoutHelper.createFrame(64, 64, Gravity.CENTER));
+
+        miniProgressSpeedView = new SimpleTextView(containerView.getContext());
+        miniProgressSpeedView.setTextSize(13);
+        miniProgressSpeedView.setTextColor(0xffffffff);
+        miniProgressSpeedView.setTypeface(AndroidUtilities.bold());
+        miniProgressSpeedView.setGravity(Gravity.CENTER);
+        miniProgressSpeedView.setPadding(dp(10), dp(5), dp(10), dp(5));
+        miniProgressSpeedView.setMaxLines(2);
+        android.graphics.drawable.GradientDrawable speedBg = new android.graphics.drawable.GradientDrawable();
+        speedBg.setColor(0xB3000000);
+        speedBg.setCornerRadius(dp(8));
+        miniProgressSpeedView.setBackground(speedBg);
+        miniProgressSpeedView.setVisibility(View.GONE);
+        containerView.addView(miniProgressSpeedView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, dp(58), 0, 0));
 
         createVideoControlsInterface();
 
@@ -13416,6 +13445,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void toggleMiniProgressInternal(final boolean show) {
         if (show) {
             miniProgressView.setVisibility(View.VISIBLE);
+            if (miniProgressSpeedView != null) {
+                AndroidUtilities.cancelRunOnUIThread(miniProgressSpeedTick);
+                miniProgressSpeedView.setVisibility(View.GONE);
+                AndroidUtilities.runOnUIThread(miniProgressSpeedTick, 300);
+            }
+        } else {
+            AndroidUtilities.cancelRunOnUIThread(miniProgressSpeedTick);
+            if (miniProgressSpeedView != null) {
+                miniProgressSpeedView.setVisibility(View.GONE);
+            }
         }
         miniProgressAnimator = new AnimatorSet();
         miniProgressAnimator.playTogether(ObjectAnimator.ofFloat(miniProgressView, View.ALPHA, show ? 1.0f : 0.0f));

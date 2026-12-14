@@ -988,8 +988,58 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private boolean mxLongPressActive, mxConsumed, mxHintShown;
     private float mxSavedSpeed = 1f;
     private android.widget.TextView mxHintView;
-    private SimpleTextView videoPlayerPrevButton, videoPlayerNextButton;
-    private SimpleTextView imagePrevButton, imageNextButton;
+    private android.widget.ImageView videoPlayerPrevButton, videoPlayerNextButton;
+    private android.widget.ImageView imagePrevButton, imageNextButton;
+
+    private static class MxChevronDrawable extends android.graphics.drawable.Drawable {
+        private final int type; // 0 left chevron, 1 right chevron, 2 prev skip, 3 next skip
+        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        MxChevronDrawable(boolean left) { this(left ? 0 : 1); }
+        MxChevronDrawable(int type) {
+            this.type = type;
+            paint.setColor(0xffffffff);
+            if (type < 2) {
+                paint.setStyle(android.graphics.Paint.Style.STROKE);
+                paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+                paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+                paint.setStrokeWidth(dp(2.6f));
+            } else {
+                paint.setStyle(android.graphics.Paint.Style.FILL);
+            }
+        }
+        @Override public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect b = getBounds();
+            float cx = b.exactCenterX(), cy = b.exactCenterY();
+            android.graphics.Path path = new android.graphics.Path();
+            if (type < 2) {
+                float sx = dp(3.5f), sy = dp(7f);
+                if (type == 0) {
+                    path.moveTo(cx + sx, cy - sy); path.lineTo(cx - sx, cy); path.lineTo(cx + sx, cy + sy);
+                } else {
+                    path.moveTo(cx - sx, cy - sy); path.lineTo(cx + sx, cy); path.lineTo(cx - sx, cy + sy);
+                }
+                canvas.drawPath(path, paint);
+            } else {
+                float h = dp(7f), w = dp(4.5f);
+                boolean left = type == 2;
+                float dir = left ? -1f : 1f;
+                // triangle pointing to dir
+                float tipX = cx + dir * (w - dp(1.5f));
+                float baseX = cx - dir * dp(0.5f);
+                path.moveTo(baseX, cy - h);
+                path.lineTo(tipX, cy);
+                path.lineTo(baseX, cy + h);
+                path.close();
+                canvas.drawPath(path, paint);
+                // bar
+                float barX = cx - dir * dp(5.5f);
+                canvas.drawRect(barX - dp(1.1f), cy - h, barX + dp(1.1f), cy + h, paint);
+            }
+        }
+        @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
+        @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
 
     private long lastPhotoSetTime;
 
@@ -9815,24 +9865,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         android.graphics.drawable.GradientDrawable videoBtnBg1 = new android.graphics.drawable.GradientDrawable();
         videoBtnBg1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         videoBtnBg1.setColor(0x66000000);
-        videoPlayerPrevButton = new SimpleTextView(containerView.getContext());
-        videoPlayerPrevButton.setText("\u23ee");
-        videoPlayerPrevButton.setTextSize(24);
-        videoPlayerPrevButton.setTextColor(0xffffffff);
-        videoPlayerPrevButton.setGravity(Gravity.CENTER);
-        videoPlayerPrevButton.setMaxLines(2);
+        videoPlayerPrevButton = new android.widget.ImageView(containerView.getContext());
+        videoPlayerPrevButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        videoPlayerPrevButton.setImageDrawable(new MxChevronDrawable(2));
         videoPlayerPrevButton.setBackground(videoBtnBg1);
         videoPlayerPrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
         containerView.addView(videoPlayerPrevButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
         android.graphics.drawable.GradientDrawable videoBtnBg2 = new android.graphics.drawable.GradientDrawable();
         videoBtnBg2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         videoBtnBg2.setColor(0x66000000);
-        videoPlayerNextButton = new SimpleTextView(containerView.getContext());
-        videoPlayerNextButton.setText("\u23ed");
-        videoPlayerNextButton.setTextSize(24);
-        videoPlayerNextButton.setTextColor(0xffffffff);
-        videoPlayerNextButton.setGravity(Gravity.CENTER);
-        videoPlayerNextButton.setMaxLines(2);
+        videoPlayerNextButton = new android.widget.ImageView(containerView.getContext());
+        videoPlayerNextButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        videoPlayerNextButton.setImageDrawable(new MxChevronDrawable(3));
         videoPlayerNextButton.setBackground(videoBtnBg2);
         videoPlayerNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
         containerView.addView(videoPlayerNextButton, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
@@ -10257,24 +10301,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         android.graphics.drawable.GradientDrawable d1 = new android.graphics.drawable.GradientDrawable();
         d1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         d1.setColor(bg);
-        imagePrevButton = new SimpleTextView(containerView.getContext());
-        imagePrevButton.setTextSize(24);
-        imagePrevButton.setTextColor(0xffffffff);
-        imagePrevButton.setGravity(Gravity.CENTER);
-        imagePrevButton.setText("\u2039");
-        imagePrevButton.setMaxLines(2);
+        imagePrevButton = new android.widget.ImageView(containerView.getContext());
+        imagePrevButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        imagePrevButton.setImageDrawable(new MxChevronDrawable(true));
         imagePrevButton.setBackground(d1);
         imagePrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
         containerView.addView(imagePrevButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
         android.graphics.drawable.GradientDrawable d2 = new android.graphics.drawable.GradientDrawable();
         d2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         d2.setColor(bg);
-        imageNextButton = new SimpleTextView(containerView.getContext());
-        imageNextButton.setTextSize(24);
-        imageNextButton.setTextColor(0xffffffff);
-        imageNextButton.setGravity(Gravity.CENTER);
-        imageNextButton.setText("\u203a");
-        imageNextButton.setMaxLines(2);
+        imageNextButton = new android.widget.ImageView(containerView.getContext());
+        imageNextButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        imageNextButton.setImageDrawable(new MxChevronDrawable(false));
         imageNextButton.setBackground(d2);
         imageNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
         containerView.addView(imageNextButton, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));

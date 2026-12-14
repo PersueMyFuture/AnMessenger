@@ -14,7 +14,6 @@ import android.view.TextureView;
 import android.view.View;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -29,7 +28,7 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
 
     private final VideoPlayer player = new VideoPlayer();
     private final TextureView textureView;
-    private final SeekBar seekBar;
+    private final VideoPlayerSeekBar gifSeekbar;
     private final TextView timeView;
     private final TextView speedView;
     private final TextView playView;
@@ -44,12 +43,11 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
             long duration = player.getDuration();
             long position = player.getCurrentPosition();
             if (duration > 0) {
-                seekBar.setMax(1000);
                 if (!dragging) {
-                    seekBar.setProgress((int) (position * 1000L / duration));
+                    gifSeekbar.setProgress(position / (float) duration);
                 }
                 timeView.setText(formatTime(position) + " / " + formatTime(duration));
-            } else {
+                } else {
                 timeView.setText("0:00 / 0:00");
             }
             handler.postDelayed(this, 250);
@@ -94,29 +92,42 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
         });
         bar.addView(playView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-        seekBar = new SeekBar(context);
-        seekBar.setMax(1000);
-        seekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+        View seekView = new View(context) {
             @Override
-            public void onProgressChanged(SeekBar sb, int progress, boolean fromUser) {
-                if (fromUser) {
-                    long duration = player.getDuration();
-                    if (duration > 0) {
-                        player.seekTo(duration * progress / 1000L);
-                    }
+            protected void onDraw(android.graphics.Canvas canvas) {
+                if (gifSeekbar != null) {
+                    gifSeekbar.draw(canvas, this);
                 }
             }
             @Override
-            public void onStartTrackingTouch(SeekBar sb) { dragging = true; }
-            @Override
-            public void onStopTrackingTouch(SeekBar sb) {
-                dragging = false;
-                if (player.getDuration() > 0) {
-                    player.seekTo(player.getDuration() * sb.getProgress() / 1000L);
+            public boolean onTouchEvent(android.view.MotionEvent event) {
+                if (gifSeekbar == null) return false;
+                if (event.getAction() == android.view.MotionEvent.ACTION_DOWN) {
+                    dragging = true;
                 }
+                gifSeekbar.onTouch(event.getAction(), event.getX(), event.getY());
+                if (event.getAction() == android.view.MotionEvent.ACTION_UP || event.getAction() == android.view.MotionEvent.ACTION_CANCEL) {
+                    dragging = false;
+                }
+                invalidate();
+                return true;
+            }
+            @Override
+            protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+                if (gifSeekbar != null) {
+                    gifSeekbar.setSize(w, h);
+                }
+            }
+        };
+        gifSeekbar = new VideoPlayerSeekBar(seekView);
+        gifSeekbar.setColors(0x33ffffff, 0x66ffffff, 0xffffffff, 0xffffffff, 0xffffffff, 0x33ffffff);
+        gifSeekbar.setDelegate(progress -> {
+            long duration = player.getDuration();
+            if (duration > 0) {
+                player.seekTo((long) (duration * progress));
             }
         });
-        bar.addView(seekBar, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        bar.addView(seekView, LayoutHelper.createLinear(0, 28, 1f));
 
         timeView = new TextView(context);
         timeView.setText("0:00 / 0:00");

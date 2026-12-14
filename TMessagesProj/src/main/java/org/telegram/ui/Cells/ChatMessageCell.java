@@ -5980,6 +5980,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (animation != null && animation.hasBitmap()) {
                 currentMessageObject.hadAnimationNotReadyLoading = false;
             }
+            if (documentAttachType == DOCUMENT_ATTACH_TYPE_GIF && currentMessageObject.gifState != 1 && animation != null) {
+                photoImage.setAllowStartAnimation(true);
+                photoImage.startAnimation();
+            }
         }
 
         observersGroup = NotificationCenter.getInstance(currentAccount)
@@ -6226,7 +6230,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (photoImage != null) {
             photoImage.setFileLoadingPriority(FileLoader.PRIORITY_NORMAL);
         }
-        if (checkUI && messageObject != null && (isRoundVideo || messageObject.isVideo())) {
+        if (checkUI && messageObject != null && (isRoundVideo || messageObject.isVideo() || documentAttachType == DOCUMENT_ATTACH_TYPE_GIF)) {
             checkVideoPlayback(true, null);
         }
         if (messageObject != null && !messageObject.mediaExists) {

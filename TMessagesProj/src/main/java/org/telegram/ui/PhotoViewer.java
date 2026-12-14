@@ -14542,7 +14542,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
 
         dialogPhotos = null;
-        if (currentAnimation == null && !isEvent) {
+        if ((currentAnimation == null || (currentMessageObject != null && currentMessageObject.isGif())) && !isEvent) {
             if (currentDialogId != 0 && totalImagesCount == 0 && currentMessageObject != null && !currentMessageObject.scheduled) {
                 /*if (currentFilterTag != null && TextUtils.isEmpty(currentFilterQuery)) {
                     if (needSearchImageInArr && isFirstLoading) {

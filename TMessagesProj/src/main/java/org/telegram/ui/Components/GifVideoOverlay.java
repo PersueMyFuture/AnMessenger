@@ -142,7 +142,7 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
         rotateView.setOnClickListener(v -> toggleRotateLock());
         bar.addView(rotateView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-        addView(bar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT));
+        addView(bar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM | Gravity.LEFT, 0, 0, 0, 48));
 
         player.setDelegate(this);
         player.setLooping(true);
@@ -177,6 +177,7 @@ public class GifVideoOverlay extends FrameLayout implements VideoPlayer.VideoPla
         speedView.setText("1x");
         playView.setText("⏸");
         setVisibility(VISIBLE);
+        bringToFront();
         if (uri != null) player.preparePlayer(uri, "other");
         player.setLooping(true);
         player.setMute(true);

@@ -189,7 +189,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HASHTAG, "标签搜索在当前聊天", "点击消息里的 #标签 时，直接在当前聊天的搜索页里查找；关闭后恢复为打开公开帖子搜索。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "显示"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_GIF, "GIF 左右翻页", "开启后 GIF 查看器内可左右滑切换上一个/下一个（相册和聊天预览都生效）。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_GIF, "GIF 视频播放器", "开启后 GIF 在查看器内用独立视频播放器播放（进度条、时间、倍速、旋转锁定），动画保留为兜底；同时允许 GIF 左右翻页。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));

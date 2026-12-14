@@ -58,6 +58,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_WHITELIST = 10;
     private static final int ID_WHITELIST_HEADER = 11;
     private static final int ID_SEND_AS = 12;
+    private static final int ID_GIF = 13;
     private static final int ID_HASHTAG = 13;
 
     @Override
@@ -128,6 +129,9 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_STORIES) {
                 OtherFeatures.setStoriesTouch(!OtherFeatures.isStoriesTouch());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isStoriesTouch());
+            } else if (item.id == ID_GIF) {
+                OtherFeatures.setGifVideoUi(!OtherFeatures.isGifVideoUi());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isGifVideoUi());
             } else if (item.id == ID_WHITELIST) {
                 presentFragment(new DndWhitelistActivity());
             } else if (item.id == ID_SEND_AS) {
@@ -185,6 +189,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HASHTAG, "标签搜索在当前聊天", "点击消息里的 #标签 时，直接在当前聊天的搜索页里查找；关闭后恢复为打开公开帖子搜索。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "显示"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_GIF, "GIF 视频化与翻页", "开启后 GIF 查看器使用视频 UI（进度条、时间、倍速、旋转锁定、循环提示），并允许 GIF 左右翻页。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
@@ -268,6 +273,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isShowSpeed();
                 } else if (item.id == ID_STORIES) {
                     checked = OtherFeatures.isStoriesTouch();
+                } else if (item.id == ID_GIF) {
+                    checked = OtherFeatures.isGifVideoUi();
                 } else if (item.id == ID_REMIND) {
                     checked = OtherFeatures.isRemindersEnabled();
                 } else if (item.id == ID_SEND_AS) {

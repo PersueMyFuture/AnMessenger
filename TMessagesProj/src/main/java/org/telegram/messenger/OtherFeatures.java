@@ -36,6 +36,7 @@ public class OtherFeatures {
     public static final String KEY_REMINDERS = "other_reminders";
     public static final String KEY_DND_WHITELIST = "other_dnd_whitelist";
     public static final String KEY_HASHTAG_IN_CHAT = "other_hashtag_in_chat";
+    public static final String KEY_GIF_VIDEO_UI = "other_gif_video_ui";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -278,6 +279,14 @@ public class OtherFeatures {
 
     public static boolean isStoriesTouch() {
         return prefs().getBoolean(KEY_STORIES_TOUCH, true);
+    }
+
+    public static boolean isGifVideoUi() {
+        return prefs().getBoolean(KEY_GIF_VIDEO_UI, true);
+    }
+
+    public static void setGifVideoUi(boolean value) {
+        prefs().edit().putBoolean(KEY_GIF_VIDEO_UI, value).apply();
     }
 
     public static void setStoriesTouch(boolean value) {

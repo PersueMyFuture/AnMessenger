@@ -10143,6 +10143,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         int w = containerView.getWidth(), h = containerView.getHeight();
         boolean landscape = w > h || (w == 0 && parentActivity != null && parentActivity.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
         if (landscape && cut == 0) cut = dp(52);
+        float dy = 0;
+        if (!landscape && containerView != null) {
+            int playCenterY = (AndroidUtilities.displaySize.y + (isStatusBarVisible() ? AndroidUtilities.statusBarHeight : 0)) / 2;
+            dy = playCenterY - containerView.getHeight() / 2f;
+        }
+        v.setTranslationY(dy);
         int inset = base + cut;
         android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
         if (lp instanceof android.widget.FrameLayout.LayoutParams) {

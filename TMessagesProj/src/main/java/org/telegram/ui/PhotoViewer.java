@@ -19755,23 +19755,47 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         try {
             mxHintView.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
             int hintH = mxHintView.getMeasuredHeight();
-            int ch = containerView.getHeight();
-            if (hintH > 0 && ch > 0 && videoPreviewFrame != null && videoPreviewFrame.getVisibility() == View.VISIBLE && videoPreviewFrame.getTag() != null) {
-                int pw = videoPreviewFrame.getMeasuredWidth(), ph = videoPreviewFrame.getMeasuredHeight();
-                if (pw > 0 && ph > 0) {
-                    float scale = mxSeekPreviewScale();
-                    float cy = ch / 2f;
-                    float top = cy - ph * scale / 2f;
-                    float bottom = cy + ph * scale / 2f;
-                    float gap = dp(12);
-                    float centerY;
-                    if (top - hintH / 2f - gap >= dp(16)) {
-                        centerY = top - hintH / 2f - gap;
-                    } else {
-                        centerY = Math.min(ch - dp(16) - hintH / 2f, bottom + hintH / 2f + gap);
+            int cw = containerView.getWidth(), ch = containerView.getHeight();
+            if (hintH > 0 && ch > 0) {
+                float cy = ch / 2f;
+                float gap = dp(12);
+                float centerY = -1f;
+                if (videoPreviewFrame != null && videoPreviewFrame.getVisibility() == View.VISIBLE && videoPreviewFrame.getTag() != null) {
+                    int pw = videoPreviewFrame.getMeasuredWidth(), ph = videoPreviewFrame.getMeasuredHeight();
+                    if (pw > 0 && ph > 0) {
+                        float scale = mxSeekPreviewScale();
+                        float top = cy - ph * scale / 2f;
+                        float bottom = cy + ph * scale / 2f;
+                        if (top - hintH - gap >= dp(8)) {
+                            centerY = top - hintH / 2f - gap;
+                        } else if (bottom + hintH + gap <= ch - dp(8)) {
+                            centerY = bottom + hintH / 2f + gap;
+                        } else {
+                            centerY = Math.min(ch - dp(8) - hintH / 2f, Math.max(dp(8) + hintH / 2f, bottom + hintH / 2f + gap));
+                        }
                     }
-                    hintOffsetY = centerY - cy;
+                } else {
+                    float top = -1f, bottom = -1f;
+                    if (aspectRatioFrameLayout != null && aspectRatioFrameLayout.getVisibility() == View.VISIBLE && aspectRatioFrameLayout.getWidth() > 0) {
+                        top = aspectRatioFrameLayout.getTop();
+                        bottom = aspectRatioFrameLayout.getBottom();
+                    } else if (videoWidth > 0 && videoHeight > 0 && cw > 0) {
+                        float s = Math.min(cw / (float) videoWidth, ch / (float) videoHeight);
+                        float vh = videoHeight * s;
+                        top = cy - vh / 2f;
+                        bottom = cy + vh / 2f;
+                    }
+                    if (top >= 0f) {
+                        if (top - hintH - gap >= dp(8)) {
+                            centerY = top - hintH / 2f - gap;
+                        } else if (bottom + hintH + gap <= ch - dp(8)) {
+                            centerY = bottom + hintH / 2f + gap;
+                        } else {
+                            centerY = Math.min(ch - dp(8) - hintH / 2f, Math.max(dp(8) + hintH / 2f, top + dp(24) + hintH / 2f));
+                        }
+                    }
                 }
+                if (centerY > 0f) hintOffsetY = centerY - cy;
             }
         } catch (Throwable ignore) {}
         mxHintView.setTranslationY(hintOffsetY);

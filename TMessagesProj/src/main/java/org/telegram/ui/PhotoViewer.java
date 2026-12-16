@@ -21368,7 +21368,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (drawMiniProgress && !pipAnimationInProgress) {
             canvas.save();
-            canvas.translate(miniProgressView.getLeft() + translateX, miniProgressView.getTop() + currentTranslationY / currentScale);
+            canvas.translate(miniProgressView.getLeft() + translateX + (containerView.getPaddingLeft() - containerView.getPaddingRight()) / 2f, miniProgressView.getTop() + currentTranslationY / currentScale);
             miniProgressView.draw(canvas);
             canvas.restore();
         }

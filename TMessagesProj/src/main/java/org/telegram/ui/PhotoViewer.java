@@ -9869,6 +9869,456 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return v + "x";
     }
 
+    private void createVideoControlsInterface() {
+        videoPlayerControlFrameLayout = new VideoPlayerControlFrameLayout(containerView.getContext());
+        containerView.addView(videoPlayerControlFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.LEFT));
+
+        final VideoPlayerSeekBar.SeekBarDelegate seekBarDelegate = new VideoPlayerSeekBar.SeekBarDelegate() {
+            @Override
+            public void onSeekBarDrag(float progress) {
+                mxSeeking = false;
+                if (videoPlayer != null || photoViewerWebView != null && photoViewerWebView.isControllable()) {
+                    if (!inPreview && videoTimelineViewContainer.getVisibility() == View.VISIBLE) {
+                        progress = videoTimelineView.getLeftProgress() + (videoTimelineView.getRightProgress() - videoTimelineView.getLeftProgress()) * progress;
+                    }
+                    long duration = getVideoDuration();
+                    if (duration == C.TIME_UNSET) {
+                        seekToProgressPending = progress;
+                    } else {
+                        seekVideoOrWebTo((int) (progress * duration));
+                    }
+                    if (mxHintView != null) mxHintView.setVisibility(View.GONE);
+                    showVideoSeekPreviewPosition(false);
+                    needShowOnReady = false;
+                }
+            }
+
+            @Override
+            public void onSeekBarContinuousDrag(float progress) {
+                mxSeeking = true;
+                if (photoViewerWebView != null && photoViewerWebView.isYouTube() && videoPreviewFrame != null) {
+                    videoPreviewFrame.setProgressForYouTube(photoViewerWebView, progress, videoPlayerSeekbar.getWidth());
+                } else if (videoPlayer != null && videoPreviewFrame != null) {
+                    videoPreviewFrame.open(currentMessageObject, videoPlayer);
+                    float previewProgress = progress;
+                    long pdur = getVideoDuration();
+                    if (pdur != C.TIME_UNSET && pdur > 0) {
+                        long qtarget = ((long) (progress * pdur) / 5000L) * 5000L;
+                        previewProgress = (float) qtarget / pdur;
+                    }
+                    videoPreviewFrame.setProgress(currentMessageObject, previewProgress, videoPlayerSeekbar.getWidth());
+                }
+                long dur = getVideoDuration();
+                long target = dur == C.TIME_UNSET || dur <= 0 ? 0 : (long) (progress * dur);
+                mxShowHint(mxFormatTime(target) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
+                showVideoSeekPreviewPosition(true);
+                updateVideoSeekPreviewPosition();
+            }
+        };
+
+        final FloatSeekBarAccessibilityDelegate accessibilityDelegate = new FloatSeekBarAccessibilityDelegate() {
+            @Override
+            public float getProgress() {
+                return videoPlayerSeekbar.getProgress();
+            }
+
+            @Override
+            public void setProgress(float progress) {
+                seekBarDelegate.onSeekBarDrag(progress);
+                videoPlayerSeekbar.setProgress(progress);
+                videoPlayerSeekbarView.invalidate();
+            }
+
+            @Override
+            public String getContentDescription(View host) {
+                final String time = LocaleController.formatPluralString("Minutes", videoPlayerCurrentTime[0]) + ' ' + LocaleController.formatPluralString("Seconds", videoPlayerCurrentTime[1]);
+                final String totalTime = LocaleController.formatPluralString("Minutes", videoPlayerTotalTime[0]) + ' ' + LocaleController.formatPluralString("Seconds", videoPlayerTotalTime[1]);
+                return LocaleController.formatString("AccDescrPlayerDuration", R.string.AccDescrPlayerDuration, time, totalTime);
+            }
+        };
+        videoPlayerSeekbarView = new View(containerView.getContext()) {
+            @Override
+            protected void onDraw(Canvas canvas) {
+                videoPlayerSeekbar.draw(canvas, this);
+            }
+        };
+        videoPlayerSeekbarView.setAccessibilityDelegate(accessibilityDelegate);
+        videoPlayerSeekbarView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_YES);
+        videoPlayerControlFrameLayout.addView(videoPlayerSeekbarView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.BOTTOM, 92, 0, 0, 0));
+
+        videoPlayerSeekbar = new VideoPlayerSeekBar(videoPlayerSeekbarView);
+        videoPlayerSeekbar.setHorizontalPadding(dp(2));
+        videoPlayerSeekbar.setColors(0x33ffffff, 0x33ffffff, Color.WHITE, Color.WHITE, Color.WHITE, 0x59ffffff);
+        videoPlayerSeekbar.setDelegate(seekBarDelegate);
+
+        videoPreviewFrame = new VideoSeekPreviewImage(containerView.getContext(), () -> {
+            if (needShowOnReady) {
+                showVideoSeekPreviewPosition(true);
+            }
+        }) {
+            @Override
+            protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+                super.onLayout(changed, left, top, right, bottom);
+                updateVideoSeekPreviewPosition();
+            }
+
+            @Override
+            public void setVisibility(int visibility) {
+                super.setVisibility(visibility);
+                if (visibility == VISIBLE) {
+                    updateVideoSeekPreviewPosition();
+                }
+            }
+        };
+        videoPreviewFrame.setAlpha(0.0f);
+        containerView.addView(videoPreviewFrame, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.LEFT, 0, 0, 0, 0));
+
+        videoPlayerTime = new SimpleTextView(containerView.getContext());
+        videoPlayerTime.setTextColor(0xffffffff);
+        videoPlayerTime.setGravity(Gravity.RIGHT | Gravity.TOP);
+        videoPlayerTime.setTextSize(14);
+        videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
+        android.graphics.drawable.GradientDrawable videoBtnBg1 = new android.graphics.drawable.GradientDrawable();
+        videoBtnBg1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        videoBtnBg1.setColor(0x66000000);
+        videoPlayerPrevButton = new android.widget.ImageView(containerView.getContext());
+        videoPlayerPrevButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        videoPlayerPrevButton.setImageDrawable(new MxChevronDrawable(2));
+        videoPlayerPrevButton.setBackground(videoBtnBg1);
+        videoPlayerPrevButton.setOnClickListener(v -> switchToNextIndex(-1, true));
+        containerView.addView(videoPlayerPrevButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.CENTER_VERTICAL, 12, 0, 0, 0));
+        android.graphics.drawable.GradientDrawable videoBtnBg2 = new android.graphics.drawable.GradientDrawable();
+        videoBtnBg2.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        videoBtnBg2.setColor(0x66000000);
+        videoPlayerNextButton = new android.widget.ImageView(containerView.getContext());
+        videoPlayerNextButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        videoPlayerNextButton.setImageDrawable(new MxChevronDrawable(3));
+        videoPlayerNextButton.setBackground(videoBtnBg2);
+        videoPlayerNextButton.setOnClickListener(v -> switchToNextIndex(1, true));
+        containerView.addView(videoPlayerNextButton, LayoutHelper.createFrame(44, 44, Gravity.RIGHT | Gravity.CENTER_VERTICAL, 0, 0, 12, 0));
+
+        exitFullscreenButton = new ImageView(containerView.getContext());
+        exitFullscreenButton.setImageResource(R.drawable.msg_minvideo);
+        exitFullscreenButton.setContentDescription(getString("AccExitFullscreen", R.string.AccExitFullscreen));
+        exitFullscreenButton.setScaleType(ImageView.ScaleType.CENTER);
+        exitFullscreenButton.setBackground(Theme.createSelectorDrawable(Theme.ACTION_BAR_WHITE_SELECTOR_COLOR));
+        exitFullscreenButton.setVisibility(View.INVISIBLE);
+        videoPlayerControlFrameLayout.addView(exitFullscreenButton, LayoutHelper.createFrame(48, 48, Gravity.TOP | Gravity.RIGHT));
+        exitFullscreenButton.setOnClickListener(v -> {
+            if (parentActivity == null) {
+                return;
+            }
+            wasRotated = false;
+            fullscreenedByButton = 2;
+            if (prevOrientation == -10) {
+                prevOrientation = parentActivity.getRequestedOrientation();
+            }
+            parentActivity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+        });
+    }
+
+    private int[] fixVideoWidthHeight(int w, int h) {
+        int[] result = new int[]{w, h};
+        MediaCodec encoder = null;
+        try {
+            encoder = MediaCodec.createEncoderByType(MediaController.VIDEO_MIME_TYPE);
+            MediaCodecInfo.CodecCapabilities capabilities = encoder.getCodecInfo().getCapabilitiesForType(MediaController.VIDEO_MIME_TYPE);
+            MediaCodecInfo.VideoCapabilities videoCapabilities = capabilities.getVideoCapabilities();
+            Range<Integer> widths = videoCapabilities.getSupportedWidths();
+            Range<Integer> heights = videoCapabilities.getSupportedHeights();
+            result[0] = Math.max(widths.getLower(), Math.round(w / 16.0f) * 16);
+            result[1] = Math.max(heights.getLower(), Math.round(h / 16.0f) * 16);
+        } catch (Exception ignore) {
+
+        } finally {
+            try {
+                if (encoder != null) {
+                    encoder.release();
+                }
+            } catch (Exception ignore) {
+
+            }
+        }
+        return result;
+    }
+
+    // Sending as a document drops VideoEditedInfo, so "Send as file" must not be offered if any video that would be sent is edited
+    private boolean hasVideoEditsLostAsDocument() {
+        final Object current = currentIndex >= 0 && currentIndex < imagesArrLocals.size() ? imagesArrLocals.get(currentIndex) : null;
+        if (isCurrentVideo && hasCurrentVideoEdits(current)) {
+            return true;
+        }
+        // providers without selection (e.g. external share) send every item; with an empty selection only the current one is sent
+        final HashMap<Object, Object> selectedPhotos = placeProvider != null ? placeProvider.getSelectedPhotos() : null;
+        final Collection<Object> toSend = selectedPhotos != null ? selectedPhotos.values() : imagesArrLocals;
+        for (Object object : toSend) {
+            // the current item's saved state may be stale, its live state was checked above
+            if (object != current && object instanceof MediaController.MediaEditState && ((MediaController.MediaEditState) object).hasVideoEditsLostAsDocument()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean hasCurrentVideoEdits(Object current) {
+        if (muteVideo || videoCutStart > 0 || videoCutEnd < 1f) {
+            return true;
+        }
+        if (current instanceof MediaController.MediaEditState && ((MediaController.MediaEditState) current).coverPath != null) {
+            return true;
+        }
+        if (editState == null) {
+            return false;
+        }
+        return editState.cropState != null && !editState.cropState.isEmpty()
+            || editState.savedFilterState != null
+            || editState.paintPath != null
+            || editState.mediaEntities != null && !editState.mediaEntities.isEmpty();
+    }
+
+    private VideoEditedInfo getCurrentVideoEditedInfo() {
+        if (!isCurrentVideo && hasAnimatedMediaEntities() && centerImage.getBitmapWidth() > 0) {
+            float maxSize = 854;
+            if (sendPhotoType == SELECT_TYPE_AVATAR) {
+                maxSize = 800;
+            } else if (sendPhotoType == SELECT_TYPE_STICKER) {
+                maxSize = 500;
+            }
+            VideoEditedInfo videoEditedInfo = new VideoEditedInfo();
+            videoEditedInfo.start = videoEditedInfo.startTime = 0;
+            videoEditedInfo.endTime = Math.min(3000, editState.averageDuration);
+            while (videoEditedInfo.endTime > 0 && videoEditedInfo.endTime < 1000) {
+                videoEditedInfo.endTime *= 2;
+            }
+            videoEditedInfo.end = videoEditedInfo.endTime;
+            videoEditedInfo.compressQuality = selectedCompression;
+            videoEditedInfo.rotationValue = 0;
+            videoEditedInfo.originalPath = currentImagePath;
+            videoEditedInfo.estimatedSize = (int) (videoEditedInfo.endTime / 1000.0f * 115200);
+            videoEditedInfo.estimatedDuration = videoEditedInfo.endTime;
+            videoEditedInfo.framerate = 30;
+            videoEditedInfo.originalDuration = videoEditedInfo.endTime;
+            videoEditedInfo.filterState = editState.savedFilterState;
+            if (editState.croppedPaintPath != null) {
+                videoEditedInfo.paintPath = editState.croppedPaintPath;
+                videoEditedInfo.mediaEntities = editState.croppedMediaEntities != null && !editState.croppedMediaEntities.isEmpty() ? editState.croppedMediaEntities : null;
+            } else {
+                videoEditedInfo.paintPath = editState.paintPath;
+                videoEditedInfo.mediaEntities = editState.mediaEntities;
+            }
+            videoEditedInfo.isPhoto = true;
+            int width = centerImage.getBitmapWidth();
+            int height = centerImage.getBitmapHeight();
+            if (editState.cropState != null) {
+                if (editState.cropState.transformRotation == 90 || editState.cropState.transformRotation == 270) {
+                    int temp = width;
+                    width = height;
+                    height = temp;
+                }
+                width *= editState.cropState.cropPw;
+                height *= editState.cropState.cropPh;
+            }
+            if (sendPhotoType == SELECT_TYPE_AVATAR || sendPhotoType == SELECT_TYPE_STICKER) {
+                width = height;
+            }
+            float scale = Math.max(width / maxSize, height / maxSize);
+            if (scale < 1) {
+                scale = 1;
+            }
+            width /= scale;
+            height /= scale;
+            if (width % 16 != 0) {
+                width = Math.max(1, Math.round(width / 16.0f)) * 16;
+            }
+            if (height % 16 != 0) {
+                height = Math.max(1, Math.round(height / 16.0f)) * 16;
+            }
+            videoEditedInfo.originalWidth = videoEditedInfo.resultWidth = width;
+            videoEditedInfo.originalHeight = videoEditedInfo.resultHeight = height;
+            videoEditedInfo.bitrate = -1;
+            videoEditedInfo.muted = true;
+            videoEditedInfo.avatarStartTime = 0;
+            return videoEditedInfo;
+        }
+        if (!isCurrentVideo || currentPlayingVideoFile == null && currentPlayingVideoQualityFiles == null || compressionsCount == 0) {
+            return null;
+        }
+        VideoEditedInfo videoEditedInfo = new VideoEditedInfo();
+        videoEditedInfo.startTime = startTime;
+        videoEditedInfo.endTime = endTime;
+        videoEditedInfo.start = videoCutStart;
+        videoEditedInfo.end = videoCutEnd;
+        videoEditedInfo.compressQuality = selectedCompression;
+        videoEditedInfo.rotationValue = rotationValue;
+        videoEditedInfo.originalWidth = originalWidth;
+        videoEditedInfo.originalHeight = originalHeight;
+        videoEditedInfo.bitrate = bitrate;
+        videoEditedInfo.originalPath = currentPathObject;
+        videoEditedInfo.videoOffset = currentPathVideoOffset;
+        videoEditedInfo.estimatedSize = estimatedSize != 0 ? estimatedSize : 1;
+        videoEditedInfo.estimatedDuration = estimatedDuration;
+        videoEditedInfo.framerate = videoFramerate;
+        videoEditedInfo.originalDuration = (long) (videoDuration * 1000);
+        videoEditedInfo.filterState = editState.savedFilterState;
+        if (editState.croppedPaintPath != null) {
+            videoEditedInfo.paintPath = editState.croppedPaintPath;
+            videoEditedInfo.mediaEntities = editState.croppedMediaEntities != null && !editState.croppedMediaEntities.isEmpty() ? editState.croppedMediaEntities : null;
+        } else {
+            videoEditedInfo.paintPath = editState.paintPath;
+            videoEditedInfo.mediaEntities = editState.mediaEntities != null && !editState.mediaEntities.isEmpty() ? editState.mediaEntities : null;
+        }
+
+        if (sendPhotoType != SELECT_TYPE_AVATAR && !muteVideo && (compressItem.getTag() == null || (videoEditedInfo.resultWidth == originalWidth && videoEditedInfo.resultHeight == originalHeight))) {
+            videoEditedInfo.resultWidth = originalWidth;
+            videoEditedInfo.resultHeight = originalHeight;
+            videoEditedInfo.bitrate = muteVideo ? -1 : originalBitrate;
+        } else {
+            if (muteVideo || sendPhotoType == SELECT_TYPE_AVATAR) {
+                selectedCompression = 1;
+                updateWidthHeightBitrateForCompression();
+            }
+            videoEditedInfo.resultWidth = resultWidth;
+            videoEditedInfo.resultHeight = resultHeight;
+            videoEditedInfo.bitrate = muteVideo || sendPhotoType == SELECT_TYPE_AVATAR ? -1 : bitrate;
+        }
+        videoEditedInfo.cropState = editState.cropState;
+        if (videoEditedInfo.cropState != null) {
+            videoEditedInfo.rotationValue += videoEditedInfo.cropState.transformRotation;
+            while (videoEditedInfo.rotationValue >= 360) {
+                videoEditedInfo.rotationValue -= 360;
+            }
+            if (videoEditedInfo.rotationValue == 90 || videoEditedInfo.rotationValue == 270) {
+                videoEditedInfo.cropState.transformWidth = (int) (videoEditedInfo.resultWidth * videoEditedInfo.cropState.cropPh);
+                videoEditedInfo.cropState.transformHeight = (int) (videoEditedInfo.resultHeight * videoEditedInfo.cropState.cropPw);
+            } else {
+                videoEditedInfo.cropState.transformWidth = (int) (videoEditedInfo.resultWidth * videoEditedInfo.cropState.cropPw);
+                videoEditedInfo.cropState.transformHeight = (int) (videoEditedInfo.resultHeight * videoEditedInfo.cropState.cropPh);
+            }
+            if (sendPhotoType == SELECT_TYPE_AVATAR) {
+                if (videoEditedInfo.cropState.transformWidth > 800) {
+                    videoEditedInfo.cropState.transformWidth = 800;
+                }
+                if (videoEditedInfo.cropState.transformHeight > 800) {
+                    videoEditedInfo.cropState.transformHeight = 800;
+                }
+                videoEditedInfo.cropState.transformWidth = videoEditedInfo.cropState.transformHeight = Math.min(videoEditedInfo.cropState.transformWidth, videoEditedInfo.cropState.transformHeight);
+            }
+            if (BuildVars.LOGS_ENABLED) {
+                FileLog.d("original transformed w = " + videoEditedInfo.cropState.transformWidth + " h = " + videoEditedInfo.cropState.transformHeight + " r = " + videoEditedInfo.rotationValue);
+            }
+            int[] fixedSize = fixVideoWidthHeight(videoEditedInfo.cropState.transformWidth, videoEditedInfo.cropState.transformHeight);
+            videoEditedInfo.cropState.transformWidth = fixedSize[0];
+            videoEditedInfo.cropState.transformHeight = fixedSize[1];
+            if (BuildVars.LOGS_ENABLED) {
+                FileLog.d("fixed transformed w = " + videoEditedInfo.cropState.transformWidth + " h = " + videoEditedInfo.cropState.transformHeight);
+            }
+        }
+        if (sendPhotoType == SELECT_TYPE_AVATAR) {
+            videoEditedInfo.avatarStartTime = avatarStartTime;
+            videoEditedInfo.originalBitrate = originalBitrate;
+        }
+        videoEditedInfo.muted = muteVideo || sendPhotoType == SELECT_TYPE_AVATAR;
+        return videoEditedInfo;
+    }
+
+    private boolean supportsSendingNewEntities() {
+        return parentChatActivity != null && (parentChatActivity.currentEncryptedChat == null || AndroidUtilities.getPeerLayerVersion(parentChatActivity.currentEncryptedChat.layer) >= 101);
+    }
+
+    public boolean hasCaptionForAllMedia;
+    public CharSequence captionForAllMedia;
+
+    private void closeCaptionEnter(boolean apply) {
+        if (currentIndex < 0 || currentIndex >= imagesArrLocals.size() || !isCaptionOpen()) {
+            return;
+        }
+        if (apply) {
+            applyCaption();
+        }
+        getCaptionView().onBackPressed();
+    }
+
+    private CaptionContainerView getCaptionView() {
+        return placeProvider != null && placeProvider.isCaptionAbove() ? topCaptionEdit : captionEdit;
+    }
+
+    public CharSequence getCurrentCaptionText() {
+        if (!isVisible()) return null;
+        final CaptionContainerView v = getCaptionView();
+        return v != null ? v.getText() : null;
+    }
+
+    private CharSequence applyCaption() {
+        if (!isVisible() || placeProvider == null || currentIndex < 0 || currentIndex >= imagesArrLocals.size()) {
+            return null;
+        }
+        Object object = imagesArrLocals.get(currentIndex);
+
+        CharSequence caption = getCaptionView().getText();
+        CharSequence[] result = new CharSequence[] { caption };
+
+        if (hasCaptionForAllMedia && !TextUtils.equals(captionForAllMedia, caption) && placeProvider.getPhotoIndex(currentIndex) != 0 && placeProvider.getSelectedCount() > 0) {
+            hasCaptionForAllMedia = false;
+        }
+
+        ArrayList<TLRPC.MessageEntity> entities = MediaDataController.getInstance(currentAccount).getEntities(result, supportsSendingNewEntities());
+        captionForAllMedia = result[0];
+
+        if (object instanceof MediaController.PhotoEntry) {
+            MediaController.PhotoEntry photoEntry = (MediaController.PhotoEntry) object;
+            photoEntry.caption = result[0];
+            photoEntry.entities = entities;
+        } else if (object instanceof MediaController.SearchImage) {
+            MediaController.SearchImage photoEntry = (MediaController.SearchImage) object;
+            photoEntry.caption = result[0];
+            photoEntry.entities = entities;
+        }
+
+        if (caption.length() != 0 && !placeProvider.isPhotoChecked(currentIndex)) {
+            setPhotoChecked();
+        }
+        if (placeProvider != null) {
+            placeProvider.onApplyCaption(caption);
+        }
+        return caption;
+    }
+
+    private void mxApplyArrowCutoutInsets(android.view.View v, boolean left) {
+        if (v == null || containerView == null) return;
+        int base = dp(12);
+        int cut = 0;
+        if (Build.VERSION.SDK_INT >= 28) {
+            android.view.WindowInsets wi = containerView.getRootWindowInsets();
+            if (wi == null && windowView != null) wi = windowView.getRootWindowInsets();
+            if (wi != null) {
+                android.view.DisplayCutout dc = wi.getDisplayCutout();
+                if (dc != null) cut += left ? dc.getSafeInsetLeft() : dc.getSafeInsetRight();
+            }
+            if (cut == 0 && Build.VERSION.SDK_INT >= 30 && parentActivity != null) {
+                try {
+                    android.view.WindowMetrics wm = parentActivity.getWindowManager().getCurrentWindowMetrics();
+                    android.view.WindowInsets wi2 = wm.getWindowInsets();
+                    android.view.DisplayCutout dc2 = wi2.getDisplayCutout();
+                    if (dc2 != null) cut += left ? dc2.getSafeInsetLeft() : dc2.getSafeInsetRight();
+                } catch (Throwable ignore) {}
+            }
+        }
+        int w = containerView.getWidth(), h = containerView.getHeight();
+        boolean landscape = w > h || (w == 0 && parentActivity != null && parentActivity.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        if (landscape && cut == 0) cut = dp(52);
+        int inset = base + cut;
+        android.view.ViewGroup.LayoutParams lp = v.getLayoutParams();
+        if (lp instanceof android.widget.FrameLayout.LayoutParams) {
+            android.widget.FrameLayout.LayoutParams flp = (android.widget.FrameLayout.LayoutParams) lp;
+            if (left) {
+                if (flp.leftMargin != inset) { flp.leftMargin = inset; v.setLayoutParams(flp); }
+            } else {
+                if (flp.rightMargin != inset) { flp.rightMargin = inset; v.setLayoutParams(flp); }
+            }
+        }
+    }
+
     private void updateMxNavButtons() {
         mxEnsureArrowLayoutListener();
         int mxTotal = placeProvider != null ? placeProvider.getTotalImageCount() : 0;
@@ -19198,7 +19648,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             int h = Math.max(1, getContainerViewHeight());
             if (mxGestureMode == 1) {
                 long dur = videoPlayer.getDuration();
-                long span = dur == C.TIME_UNSET || dur <= 0 ? 60000 : Math.min(dur, 120000);
+                long span = dur == C.TIME_UNSET || dur <= 0 ? 60000 : Math.min(dur, 180000);
                 long delta = (long) (dx / Math.max(1, getContainerViewWidth()) * span);
                 long max = dur == C.TIME_UNSET || dur <= 0 ? Long.MAX_VALUE : dur;
                 mxSeekTarget = Math.max(0, Math.min(max, mxStartPos + delta));

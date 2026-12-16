@@ -10317,10 +10317,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (mxRotateLockButton != null || containerView == null) return;
         mxRotateLockButton = new android.widget.ImageView(containerView.getContext());
         mxRotateLockButton.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setColor(0x66000000);
-        mxRotateLockButton.setBackground(bg);
+        mxRotateLockButton.setBackground(null);
         mxRotateLockButton.setImageResource(orientationLocked ? R.drawable.menu_unlock : R.drawable.wallet_comment_locked);
         mxRotateLockButton.setColorFilter(0xffffffff);
         mxRotateLockButton.setOnClickListener(v -> mxToggleOrientationLock());

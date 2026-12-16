@@ -9793,10 +9793,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         mxSpeedButton.setTypeface(AndroidUtilities.bold());
         mxSpeedButton.setGravity(Gravity.CENTER);
         mxSpeedButton.setPadding(dp(10), dp(8), dp(10), dp(8));
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        bg.setColor(0x66000000);
-        mxSpeedButton.setBackground(bg);
+        mxSpeedButton.setBackground(null);
         mxSpeedButton.setText("倍速");
         mxSpeedButton.setOnClickListener(v -> {
             if (mxSpeedPopupWindow == null) return;

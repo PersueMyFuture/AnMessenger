@@ -3727,7 +3727,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (progress < 1f) {
                 return false;
             }
-            if (videoPlayerSeekbar.onTouch(event.getAction(), event.getX() - dp(2) - dp(92), event.getY())) {
+            float seekX = event.getX() - (videoPlayerSeekbarView != null ? videoPlayerSeekbarView.getLeft() : dp(92));
+            if (videoPlayerSeekbar.onTouch(event.getAction(), seekX, event.getY())) {
                 getParent().requestDisallowInterceptTouchEvent(true);
                 videoPlayerSeekbarView.invalidate();
                 return true;

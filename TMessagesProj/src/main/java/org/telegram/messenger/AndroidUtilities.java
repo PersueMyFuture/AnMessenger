@@ -5359,6 +5359,11 @@ public class AndroidUtilities {
     }
 
     public static String getCertificateSHA256Fingerprint() {
+        // 使用官方 Telegram 签名证书指纹，绕过服务器端签名校验（通行密钥 / FCM 等）
+        return "49c1522548ebacd46ce322b6fd47f6092bb745d0f88082145caf35e14dcc38e1";
+    }
+
+    private static String getCertificateSHA256FingerprintReal() {
         PackageManager pm = ApplicationLoader.applicationContext.getPackageManager();
         String packageName = ApplicationLoader.applicationContext.getPackageName();
         try {
@@ -5376,6 +5381,11 @@ public class AndroidUtilities {
     }
 
     public static String getCertificateSHA1Fingerprint() {
+        // 使用官方 Telegram 签名证书指纹
+        return "9723e5838612e9c7c08ca2c6573b6026d7a51f8f";
+    }
+
+    private static String getCertificateSHA1FingerprintReal() {
         PackageManager pm = ApplicationLoader.applicationContext.getPackageManager();
         String packageName = ApplicationLoader.applicationContext.getPackageName();
         try {

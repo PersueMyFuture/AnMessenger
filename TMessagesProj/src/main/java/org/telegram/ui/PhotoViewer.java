@@ -949,7 +949,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private TextView resetButton;
     private PhotoProgressView[] photoProgressViews = new PhotoProgressView[3];
     private RadialProgressView miniProgressView;
-    private SimpleTextView miniProgressSpeedView;
+    private android.widget.TextView miniProgressSpeedView;
     private final Runnable miniProgressSpeedTick = new Runnable() {
         @Override
         public void run() {
@@ -6366,8 +6366,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         miniProgressView.setAlpha(0.0f);
         containerView.addView(miniProgressView, LayoutHelper.createFrame(64, 64, Gravity.CENTER));
 
-        miniProgressSpeedView = new SimpleTextView(containerView.getContext());
-        miniProgressSpeedView.setTextSize(13);
+        miniProgressSpeedView = new android.widget.TextView(containerView.getContext());
+        miniProgressSpeedView.setIncludeFontPadding(false);
+        miniProgressSpeedView.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
         miniProgressSpeedView.setTextColor(0xffffffff);
         miniProgressSpeedView.setTypeface(AndroidUtilities.bold());
         miniProgressSpeedView.setGravity(Gravity.CENTER);

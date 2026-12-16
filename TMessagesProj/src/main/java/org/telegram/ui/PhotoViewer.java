@@ -995,7 +995,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private boolean mxInitialBrightnessSaved;
     private long mxStartPos, mxSeekTarget;
     private int mxStartVolume, mxMaxVolume;
-    private boolean mxLongPressActive, mxConsumed, mxHintShown;
+    private boolean mxLongPressActive, mxConsumed, mxHintShown, mxSeeking;
     private float mxSavedSpeed = 1f;
     private android.widget.TextView mxHintView;
     private android.widget.ImageView videoPlayerPrevButton, videoPlayerNextButton;
@@ -1615,7 +1615,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         public void run() {
             if (videoPlayer != null || photoViewerWebView != null && photoViewerWebView.isControllable()) {
                 if (isCurrentVideo) {
-                    if (!videoTimelineView.isDragging()) {
+                    if (!videoTimelineView.isDragging() && !mxSeeking) {
                         float progress = getCurrentVideoPosition() / (float) getVideoDuration();
                         if (shownControlsByEnd && !actionBarWasShownBeforeByEnd) {
                             progress = 0;
@@ -19497,6 +19497,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 long dur = videoPlayer.getDuration();
                 if (dur != C.TIME_UNSET && dur > 0 && mxSeekTarget > dur) mxSeekTarget = dur;
                 if (mxSeekTarget >= 0) videoPlayer.seekTo(mxSeekTarget);
+                mxSeeking = false;
+                if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
+                if (videoPlayerSeekbarView != null) videoPlayerSeekbarView.invalidate();
+            } else {
+                mxSeeking = false;
             }
             if (mxLongPressActive) {
                 mxLongPressActive = false;
@@ -19550,10 +19555,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     showVideoSeekPreviewPosition(true);
                     updateVideoSeekPreviewPosition();
                 }
+                mxSeeking = true;
                 if (videoPlayerSeekbar != null && videoPlayerSeekbarView != null) {
                     videoPlayerSeekbar.setProgress(max > 0 ? (float) mxSeekTarget / max : 0f, false);
                     videoPlayerSeekbarView.invalidate();
                 }
+                if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
                 mxShowHint(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET ? 0 : dur));
             } else if (mxGestureMode == 2) {
                 float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));

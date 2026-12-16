@@ -9840,7 +9840,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     videoPreviewFrame.setProgressForYouTube(photoViewerWebView, progress, videoPlayerSeekbar.getWidth());
                 } else if (videoPlayer != null && videoPreviewFrame != null) {
                     videoPreviewFrame.open(currentMessageObject, videoPlayer);
-                    videoPreviewFrame.setProgress(currentMessageObject, progress, videoPlayerSeekbar.getWidth());
+                    float previewProgress = progress;
+                    long pdur = getVideoDuration();
+                    if (pdur != C.TIME_UNSET && pdur > 0) {
+                        long qtarget = ((long) (progress * pdur) / 5000L) * 5000L;
+                        previewProgress = (float) qtarget / pdur;
+                    }
+                    videoPreviewFrame.setProgress(currentMessageObject, previewProgress, videoPlayerSeekbar.getWidth());
                 }
                 long dur = getVideoDuration();
                 long target = dur == C.TIME_UNSET || dur <= 0 ? 0 : (long) (progress * dur);
@@ -19591,7 +19597,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     float prog = max > 0 ? (float) mxSeekTarget / max : 0f;
                     needShowOnReady = true;
                     videoPreviewFrame.open(currentMessageObject, videoPlayer);
-                    videoPreviewFrame.setProgress(currentMessageObject, prog, videoPlayerSeekbar.getWidth());
+                    long qmax = max;
+                    long qtarget = (mxSeekTarget / 5000L) * 5000L;
+                    float previewProg = qmax > 0 ? (float) qtarget / qmax : 0f;
+                    videoPreviewFrame.setProgress(currentMessageObject, previewProg, videoPlayerSeekbar.getWidth());
                     showVideoSeekPreviewPosition(true);
                     updateVideoSeekPreviewPosition();
                 }

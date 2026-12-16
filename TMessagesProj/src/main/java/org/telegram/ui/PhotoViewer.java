@@ -930,7 +930,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private android.widget.TextView mxSpeedButton;
     private android.widget.LinearLayout mxSpeedPanel;
     private final java.util.ArrayList<android.widget.TextView> mxSpeedButtons = new java.util.ArrayList<>();
-    private static final float[] MX_SPEED_VALUES = {0.5f, 1f, 1.5f, 2f, 2.5f};
+    private static final float[] MX_SPEED_VALUES = {0.5f, 1f, 1.25f, 1.5f, 2f};
     private ActionBarMenu menu;
     private ActionBarMenuItem sendItem;
     private ActionBarMenuItem editItem;
@@ -8763,7 +8763,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private void setMenuItemIcon(boolean animated, boolean isFinal) {
         videoItemIcon.topText.setText("", animated);
         if (mxSpeedButton != null) {
-            mxSpeedButton.setText(Math.abs(currentVideoSpeed - 1f) < 0.001f ? "倍速" : SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x");
+            mxSpeedButton.setText(Math.abs(currentVideoSpeed - 1f) < 0.001f ? "倍速" : mxFormatSpeed(currentVideoSpeed));
         }
         speedItem.setSpeed(currentVideoSpeed, animated);
         chooseSpeedLayout.update(currentVideoSpeed, isFinal);
@@ -9804,16 +9804,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (mxSpeedButton != null || containerView == null) return;
         mxSpeedButton = new android.widget.TextView(containerView.getContext());
         mxSpeedButton.setIncludeFontPadding(false);
-        mxSpeedButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        mxSpeedButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         mxSpeedButton.setTextColor(0xffffffff);
         mxSpeedButton.setTypeface(AndroidUtilities.bold());
         mxSpeedButton.setGravity(Gravity.CENTER);
-        mxSpeedButton.setPadding(dp(4), 0, dp(4), 0);
+        mxSpeedButton.setPadding(dp(2), 0, dp(2), 0);
         mxSpeedButton.setBackground(null);
         mxSpeedButton.setText("倍速");
         mxSpeedButton.setOnClickListener(v -> toggleMxSpeedPanel());
         if (videoPlayerControlFrameLayout != null) {
-            videoPlayerControlFrameLayout.addView(mxSpeedButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 48, Gravity.LEFT | Gravity.BOTTOM, 46, 0, 0, 0));
+            videoPlayerControlFrameLayout.addView(mxSpeedButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 48, Gravity.LEFT | Gravity.BOTTOM, 68, 0, 0, 0));
         } else {
             containerView.addView(mxSpeedButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.LEFT | Gravity.BOTTOM, 12, 0, 0, 52));
         }
@@ -9845,6 +9845,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 tv.setOnClickListener(v -> {
                     chooseSpeed(speed, true, false);
                     if (mxSpeedPanel != null) mxSpeedPanel.setVisibility(View.GONE);
+                    scheduleActionBarHide();
                 });
                 mxSpeedPanel.addView(tv, new android.widget.LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
                 mxSpeedButtons.add(tv);
@@ -9853,7 +9854,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             mxSpeedPanel.setVisibility(View.GONE);
         }
         boolean show = mxSpeedPanel.getVisibility() != View.VISIBLE;
-        if (show) updateMxSpeedPanel();
+        if (show) {
+            updateMxSpeedPanel();
+            AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
+        } else {
+            scheduleActionBarHide();
+        }
         mxSpeedPanel.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 
@@ -9865,8 +9871,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private static String mxFormatSpeed(float s) {
-        String v = Math.abs(s - Math.round(s)) < 0.001f ? String.valueOf(Math.round(s)) : SpeedIconDrawable.formatNumber(s);
-        return v + "x";
+        float v = Math.round(s * 100f) / 100f;
+        if (Math.abs(v - Math.round(v)) < 0.001f) return String.valueOf(Math.round(v)) + "x";
+        return String.valueOf(v) + "x";
     }
 
     private void createVideoControlsInterface() {
@@ -10339,7 +10346,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 if (mxSpeedButton != null) {
                     mxSpeedButton.setVisibility(View.VISIBLE);
-                    mxSpeedButton.setText(Math.abs(currentVideoSpeed - 1f) < 0.001f ? "倍速" : SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x");
+                    mxSpeedButton.setText(Math.abs(currentVideoSpeed - 1f) < 0.001f ? "倍速" : mxFormatSpeed(currentVideoSpeed));
+                    if (mxSpeedButton.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                        FrameLayout.LayoutParams slp = (FrameLayout.LayoutParams) mxSpeedButton.getLayoutParams();
+                        int want = dp(68);
+                        if (mxRotateLockButton != null && mxRotateLockButton.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                            FrameLayout.LayoutParams rlp = (FrameLayout.LayoutParams) mxRotateLockButton.getLayoutParams();
+                            int w = mxRotateLockButton.getWidth() > 0 ? mxRotateLockButton.getWidth() : dp(48);
+                            want = rlp.leftMargin + w + dp(8);
+                        }
+                        if (slp.leftMargin != want) { slp.leftMargin = want; mxSpeedButton.setLayoutParams(slp); }
+                        if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getLayoutParams() instanceof FrameLayout.LayoutParams) {
+                            FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) videoPlayerSeekbarView.getLayoutParams();
+                            int seekLeft = Math.max(dp(92), want + dp(44));
+                            if (blp.leftMargin != seekLeft) { blp.leftMargin = seekLeft; videoPlayerSeekbarView.setLayoutParams(blp); }
+                        }
+                    }
                 }
             } else {
                 if (mxRotateLockButton != null) mxRotateLockButton.setVisibility(View.GONE);
@@ -19733,7 +19755,30 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         mxHintView.setText(text);
         mxHintView.setVisibility(View.VISIBLE);
         mxHintView.bringToFront();
-        mxHintView.setTranslationY(-dp(140));
+        float hintOffsetY = -dp(140);
+        try {
+            mxHintView.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            int hintH = mxHintView.getMeasuredHeight();
+            int ch = containerView.getHeight();
+            if (hintH > 0 && ch > 0 && videoPreviewFrame != null && videoPreviewFrame.getVisibility() == View.VISIBLE && videoPreviewFrame.getTag() != null) {
+                int pw = videoPreviewFrame.getMeasuredWidth(), ph = videoPreviewFrame.getMeasuredHeight();
+                if (pw > 0 && ph > 0) {
+                    float scale = mxSeekPreviewScale();
+                    float cy = ch / 2f;
+                    float top = cy - ph * scale / 2f;
+                    float bottom = cy + ph * scale / 2f;
+                    float gap = dp(12);
+                    float centerY;
+                    if (top - hintH / 2f - gap >= dp(16)) {
+                        centerY = top - hintH / 2f - gap;
+                    } else {
+                        centerY = Math.min(ch - dp(16) - hintH / 2f, bottom + hintH / 2f + gap);
+                    }
+                    hintOffsetY = centerY - cy;
+                }
+            }
+        } catch (Throwable ignore) {}
+        mxHintView.setTranslationY(hintOffsetY);
     }
 
     private boolean onTouchEvent(MotionEvent ev) {

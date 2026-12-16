@@ -19327,9 +19327,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         mxInitialBrightnessSaved = false;
         try {
             if (parentActivity != null) {
-                android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes();
-                lp.screenBrightness = mxInitialBrightness;
-                parentActivity.getWindow().setAttributes(lp);
+                int mode = android.provider.Settings.System.getInt(parentActivity.getContentResolver(), android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL);
+                if (mode == android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC) {
+                    android.view.WindowManager.LayoutParams lp = parentActivity.getWindow().getAttributes();
+                    lp.screenBrightness = android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+                    parentActivity.getWindow().setAttributes(lp);
+                } else {
+                    try { parentActivity.getWindow().getDecorView().invalidate(); } catch (Throwable ignore) {}
+                }
             }
         } catch (Throwable ignore) {}
     }

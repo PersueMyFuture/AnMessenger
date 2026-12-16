@@ -6373,10 +6373,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         miniProgressView.setUseSelfAlpha(true);
         miniProgressView.setProgressColor(0xffffffff);
         miniProgressView.setSize(dp(54));
-        miniProgressView.setBackgroundResource(R.drawable.circle_big);
+        android.graphics.drawable.GradientDrawable progressBg = new android.graphics.drawable.GradientDrawable();
+        progressBg.setColor(0xB3000000);
+        progressBg.setCornerRadius(dp(18));
+        miniProgressView.setBackground(progressBg);
         miniProgressView.setVisibility(View.INVISIBLE);
         miniProgressView.setAlpha(0.0f);
-        containerView.addView(miniProgressView, LayoutHelper.createFrame(64, 64, Gravity.CENTER));
+        containerView.addView(miniProgressView, LayoutHelper.createFrame(104, 104, Gravity.CENTER));
 
         miniProgressSpeedView = new android.widget.TextView(containerView.getContext());
         miniProgressSpeedView.setIncludeFontPadding(false);
@@ -6399,7 +6402,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (cw > 0 && w > 0) {
                 miniProgressSpeedView.setTranslationX((cw - w) / 2f - miniProgressSpeedView.getLeft());
                 float spinnerCenterY = containerView.getHeight() / 2f;
-                miniProgressSpeedView.setTranslationY(spinnerCenterY + dp(26) - h / 2f - miniProgressSpeedView.getTop());
+                miniProgressSpeedView.setTranslationY(spinnerCenterY + dp(38) - h / 2f - miniProgressSpeedView.getTop());
             }
         });
 

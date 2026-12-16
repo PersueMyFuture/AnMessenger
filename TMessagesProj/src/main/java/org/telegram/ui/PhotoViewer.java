@@ -925,6 +925,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private LinearLayout videoQualityLayout;
     private final ArrayList<ActionBarMenuSubItem> videoQualityItems = new ArrayList<>();
     private ActionBarPopupWindow.GapView speedGap;
+    private ActionBarPopupWindow.ActionBarPopupWindowLayout mxSpeedPopupLayout;
+    private ActionBarPopupWindow mxSpeedPopupWindow;
+    private android.widget.TextView mxSpeedButton;
     private ActionBarMenu menu;
     private ActionBarMenuItem sendItem;
     private ActionBarMenuItem editItem;
@@ -6006,10 +6009,19 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             final float speed = ActionBarMenuSlider.SpeedSlider.MIN_SPEED + (ActionBarMenuSlider.SpeedSlider.MAX_SPEED - ActionBarMenuSlider.SpeedSlider.MIN_SPEED) * value;
             chooseSpeed(speed, isFinal, false);
         });
-        videoItem.getPopupLayout().addView(speedItem, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 44));
-        speedGap = videoItem.addColoredGap();
-        speedGap.setColor(0xff181818);
-        videoItem.getPopupLayout().addView(chooseSpeedLayout = new SpeedButtonsLayout(activityContext, this::chooseSpeed));
+        chooseSpeedLayout = new SpeedButtonsLayout(activityContext, this::chooseSpeed);
+        mxSpeedPopupLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(activityContext, resourcesProvider);
+        mxSpeedPopupLayout.setFitItems(true);
+        mxSpeedPopupLayout.setBackgroundColor(0xff222222);
+        mxSpeedPopupLayout.addView(speedItem, LayoutHelper.createLinear(AndroidUtilities.dp(196), 44));
+        mxSpeedPopupLayout.addView(chooseSpeedLayout);
+        mxSpeedPopupWindow = new ActionBarPopupWindow(mxSpeedPopupLayout, LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+        mxSpeedPopupWindow.setDismissAnimationDuration(220);
+        mxSpeedPopupWindow.setOutsideTouchable(true);
+        mxSpeedPopupWindow.setClippingEnabled(true);
+        mxSpeedPopupWindow.setAnimationStyle(R.style.PopupContextAnimation);
+        mxSpeedPopupWindow.setFocusable(true);
+        mxSpeedPopupWindow.setInputMethodMode(ActionBarPopupWindow.INPUT_METHOD_NOT_NEEDED);
         videoQualityLayout = new LinearLayout(activityContext);
         videoQualityLayout.setOrientation(LinearLayout.VERTICAL);
         videoItem.getPopupLayout().addView(videoQualityLayout);
@@ -8733,14 +8745,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void setMenuItemIcon(boolean animated, boolean isFinal) {
-        if (speedItem.getVisibility() != View.VISIBLE) {
-            videoItemIcon.topText.setText("", animated);
-        } else {
-            if (Math.abs(currentVideoSpeed - 1f) < 0.001f) {
-                videoItemIcon.topText.setText("", animated);
-            } else {
-                videoItemIcon.topText.setText(SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x", animated);
-            }
+        videoItemIcon.topText.setText("", animated);
+        if (mxSpeedButton != null) {
+            mxSpeedButton.setText(Math.abs(currentVideoSpeed - 1f) < 0.001f ? "倍速" : SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x");
         }
         speedItem.setSpeed(currentVideoSpeed, animated);
         chooseSpeedLayout.update(currentVideoSpeed, isFinal);
@@ -8786,7 +8793,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         galleryButton.setRightIcon(R.drawable.msg_arrowright);
 //        videoItem.setVisibility(View.VISIBLE);
-        chooseSpeedLayout.setVisibility(View.GONE);
         videoQualityLayout.setVisibility(View.VISIBLE);
         final VideoPlayer.Quality currentQuality = videoPlayer.getCurrentQuality();
         final int qualityIndexSelected = videoPlayer.getCurrentQualityIndex();
@@ -9778,6 +9784,33 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPreviewFrameAnimation.start();
     }
 
+    private void mxEnsureSpeedButton() {
+        if (mxSpeedButton != null || containerView == null) return;
+        mxSpeedButton = new android.widget.TextView(containerView.getContext());
+        mxSpeedButton.setIncludeFontPadding(false);
+        mxSpeedButton.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+        mxSpeedButton.setTextColor(0xffffffff);
+        mxSpeedButton.setTypeface(AndroidUtilities.bold());
+        mxSpeedButton.setGravity(Gravity.CENTER);
+        mxSpeedButton.setPadding(dp(10), dp(8), dp(10), dp(8));
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        bg.setColor(0x66000000);
+        mxSpeedButton.setBackground(bg);
+        mxSpeedButton.setText("倍速");
+        mxSpeedButton.setOnClickListener(v -> {
+            if (mxSpeedPopupWindow == null) return;
+            if (mxSpeedPopupWindow.isShowing()) { mxSpeedPopupWindow.dismiss(); return; }
+            mxSpeedPopupLayout.measure(View.MeasureSpec.makeMeasureSpec(dp(300), View.MeasureSpec.AT_MOST), View.MeasureSpec.makeMeasureSpec(dp(600), View.MeasureSpec.AT_MOST));
+            int[] loc = new int[2];
+            mxSpeedButton.getLocationInWindow(loc);
+            int y = Math.max(0, loc[1] - mxSpeedPopupLayout.getMeasuredHeight());
+            mxSpeedPopupWindow.showAtLocation(windowView != null ? windowView : containerView, Gravity.NO_GRAVITY, loc[0], y);
+        });
+        containerView.addView(mxSpeedButton, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, 36, Gravity.LEFT | Gravity.BOTTOM, 12, 0, 0, 52));
+        mxSpeedButton.setVisibility(View.GONE);
+    }
+
     private void createVideoControlsInterface() {
         videoPlayerControlFrameLayout = new VideoPlayerControlFrameLayout(containerView.getContext());
         containerView.addView(videoPlayerControlFrameLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 48, Gravity.BOTTOM | Gravity.LEFT));
@@ -10233,12 +10266,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             mxApplyArrowCutoutInsets(videoPlayerNextButton, false);
             if (show) {
                 mxEnsureRotateLockButton();
+                mxEnsureSpeedButton();
                 if (mxRotateLockButton != null) {
                     mxRotateLockButton.setVisibility(View.VISIBLE);
                     mxApplyArrowCutoutInsets(mxRotateLockButton, true);
                 }
-            } else if (mxRotateLockButton != null) {
-                mxRotateLockButton.setVisibility(View.GONE);
+                if (mxSpeedButton != null) {
+                    mxSpeedButton.setVisibility(View.VISIBLE);
+                    mxSpeedButton.setText(Math.abs(currentVideoSpeed - 1f) < 0.001f ? "倍速" : SpeedIconDrawable.formatNumber(currentVideoSpeed) + "x");
+                }
+            } else {
+                if (mxRotateLockButton != null) mxRotateLockButton.setVisibility(View.GONE);
+                if (mxSpeedButton != null) mxSpeedButton.setVisibility(View.GONE);
             }
         }
         boolean photoMode = videoPlayer == null && currentMessageObject != null && !currentMessageObject.isVideo();
@@ -14461,7 +14500,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         menuItem.hideSubItem(gallery_menu_delete);
         menuItem.hideSubItem(gallery_menu_cancel_loading);
         speedItem.setVisibility(View.GONE);
-        speedGap.setVisibility(View.GONE);
+        if (speedGap != null) speedGap.setVisibility(View.GONE);
         videoItem.setVisibility(View.GONE);
         actionBar.setTranslationY(0);
         dialogPhotos = null;
@@ -15103,7 +15142,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else {
                     speedItem.setVisibility(View.GONE);
                     videoItem.setVisibility(View.GONE);
-                    speedGap.setVisibility(View.GONE);
+                    if (speedGap != null) speedGap.setVisibility(View.GONE);
                     menuItem.hideSubItem(gallery_menu_openin);
                     menuItem.checkHideMenuItem();
                     final boolean pipItemVisible = pipItem.getVisibility() == View.VISIBLE;
@@ -16183,11 +16222,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 videoItem.setVisibility(View.VISIBLE);
                 menuItem.showSubItem(gallery_menu_speed);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, false);
-                speedGap.setVisibility(menuItem.getVisibleSubItemsCount() > 1 ? View.VISIBLE : View.GONE);
+                if (speedGap != null) speedGap.setVisibility(menuItem.getVisibleSubItemsCount() > 1 ? View.VISIBLE : View.GONE);
             } else {
                 speedItem.setVisibility(View.GONE);
                 videoItem.setVisibility(View.GONE);
-                speedGap.setVisibility(View.GONE);
+                if (speedGap != null) speedGap.setVisibility(View.GONE);
                 menuItem.setSubItemShown(gallery_menu_create_sticker, !noforwards && currentMessageObject != null && currentMessageObject.isPhoto() && !currentMessageObject.isLivePhoto());
                 menuItem.checkHideMenuItem();
             }

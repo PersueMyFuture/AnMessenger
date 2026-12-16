@@ -1002,6 +1002,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private long mxStartPos, mxSeekTarget;
     private int mxStartVolume, mxMaxVolume;
     private boolean mxLongPressActive, mxConsumed, mxHintShown, mxSeeking;
+    private final Runnable mxSeekSettleRunnable = () -> {
+        mxSeeking = false;
+        updateVideoPlayerTime();
+    };
+    private void mxHoldSeekingUntilSettled() {
+        mxSeeking = true;
+        AndroidUtilities.cancelRunOnUIThread(mxSeekSettleRunnable);
+        AndroidUtilities.runOnUIThread(mxSeekSettleRunnable, 350);
+    }
     private float mxSavedSpeed = 1f;
     private android.widget.TextView mxHintView;
     private android.widget.ImageView videoPlayerPrevButton, videoPlayerNextButton;
@@ -9882,6 +9891,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             public void onSeekBarDrag(float progress) {
                 mxSeeking = false;
                 if (videoPlayer != null || photoViewerWebView != null && photoViewerWebView.isControllable()) {
+                    mxHoldSeekingUntilSettled();
                     if (!inPreview && videoTimelineViewContainer.getVisibility() == View.VISIBLE) {
                         progress = videoTimelineView.getLeftProgress() + (videoTimelineView.getRightProgress() - videoTimelineView.getLeftProgress()) * progress;
                     }
@@ -19621,6 +19631,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (dur != C.TIME_UNSET && dur > 0 && mxSeekTarget > dur) mxSeekTarget = dur;
                 if (mxSeekTarget >= 0) videoPlayer.seekTo(mxSeekTarget);
                 mxSeeking = false;
+                mxHoldSeekingUntilSettled();
                 if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
                 if (videoPlayerSeekbarView != null) videoPlayerSeekbarView.invalidate();
             } else {

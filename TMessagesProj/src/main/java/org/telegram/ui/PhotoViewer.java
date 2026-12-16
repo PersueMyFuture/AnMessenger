@@ -6391,7 +6391,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         speedBg.setCornerRadius(dp(8));
         miniProgressSpeedView.setBackground(speedBg);
         miniProgressSpeedView.setVisibility(View.GONE);
-        containerView.addView(miniProgressSpeedView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER, 0, dp(26), 0, 0));
+        containerView.addView(miniProgressSpeedView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 0, 0, 0));
+        containerView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (miniProgressSpeedView == null) return;
+            int cw = v.getWidth(), ch = v.getHeight();
+            int w = miniProgressSpeedView.getWidth(), h = miniProgressSpeedView.getHeight();
+            if (cw > 0 && w > 0) {
+                miniProgressSpeedView.setTranslationX((cw - w) / 2f - miniProgressSpeedView.getLeft());
+                float spinnerCenterY = containerView.getHeight() / 2f;
+                miniProgressSpeedView.setTranslationY(spinnerCenterY + dp(26) - h / 2f - miniProgressSpeedView.getTop());
+            }
+        });
 
         createVideoControlsInterface();
 

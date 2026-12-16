@@ -1646,7 +1646,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         updateVideoPlayerTime();
                     }
-                } else {
+                } else if (!mxSeeking) {
                     float progress = getCurrentVideoPosition() / (float) getVideoDuration();
                     if (shownControlsByEnd && !actionBarWasShownBeforeByEnd) {
                         progress = 0;

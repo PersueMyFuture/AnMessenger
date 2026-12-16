@@ -9,6 +9,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
+import android.widget.Toast;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -46,6 +47,8 @@ public class OtherFeatures {
 
     private static Handler handler;
     private static boolean started;
+    private static boolean lastDndActiveState;
+    private static boolean dndActiveStateInitialized;
 
     public static SharedPreferences prefs() {
         return prefs(UserConfig.selectedAccount);
@@ -65,6 +68,7 @@ public class OtherFeatures {
 
     public static void setDndEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_DND_ENABLED, value).apply();
+        checkDndStateChanged();
     }
 
     public static int getDndStart() {
@@ -77,6 +81,7 @@ public class OtherFeatures {
 
     public static void setDndStart(int minutes) {
         prefs().edit().putInt(KEY_DND_START, minutes).apply();
+        checkDndStateChanged();
     }
 
     public static int getDndEnd() {
@@ -89,6 +94,7 @@ public class OtherFeatures {
 
     public static void setDndEnd(int minutes) {
         prefs().edit().putInt(KEY_DND_END, minutes).apply();
+        checkDndStateChanged();
     }
 
     public static int getDndMode() {
@@ -134,6 +140,7 @@ public class OtherFeatures {
 
     public static void setDndManual(boolean value) {
         prefs().edit().putBoolean(KEY_DND_MANUAL, value).apply();
+        checkDndStateChanged();
     }
 
     public static int nowMinute() {
@@ -353,6 +360,8 @@ public class OtherFeatures {
             return;
         }
         started = true;
+        lastDndActiveState = isDndActiveNow();
+        dndActiveStateInitialized = true;
         handler = new Handler(Looper.getMainLooper());
         handler.postDelayed(new Runnable() {
             @Override
@@ -366,7 +375,29 @@ public class OtherFeatures {
         }, 10_000);
     }
 
+    public static void checkDndStateChanged() {
+        boolean active = isDndActiveNow();
+        if (!dndActiveStateInitialized) {
+            lastDndActiveState = active;
+            dndActiveStateInitialized = true;
+            return;
+        }
+        if (active != lastDndActiveState) {
+            lastDndActiveState = active;
+            if (started) {
+                try {
+                    Context context = ApplicationLoader.applicationContext;
+                    if (context != null) {
+                        Toast.makeText(context, active ? "已进入免打扰" : "已退出免打扰", Toast.LENGTH_SHORT).show();
+                    }
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+    }
+
     private static void tick() {
+        checkDndStateChanged();
         if (isDndActiveNow()) {
             if (getDndPeriodStart() == 0L) {
                 lastCountedDate = 0;

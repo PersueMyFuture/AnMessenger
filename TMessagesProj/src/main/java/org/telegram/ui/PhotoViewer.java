@@ -19756,7 +19756,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (mxHintView.getParent() != host) {
             if (mxHintView.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup) mxHintView.getParent()).removeView(mxHintView);
             android.widget.FrameLayout.LayoutParams hlp = new android.widget.FrameLayout.LayoutParams(android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
-            hlp.gravity = Gravity.CENTER;
+            hlp.gravity = Gravity.TOP | Gravity.LEFT;
             host.addView(mxHintView, hlp);
         }
         mxHintView.setText(text);
@@ -19765,8 +19765,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         float hintOffsetY = -dp(140);
         try {
             mxHintView.measure(android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED), android.view.View.MeasureSpec.makeMeasureSpec(0, android.view.View.MeasureSpec.UNSPECIFIED));
+            int hintW = mxHintView.getMeasuredWidth();
             int hintH = mxHintView.getMeasuredHeight();
             int cw = containerView.getWidth(), ch = containerView.getHeight();
+            mxHintView.setTranslationX((cw - hintW) / 2f - host.getPaddingLeft());
             if (hintH > 0 && ch > 0) {
                 float cy = ch / 2f;
                 float gap = dp(12);
@@ -19808,8 +19810,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 if (centerY > 0f) hintOffsetY = centerY - cy;
             }
+            mxHintView.setTranslationY(containerView.getHeight() / 2f + hintOffsetY - hintH / 2f - host.getPaddingTop());
         } catch (Throwable ignore) {}
-        mxHintView.setTranslationY(hintOffsetY);
     }
 
     private boolean onTouchEvent(MotionEvent ev) {

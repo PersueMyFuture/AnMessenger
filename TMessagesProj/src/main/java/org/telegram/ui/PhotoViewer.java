@@ -10324,7 +10324,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         mxRotateLockButton.setImageResource(orientationLocked ? R.drawable.menu_unlock : R.drawable.wallet_comment_locked);
         mxRotateLockButton.setColorFilter(0xffffffff);
         mxRotateLockButton.setOnClickListener(v -> mxToggleOrientationLock());
-        containerView.addView(mxRotateLockButton, LayoutHelper.createFrame(44, 44, Gravity.LEFT | Gravity.BOTTOM, 12, 0, 0, 2));
+        containerView.addView(mxRotateLockButton, LayoutHelper.createFrame(48, 48, Gravity.LEFT | Gravity.BOTTOM, 8, 0, 0, 0));
         mxRotateLockButton.setVisibility(View.GONE);
     }
     private void mxToggleOrientationLock() {

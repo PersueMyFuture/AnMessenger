@@ -6392,10 +6392,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         miniProgressSpeedView.setGravity(Gravity.CENTER);
         miniProgressSpeedView.setPadding(dp(10), dp(5), dp(10), dp(5));
         miniProgressSpeedView.setMaxLines(2);
-        android.graphics.drawable.GradientDrawable speedBg = new android.graphics.drawable.GradientDrawable();
-        speedBg.setColor(0xB3000000);
-        speedBg.setCornerRadius(dp(8));
-        miniProgressSpeedView.setBackground(speedBg);
+        miniProgressSpeedView.setBackground(null);
         miniProgressSpeedView.setVisibility(View.GONE);
         containerView.addView(miniProgressSpeedView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 0, 0, 0));
         containerView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -10379,7 +10376,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else {
             if (imagePrevButton != null) imagePrevButton.setVisibility(View.GONE);
             if (imageNextButton != null) imageNextButton.setVisibility(View.GONE);
-            if (mxSpeedPanel != null) mxSpeedPanel.setVisibility(View.GONE);
         }
     }
 

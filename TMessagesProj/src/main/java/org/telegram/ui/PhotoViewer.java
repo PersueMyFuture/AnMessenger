@@ -9794,6 +9794,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     } else {
                         seekVideoOrWebTo((int) (progress * duration));
                     }
+                    if (mxHintView != null) mxHintView.setVisibility(View.GONE);
                     showVideoSeekPreviewPosition(false);
                     needShowOnReady = false;
                 }
@@ -9807,6 +9808,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     videoPreviewFrame.open(currentMessageObject, videoPlayer);
                     videoPreviewFrame.setProgress(currentMessageObject, progress, videoPlayerSeekbar.getWidth());
                 }
+                long dur = getVideoDuration();
+                long target = dur == C.TIME_UNSET || dur <= 0 ? 0 : (long) (progress * dur);
+                mxShowHint(mxFormatTime(target) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
                 showVideoSeekPreviewPosition(true);
                 updateVideoSeekPreviewPosition();
             }

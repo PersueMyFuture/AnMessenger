@@ -1044,15 +1044,15 @@ public class ChatMessageTransitionParams {
             }
         }
         if (!hasReadMax) {
-            Integer value = mc.dialogs_read_outbox_max.get(dialogId);
-            if (value != null) {
+            TLRPC.Dialog dialog = mc.getDialog(dialogId);
+            if (dialog != null) {
                 hasReadMax = true;
-                readMax = value;
+                readMax = dialog.read_outbox_max_id;
             } else {
-                TLRPC.Dialog dialog = mc.getDialog(dialogId);
-                if (dialog != null) {
+                Integer value = mc.dialogs_read_outbox_max.get(dialogId);
+                if (value != null) {
                     hasReadMax = true;
-                    readMax = dialog.read_outbox_max_id;
+                    readMax = value;
                 }
             }
         }

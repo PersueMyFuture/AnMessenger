@@ -1,6 +1,6 @@
-# Telegram Android 无混淆构建
+# Telegram Android 自用构建分支
 
-本仓库是 [Telegram Android 官方源码](https://github.com/DrKLO/Telegram) 的构建分支，目标只有一个：**产出无混淆的 arm64-v8a APK**，方便调试、抓包、排查问题与二次研究。在此基础上加了一批自用增强：扫码登录、代理列表分组、聊天文件夹/背景/通知调整、Stories 手势与播放控制等（见下文各节）。
+本仓库是 [Telegram Android 官方源码](https://github.com/DrKLO/Telegram) 的构建分支，在官方源码基础上集成了一批自用增强：扫码登录、代理列表分组、聊天文件夹/背景/通知调整、Stories 手势与播放控制、媒体查看器增强等（见下文各节）。
 
 - 所有产物使用仓库内的 `TMessagesProj/config/release.keystore` 签名
 - 构建在 GitHub Actions 中进行，每次 push 自动触发
@@ -12,18 +12,16 @@
 
 | 文件 | 包名 | 用途 |
 | --- | --- | --- |
-| `Telegram-{version}-arm64.apk` | `org.telegram.messenger` | 原版 release 包。无混淆，走官方 FCM 推送通道（`google-services.json` 已包含该包名），适合日常使用与对照测试 |
+| `Telegram-{version}-arm64.apk` | `org.telegram.messenger` | 原版 release 包，走官方 FCM 推送通道（`google-services.json` 已包含该包名），适合日常使用与对照测试 |
 | `Telegram-{version}-arm64-web.apk` | `org.telegram.messenger.web` | Telegram Web 的 standalone 构建，不依赖 GMS 也能独立运行，用于 Web 客户端相关测试 |
 | `Telegram-{version}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | 与 `.web` 相同的 standalone 构建，使用 Pc 端登录 API；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
 
 三者可以同时安装在同一台设备上，互不覆盖。
 
-## 无混淆说明
+## 构建配置
 
-- `minifyEnabled false`、`shrinkResources false`，**不做任何代码混淆与资源压缩**
 - 签名固定为仓库内 `release.keystore`，三个包共用
 - ABI 固定为 `arm64-v8a`
-- 未混淆的 APK 体积更大、启动略慢，但方法名/类名完整保留，便于调试与逆向分析
 
 ## .beta 包的登录 API
 
@@ -108,6 +106,27 @@
 - 登录页手机号输入下方新增 **API ID / API Hash** 入口：可临时切到自定义 api_id/api_hash（弹窗带「参考 Api」链接），保存后自动重启生效，也可一键恢复默认
 - 省电设置里的 **液态玻璃** 开关不再受 Android 版本 / 设备性能等级限制，强制显示
 
+## 媒体查看器（图片 / 视频 / GIF）
+
+视频播放器：
+- 倍速播放：左下角「倍速」按钮弹出紧凑倍速面板（0.25x/0.5x/0.75x/1x/1.25x/1.5x/2x），菜单常驻不自动消失，当前档位打勾；速度按钮与旋转锁定按钮间距自适应
+- 进度预览：底部进度条拖动/点击跳转，预览帧按 5 秒取整；未缓存完的视频也能用下载中的缓存文件生成预览；预览窗与视频同向时放大 1.5 倍，居中显示
+- 拖动/手势调节进度时冻结播放进度刷新，时间与进度条显示目标位置，避免抖动；提示文字（进度跳转、音量、亮度）按视频区域自适应定位
+- 进度条右侧按当前时间文字宽度留白，不再与 `当前 / 总时长` 重叠
+- 播放按钮与计数胶囊按整屏/容器宽度居中；切换到上/下一个的按钮与图片查看器箭头同位置、垂直居中，横屏按挖孔安全区避让摄像头
+- 左下角「锁定旋转」按钮；加载转圈按全宽居中，转圈旁显示网速（无底图）
+- 退出播放器时恢复进入前的亮度/自动亮度设置
+- 单击暂停/继续、双击切换；音量/亮度手势提示随视频区域自适应
+
+图片查看器：
+- 图片左右两侧箭头切换上下张（首次打开延迟刷新，隐藏界面时同步隐藏）
+- 双击缩放、双指缩放与平移；缩放状态单击隐藏/显示界面
+- 图片圆角与气泡圆角同步（`bubbleRadius`）
+- 菜单「锁定屏幕方向」持久化
+
+GIF：
+- 「其他功能」中可切换 GIF 视频播放（默认开）：GIF 以视频形式播放，带进度条/时间、拖动跳转、倍速、锁定旋转、循环静音
+
 ## 其他功能（设置 → 其他功能）
 
 新增独立设置页，入口在设置主列表「其他功能」：
@@ -119,12 +138,32 @@
 - **消息定时提醒**：开关默认开启；长按任意消息 →「定时提醒」→ 选日期与时间，到点弹通知，点击通知直接跳转到该消息
 - **传输速度显示**：在文件气泡、下载列表、视频播放器日期旁显示当前上传/下载速度
 - **Stories 触控增强**：双指缩放释放后保持缩放、单击暂停/继续、双击放大
+- **GIF 视频播放**：GIF 以视频形式播放（进度条/拖动/倍速/循环/静音/锁定旋转），默认开
+- **按主题自适应**：无文件夹时免打扰横幅加粗；有文件夹时标签栏横幅同步显示免打扰状态
 - **按账号独立**：免打扰时段、手动免打扰、白名单、速度显示、Stories 触控等开关按账号保存，多账号互不影响
 - **图库方向锁定**：图片查看器菜单新增「锁定屏幕方向」，图标为 `wallet_comment_locked`，锁定状态持久化，下次打开图库自动套用
 - **头部封面与简介链接**：资料页/聊天页菜单可把任意图片设为头像或封面；简介里的链接可直接打开
 - **简易设置**：设置页新增「简易设置」，可选择默认账号、备份/恢复应用设置
+- **其他功能入口**：Google 源码入口位于其他功能最底部，可直接打开本仓库 GitHub 页面
+- **禁用归档列表滑动取消归档**：开关默认关，开启后归档列表仍支持滑动取消归档
 
 聊天列表右上角菜单中的「代理设置」入口现在**始终显示**（不再依赖当前是否已启用代理）。
+
+## 首次登录默认预设
+
+首次有已激活账号时弹出一次性确认对话框「默认预设」，内容：
+
+- 消息圆角大小 10（`bubbleRadius`）
+- 显示翻译按钮，且简体中文（`zh`/`zh-cn`/`zh-hans`）不翻译；**繁体中文（`zh-tw`/`zh-hant`/`zh-hk`）允许翻译为简体**
+- 语言包 `moecn`（`https://t.me/setlanguage/moecn`）
+- 主题 `SepiaBlues`（`https://t.me/addtheme/SepiaBlues`）
+- 聊天背景 `gMAQ3fjoYVYKAAAANc8RggKbmkg`（模糊 + 动态，`https://t.me/bg/gMAQ3fjoYVYKAAAANc8RggKbmkg?mode=blur+motion`）
+
+点「应用」执行全部预设；点「取消」仅记录已选择（`default_preset_v1_prompted=true`），不做任何修改，之后不再弹出。两个标记（`prompted`/`applied`）存全局 `mainconfig`，只影响首次登录的账号，后续新增账号不会再次弹窗或应用预设。
+
+## 个人资料简介链接
+
+资料页（用户简介、频道/群组简介）中的任意 `http(s)`、`t.me`、`@username` 等链接均可点击跳转，不再限制为会员或 bot（`ProfileActivity` 中 `AboutLinkCell.setTextAndValue(..., true)`）。链接所有者是否为 Premium、当前登录账号是否为 Premium 都不影响。
 
 ## 构建与发布
 

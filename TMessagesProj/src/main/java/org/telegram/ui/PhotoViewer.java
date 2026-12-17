@@ -19762,8 +19762,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         long h = totalSec / 3600;
         long m = (totalSec % 3600) / 60;
         long sec = totalSec % 60;
-        if (h > 0) return String.format(java.util.Locale.US, "%d:%02d:%02d", h, m, sec);
-        return String.format(java.util.Locale.US, "%d:%02d", m, sec);
+        return String.format(java.util.Locale.US, "%02d:%02d:%02d", h, m, sec);
     }
 
     private void mxShowHint(String text) {

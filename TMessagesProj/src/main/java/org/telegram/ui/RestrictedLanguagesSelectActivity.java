@@ -407,9 +407,9 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
         }
         for (int i = 0; i < allLanguages.size(); ++i) {
             TranslateController.Language l = allLanguages.get(i);
-            if (l.q.startsWith(q)) {
+            if (l.q.startsWith(q) || l.code.toLowerCase().startsWith(q)) {
                 searchResult.add(0, l);
-            } else if (l.q.contains(q)) {
+            } else if (l.q.contains(q) || l.code.toLowerCase().contains(q)) {
                 searchResult.add(l);
             }
         }
@@ -491,7 +491,7 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
                         return;
                     }
                     String ownDisplayName = language.ownDisplayName == null ? language.displayName : language.ownDisplayName;
-                    textSettingsCell.setTextAndValue(ownDisplayName, language.displayName, false, !last);
+                    textSettingsCell.setTextAndValue(ownDisplayName + " (" + language.code + ")", language.displayName, false, !last);
                     textSettingsCell.setChecked(selectedLanguages.contains(language.code));
                     break;
                 }

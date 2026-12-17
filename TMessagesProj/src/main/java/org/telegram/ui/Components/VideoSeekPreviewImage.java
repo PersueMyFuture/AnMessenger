@@ -354,11 +354,6 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
                     suitableUri = q.getDownloadUri();
                 }
             }
-            if (suitableUri != null && !suitableUri.isCached()) {
-                // TODO
-                close();
-                return;
-            }
             isCached = suitableUri == null || suitableUri.isCached();
             open(messageObject, suitableUri);
         } else {

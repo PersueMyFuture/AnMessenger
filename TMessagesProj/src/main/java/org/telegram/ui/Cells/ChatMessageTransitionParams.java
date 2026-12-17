@@ -17,7 +17,10 @@ import android.text.SpannableStringBuilder;
 import android.text.StaticLayout;
 import android.text.TextUtils;
 
+import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.TLRPC;
 import org.telegram.messenger.R;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.ui.ActionBar.Theme;
@@ -1016,6 +1019,49 @@ public class ChatMessageTransitionParams {
         return true;
     }
 
+    private boolean isMessageActuallyRead(MessageObject mo) {
+        if (mo == null || mo.messageOwner == null) {
+            return false;
+        }
+        MessagesController mc = MessagesController.getInstance(mo.currentAccount);
+        if (mc == null) {
+            return !mo.isUnread();
+        }
+        long dialogId = mo.getDialogId();
+        boolean hasReadMax = false;
+        int readMax = 0;
+        if (dialogId < 0) {
+            TLRPC.Chat chat = mc.getChat(-dialogId);
+            if (chat != null && ChatObject.isChannel(chat) && !chat.megagroup) {
+                return true;
+            }
+            if (chat != null && chat.forum) {
+                TLRPC.TL_forumTopic topic = mc.getTopicsController().findTopic(-dialogId, mo.getTopicId());
+                if (topic != null) {
+                    hasReadMax = true;
+                    readMax = topic.read_outbox_max_id;
+                }
+            }
+        }
+        if (!hasReadMax) {
+            Integer value = mc.dialogs_read_outbox_max.get(dialogId);
+            if (value != null) {
+                hasReadMax = true;
+                readMax = value;
+            } else {
+                TLRPC.Dialog dialog = mc.getDialog(dialogId);
+                if (dialog != null) {
+                    hasReadMax = true;
+                    readMax = dialog.read_outbox_max_id;
+                }
+            }
+        }
+        if (hasReadMax) {
+            return readMax >= mo.getId();
+        }
+        return !mo.isUnread();
+    }
+
     public int createStatusDrawableParams() {
         if (cell.currentMessageObject.isOutOwner()) {
             boolean drawCheck1 = false;
@@ -1032,7 +1078,7 @@ public class ChatMessageTransitionParams {
                 drawClock = false;
                 drawError = true;
             } else if (cell.currentMessageObject.isSent()) {
-                if (!cell.currentMessageObject.scheduled && !cell.currentMessageObject.isUnread()) {
+                if (!cell.currentMessageObject.scheduled && isMessageActuallyRead(cell.currentMessageObject)) {
                     drawCheck1 = true;
                 } else {
                     drawCheck1 = false;

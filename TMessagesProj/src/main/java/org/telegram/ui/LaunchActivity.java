@@ -7238,7 +7238,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
     @Override
     protected void onResume() {
         super.onResume();
-        org.telegram.messenger.DefaultPreset.applyOnce();
+        org.telegram.messenger.DefaultPreset.maybePrompt();
         WidgetMedia.onAppPaused(false);
         isResumed = true;
         PipCoordinator.getInstance().onActivityResume(this);

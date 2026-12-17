@@ -6,7 +6,9 @@ import android.text.TextUtils;
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_account;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.LaunchActivity;
 import org.telegram.ui.RestrictedLanguagesSelectActivity;
 import org.telegram.utils.wallpaper.WallpaperFiles;
 
@@ -20,10 +22,53 @@ import java.util.HashSet;
  */
 public class DefaultPreset {
     private static final String PREF_KEY = "default_preset_v1_applied";
+    private static final String PROMPT_KEY = "default_preset_v1_prompted";
     private static final String LANG_PACK = "moecn";
     private static final String THEME_SLUG = "SepiaBlues";
     private static final String WALLPAPER_SLUG = "gMAQ3fjoYVYKAAAANc8RggKbmkg";
     private static boolean started;
+    private static boolean promptScheduled;
+    private static boolean promptShowing;
+
+    public static void maybePrompt() {
+        if (promptScheduled || promptShowing) return;
+        final int account = UserConfig.selectedAccount;
+        if (account < 0 || account >= UserConfig.MAX_ACCOUNT_COUNT) return;
+        if (!UserConfig.getInstance(account).isClientActivated()) return;
+        SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+        if (prefs.getBoolean(PROMPT_KEY, false)) return;
+        final LaunchActivity activity = LaunchActivity.instance;
+        if (activity == null) return;
+        promptScheduled = true;
+        AndroidUtilities.runOnUIThread(() -> {
+            promptScheduled = false;
+            try {
+                if (promptShowing || MessagesController.getGlobalMainSettings().getBoolean(PROMPT_KEY, false)) return;
+                if (activity.isFinishing() || activity.isDestroyed()) return;
+                promptShowing = true;
+                new AlertDialog.Builder(activity)
+                        .setTitle("默认预设")
+                        .setMessage("是否应用预设设置？\n· 消息圆角 10\n· 开启翻译按钮，不翻译中文\n· 语言包 moecn\n· 主题 SepiaBlues\n· 聊天背景（模糊+动态）")
+                        .setPositiveButton("应用", (dialog, which) -> {
+                            promptShowing = false;
+                            MessagesController.getGlobalMainSettings().edit().putBoolean(PROMPT_KEY, true).apply();
+                            applyOnce();
+                        })
+                        .setNegativeButton("取消", (dialog, which) -> {
+                            promptShowing = false;
+                            MessagesController.getGlobalMainSettings().edit().putBoolean(PROMPT_KEY, true).apply();
+                        })
+                        .setOnCancelListener(dialog -> {
+                            promptShowing = false;
+                            MessagesController.getGlobalMainSettings().edit().putBoolean(PROMPT_KEY, true).apply();
+                        })
+                        .show();
+            } catch (Throwable e) {
+                promptShowing = false;
+                FileLog.e(e);
+            }
+        }, 800);
+    }
 
     public static void applyOnce() {
         if (started) return;

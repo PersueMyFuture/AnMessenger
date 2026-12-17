@@ -199,14 +199,19 @@ public class OtherFeaturesActivity extends BaseFragment {
                 .setView(edit)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("应用", (d, w) -> {
-                    String code = edit.getText().toString().trim().toLowerCase(Locale.US);
+                    String code = edit.getText().toString().trim().toLowerCase(Locale.US).replace('-', '_');
                     if (TextUtils.isEmpty(code)) {
                         return;
                     }
                     LocaleController.LocaleInfo info = LocaleController.getInstance().getLanguageFromDict(code);
                     if (info == null) {
+                        boolean zhCn = code.equals("zh_cn") || code.equals("zh_hans") || code.equals("zh");
                         for (LocaleController.LocaleInfo li : LocaleController.getInstance().languages) {
-                            if (li != null && (code.equals(li.shortName) || code.equals(li.pluralLangCode))) {
+                            if (li == null) continue;
+                            String sn = li.shortName == null ? "" : li.shortName.toLowerCase(Locale.US).replace('-', '_');
+                            String pl = li.pluralLangCode == null ? "" : li.pluralLangCode.toLowerCase(Locale.US).replace('-', '_');
+                            if (code.equals(sn) || code.equals(pl)
+                                    || (zhCn && (sn.equals("zh_cn") || sn.equals("zh_hans") || sn.equals("zh") || pl.equals("zh_cn") || pl.equals("zh_hans") || pl.equals("zh")))) {
                                 info = li;
                                 break;
                             }

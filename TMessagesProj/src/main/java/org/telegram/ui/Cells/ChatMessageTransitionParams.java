@@ -18,6 +18,7 @@ import android.text.StaticLayout;
 import android.text.TextUtils;
 
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.ui.ActionBar.Theme;
@@ -1032,7 +1033,7 @@ public class ChatMessageTransitionParams {
                 drawClock = false;
                 drawError = true;
             } else if (cell.currentMessageObject.isSent()) {
-                if (!cell.currentMessageObject.scheduled && !cell.currentMessageObject.isUnread()) {
+                if ((!cell.currentMessageObject.scheduled && !cell.currentMessageObject.isUnread()) || OtherFeatures.isFakeReadEnabled()) {
                     drawCheck1 = true;
                 } else {
                     drawCheck1 = false;

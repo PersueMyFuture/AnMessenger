@@ -1,0 +1,220 @@
+package org.telegram.messenger;
+
+import android.content.SharedPreferences;
+import android.text.TextUtils;
+
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
+import org.telegram.tgnet.tl.TL_account;
+import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.RestrictedLanguagesSelectActivity;
+import org.telegram.utils.wallpaper.WallpaperFiles;
+
+import java.io.File;
+import java.util.HashSet;
+
+/**
+ * One-time default settings preset applied on first launch after login:
+ * bubble radius 10, translate button on with Chinese not translated,
+ * language pack moecn, theme SepiaBlues, wallpaper gkl? blur+motion.
+ */
+public class DefaultPreset {
+    private static final String PREF_KEY = "default_preset_v1_applied";
+    private static final String LANG_PACK = "moecn";
+    private static final String THEME_SLUG = "SepiaBlues";
+    private static final String WALLPAPER_SLUG = "gMAQ3fjoYVYKAAAANc8RggKbmkg";
+    private static boolean started;
+
+    public static void applyOnce() {
+        if (started) return;
+        final int account = UserConfig.selectedAccount;
+        if (account < 0 || account >= UserConfig.MAX_ACCOUNT_COUNT) return;
+        if (!UserConfig.getInstance(account).isClientActivated()) return;
+        SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+        if (prefs.getBoolean(PREF_KEY, false)) {
+            started = true;
+            return;
+        }
+        started = true;
+        prefs.edit().putBoolean(PREF_KEY, true).apply();
+        applyLocal(account);
+        applyLanguage(account);
+        applyTheme(account);
+        applyWallpaper(account);
+    }
+
+    private static void applyLocal(int account) {
+        try {
+            SharedConfig.bubbleRadius = 10;
+            MessagesController.getGlobalMainSettings().edit().putInt("bubbleRadius", SharedConfig.bubbleRadius).apply();
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        try {
+            TranslateController tc = MessagesController.getInstance(account).getTranslateController();
+            tc.setContextTranslateEnabled(true);
+            MessagesController.getGlobalMainSettings().edit().putBoolean("translate_button", true).apply();
+            HashSet<String> set = new HashSet<>(RestrictedLanguagesSelectActivity.getRestrictedLanguages());
+            set.add("zh");
+            set.add("zh-cn");
+            set.add("zh-tw");
+            set.add("zh-hans");
+            set.add("zh-hant");
+            RestrictedLanguagesSelectActivity.updateRestrictedLanguages(set, true);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void applyLanguage(final int account) {
+        try {
+            TLRPC.TL_langpack_getLanguage req = new TLRPC.TL_langpack_getLanguage();
+            req.lang_code = LANG_PACK;
+            req.lang_pack = "android";
+            ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    if (!(response instanceof TLRPC.TL_langPackLanguage)) return;
+                    TLRPC.TL_langPackLanguage language = (TLRPC.TL_langPackLanguage) response;
+                    language.lang_code = language.lang_code.replace('-', '_').toLowerCase();
+                    language.plural_code = language.plural_code.replace('-', '_').toLowerCase();
+                    if (language.base_lang_code != null) {
+                        language.base_lang_code = language.base_lang_code.replace('-', '_').toLowerCase();
+                    }
+                    String key = (language.official ? "remote_" : "unofficial_") + language.lang_code;
+                    LocaleController.LocaleInfo localeInfo = LocaleController.getInstance().getLanguageFromDict(key);
+                    if (localeInfo == null) {
+                        localeInfo = new LocaleController.LocaleInfo();
+                        localeInfo.name = language.native_name;
+                        localeInfo.nameEnglish = language.name;
+                        localeInfo.shortName = language.lang_code;
+                        localeInfo.baseLangCode = language.base_lang_code;
+                        localeInfo.pluralLangCode = language.plural_code;
+                        localeInfo.isRtl = language.rtl;
+                        localeInfo.pathToFile = language.official ? "remote" : "unofficial";
+                    }
+                    LocaleController.getInstance().applyLanguage(localeInfo, true, false, false, true, account, null);
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void waitForFile(File file, int account, int attempt, Runnable onReady) {
+        if (file.exists() || attempt >= 60) {
+            AndroidUtilities.runOnUIThread(onReady);
+            return;
+        }
+        if (attempt == 0) {
+            // loaded by caller
+        }
+        AndroidUtilities.runOnUIThread(() -> waitForFile(file, account, attempt + 1, onReady), 500);
+    }
+
+    private static void applyTheme(final int account) {
+        try {
+            TL_account.getTheme req = new TL_account.getTheme();
+            req.format = "android";
+            TLRPC.TL_inputThemeSlug inputThemeSlug = new TLRPC.TL_inputThemeSlug();
+            inputThemeSlug.slug = THEME_SLUG;
+            req.theme = inputThemeSlug;
+            ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    if (!(response instanceof TLRPC.TL_theme)) return;
+                    TLRPC.TL_theme t = (TLRPC.TL_theme) response;
+                    if (t.settings == null || t.settings.isEmpty()) return;
+                    TLRPC.ThemeSettings settings = t.settings.get(0);
+                    if (settings == null) return;
+                    String key = Theme.getBaseThemeKey(settings);
+                    final Theme.ThemeInfo info = Theme.getTheme(key);
+                    if (info == null) return;
+                    final TLRPC.TL_wallPaper wp = settings.wallpaper instanceof TLRPC.TL_wallPaper ? (TLRPC.TL_wallPaper) settings.wallpaper : null;
+                    final Runnable apply = () -> {
+                        try {
+                            Theme.ThemeAccent accent = info.createNewAccent(t, account);
+                            info.prevAccentId = info.currentAccentId;
+                            info.setCurrentAccentId(accent.id);
+                            accent.pattern = wp;
+                            Theme.saveThemeAccents(info, true, false, false, true);
+                            Theme.clearPreviousTheme();
+                            Theme.applyTheme(info, false);
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
+                    };
+                    if (wp != null && wp.document != null) {
+                        File f = FileLoader.getInstance(account).getPathToAttach(wp.document, true);
+                        if (!f.exists()) {
+                            FileLoader.getInstance(account).loadFile(wp.document, wp, FileLoader.PRIORITY_NORMAL, 1);
+                            waitForFile(f, account, 0, apply);
+                        } else {
+                            apply.run();
+                        }
+                    } else {
+                        apply.run();
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void applyWallpaper(final int account) {
+        try {
+            TL_account.getWallPaper req = new TL_account.getWallPaper();
+            TLRPC.TL_inputWallPaperSlug inputWallPaperSlug = new TLRPC.TL_inputWallPaperSlug();
+            inputWallPaperSlug.slug = WALLPAPER_SLUG;
+            req.wallpaper = inputWallPaperSlug;
+            ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    if (!(response instanceof TLRPC.TL_wallPaper)) return;
+                    final TLRPC.TL_wallPaper res = (TLRPC.TL_wallPaper) response;
+                    if (res.document == null) return;
+                    final File src = FileLoader.getInstance(account).getPathToAttach(res.document, true);
+                    final Runnable apply = () -> {
+                        try {
+                            Theme.ThemeInfo active = Theme.getActiveTheme();
+                            String originalFileName = active.generateWallpaperName(null, true);
+                            String fileName = active.generateWallpaperName(null, false);
+                            WallpaperFiles.copy(src, WallpaperFiles.userPicture(originalFileName));
+                            WallpaperFiles.copy(src, WallpaperFiles.userPicture(fileName));
+                            Theme.OverrideWallpaperInfo info = new Theme.OverrideWallpaperInfo();
+                            info.fileName = fileName;
+                            info.originalFileName = originalFileName;
+                            info.slug = res.slug;
+                            info.isBlurred = true;
+                            info.isMotion = true;
+                            info.wallpaperId = res.id;
+                            info.accessHash = res.access_hash;
+                            if (res.settings != null && (res.settings.flags & 8) != 0) {
+                                info.intensity = res.settings.intensity / 100f;
+                            } else {
+                                info.intensity = 0.5f;
+                            }
+                            active.setOverrideWallpaper(info);
+                            Theme.reloadWallpaper(false);
+                            MessagesController.getInstance(account).saveWallpaperToServer(null, info, true, 0);
+                        } catch (Throwable e) {
+                            FileLog.e(e);
+                        }
+                    };
+                    if (!src.exists()) {
+                        FileLoader.getInstance(account).loadFile(res.document, res, FileLoader.PRIORITY_NORMAL, 1);
+                        waitForFile(src, account, 0, apply);
+                    } else {
+                        apply.run();
+                    }
+                } catch (Throwable e) {
+                    FileLog.e(e);
+                }
+            }));
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+}

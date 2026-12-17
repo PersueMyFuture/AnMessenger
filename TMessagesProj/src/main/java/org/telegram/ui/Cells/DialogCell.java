@@ -2217,7 +2217,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                         drawMention = false;
                     } else if (message.isSent()) {
                         if (forumTopic != null) {
-                            drawCheck1 = forumTopic.read_outbox_max_id >= message.getId();
+                            drawCheck1 = forumTopic.read_outbox_max_id >= message.getId() || !message.isUnread();
                         } else if (isDialogCell) {
                             drawCheck1 = (readOutboxMaxId > 0 && readOutboxMaxId >= message.getId()) || !message.isUnread() || ChatObject.isChannel(chat) && !chat.megagroup;
                         } else {

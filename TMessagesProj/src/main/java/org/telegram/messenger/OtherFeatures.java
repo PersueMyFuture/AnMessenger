@@ -41,6 +41,7 @@ public class OtherFeatures {
     public static final String KEY_MX_PLAYER_GESTURES = "other_mx_player_gestures";
     public static final String KEY_PULL_DOWN_NEXT = "other_pull_down_next";
     public static final String KEY_DISABLE_UNARCHIVE_SWIPE = "other_disable_unarchive_swipe";
+    public static final String KEY_DND_LAST_NOTIFIED_STATE = "other_dnd_last_notified_state";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -385,7 +386,13 @@ public class OtherFeatures {
         boolean active = isDndActiveNow();
         lastDndActiveState = active;
         dndActiveStateInitialized = true;
-        showDndBulletin(active ? "当前在免打扰时段内" : "当前不在免打扰时段内");
+        SharedPreferences p = prefs();
+        int stored = p.getInt(KEY_DND_LAST_NOTIFIED_STATE, -1);
+        int now = active ? 1 : 0;
+        if (stored != now) {
+            p.edit().putInt(KEY_DND_LAST_NOTIFIED_STATE, now).apply();
+            showDndBulletin(active ? "当前在免打扰时段内" : "当前不在免打扰时段内");
+        }
     }
 
     public static void checkDndStateChanged() {
@@ -397,6 +404,10 @@ public class OtherFeatures {
         }
         if (active != lastDndActiveState) {
             lastDndActiveState = active;
+            try {
+                prefs().edit().putInt(KEY_DND_LAST_NOTIFIED_STATE, active ? 1 : 0).apply();
+            } catch (Throwable ignore) {
+            }
             if (started) {
                 showDndBulletin(active ? "已进入免打扰" : "已退出免打扰");
             }

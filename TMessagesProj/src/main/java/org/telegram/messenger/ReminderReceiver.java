@@ -20,6 +20,26 @@ public class ReminderReceiver extends BroadcastReceiver {
 
     static final String CHANNEL_ID = "reminders_v3";
 
+    public static void ensureNotificationChannel(Context context) {
+        if (Build.VERSION.SDK_INT < 26) {
+            return;
+        }
+        final NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null) {
+            return;
+        }
+        final NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "定时提醒", NotificationManager.IMPORTANCE_HIGH);
+        channel.setDescription("消息定时提醒");
+        channel.enableLights(true);
+        channel.enableVibration(true);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
+                new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
+        channel.setBypassDnd(true);
+        channel.setImportance(NotificationManager.IMPORTANCE_HIGH);
+        notificationManager.createNotificationChannel(channel);
+    }
+
     @Override
     public void onReceive(Context context, Intent intent) {
         if (intent == null || !MessageReminder.ACTION_REMIND.equals(intent.getAction())) {
@@ -31,22 +51,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         final String text = intent.getStringExtra("text");
         MessageReminder.removeFired(context, account, dialogId, messageId);
 
-        final NotificationManager notificationManager = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (notificationManager == null) {
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 26) {
-            final NotificationChannel channel = new NotificationChannel(CHANNEL_ID, "定时提醒", NotificationManager.IMPORTANCE_HIGH);
-            channel.setDescription("消息定时提醒");
-            channel.enableLights(true);
-            channel.enableVibration(true);
-            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
-            channel.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION),
-                    new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build());
-            channel.setBypassDnd(true);
-            channel.setImportance(NotificationManager.IMPORTANCE_HIGH);
-            notificationManager.createNotificationChannel(channel);
-        }
+        ensureNotificationChannel(context);
 
         final Intent open = new Intent(context, LaunchActivity.class);
         open.setAction("com.tmessages.openchat" + Math.random() + Integer.MAX_VALUE);

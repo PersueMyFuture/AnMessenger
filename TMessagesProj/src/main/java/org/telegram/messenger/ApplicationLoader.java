@@ -299,6 +299,9 @@ public class ApplicationLoader extends Application {
         }
 
         super.onCreate();
+        try {
+            ReminderReceiver.ensureNotificationChannel(this);
+        } catch (Throwable ignore) {}
 
         // Fork: apply user-defined api_id / api_hash before the network stack is initialised
         TgxApiCredentials.apply(applicationContext);

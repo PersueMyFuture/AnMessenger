@@ -3770,6 +3770,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 extraWidth = 0;
                 layoutParams.rightMargin = dp(12);
             }
+            if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getLayoutParams() instanceof LayoutParams) {
+                LayoutParams sbLp = (LayoutParams) videoPlayerSeekbarView.getLayoutParams();
+                CharSequence timeText = videoPlayerTime.getText();
+                int timeWidth = timeText == null ? 0 : (int) Math.ceil(videoPlayerTime.getPaint().measureText(timeText));
+                int wantRight = timeWidth + layoutParams.rightMargin + dp(10);
+                if (sbLp.rightMargin != wantRight) {
+                    sbLp.rightMargin = wantRight;
+                }
+            }
             ignoreLayout = false;
             super.onMeasure(widthMeasureSpec, heightMeasureSpec);
             long duration;
@@ -10543,6 +10552,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setText(current + " / " + total);
         if (!Objects.equals(lastControlFrameDuration, total)) {
             lastControlFrameDuration = total;
+            videoPlayerControlFrameLayout.requestLayout();
+        } else if (videoPlayerSeekbarView != null) {
             videoPlayerControlFrameLayout.requestLayout();
         }
     }

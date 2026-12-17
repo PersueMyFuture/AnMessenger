@@ -16,6 +16,7 @@ import androidx.core.app.NotificationManagerCompat;
 
 import org.telegram.ui.LaunchActivity;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 
 // Extra toggles exposed in "其他功能" settings page: DND schedule, transfer speed display, stories touch.
@@ -41,6 +42,7 @@ public class OtherFeatures {
     public static final String KEY_MX_PLAYER_GESTURES = "other_mx_player_gestures";
     public static final String KEY_PULL_DOWN_NEXT = "other_pull_down_next";
     public static final String KEY_DISABLE_UNARCHIVE_SWIPE = "other_disable_unarchive_swipe";
+    public static final String KEY_READ_TIME = "other_read_time";
     public static final String KEY_DND_LAST_NOTIFIED_STATE = "other_dnd_last_notified_state";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
@@ -318,6 +320,57 @@ public class OtherFeatures {
 
     public static void setDisableUnarchiveSwipe(boolean value) {
         prefs().edit().putBoolean(KEY_DISABLE_UNARCHIVE_SWIPE, value).apply();
+    }
+
+    public static boolean isReadTimeEnabled() {
+        return prefs().getBoolean(KEY_READ_TIME, false);
+    }
+
+    public static void setReadTimeEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_READ_TIME, value).apply();
+    }
+
+    public static void recordReadTime(int account, long dialogId, int maxId) {
+        try {
+            if (!isReadTimeEnabled() || maxId <= 0) return;
+            String key = "other_read_times_" + account + "_" + dialogId;
+            String value = prefs().getString(key, "");
+            StringBuilder sb = new StringBuilder();
+            String[] parts = value.split(";");
+            int lastId = 0;
+            int count = 0;
+            ArrayList<String> entries = new ArrayList<>();
+            for (String part : parts) {
+                if (part.isEmpty()) continue;
+                int sep = part.indexOf(':');
+                if (sep <= 0) continue;
+                int id = Integer.parseInt(part.substring(0, sep));
+                if (id >= maxId) break;
+                entries.add(part);
+                lastId = id;
+            }
+            entries.add(maxId + ":" + System.currentTimeMillis());
+            while (entries.size() > 60) entries.remove(0);
+            for (int i = 0; i < entries.size(); i++) {
+                if (i > 0) sb.append(';');
+                sb.append(entries.get(i));
+            }
+            prefs().edit().putString(key, sb.toString()).apply();
+        } catch (Throwable ignore) {}
+    }
+
+    public static long getReadTime(int account, long dialogId, int messageId) {
+        try {
+            if (!isReadTimeEnabled() || messageId <= 0) return 0;
+            String value = prefs().getString("other_read_times_" + account + "_" + dialogId, "");
+            for (String part : value.split(";")) {
+                int sep = part.indexOf(':');
+                if (sep <= 0) continue;
+                int id = Integer.parseInt(part.substring(0, sep));
+                if (id >= messageId) return Long.parseLong(part.substring(sep + 1));
+            }
+        } catch (Throwable ignore) {}
+        return 0;
     }
 
     public static void setMxPlayerGestures(boolean value) {

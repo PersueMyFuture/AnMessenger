@@ -132,6 +132,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.MessageReminder;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
@@ -15814,6 +15815,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = TextUtils.concat(getString(R.string.MessageScheduledRepeatDaily), ", ", currentTimeString);
             } else {
                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
+            }
+        }
+        if (OtherFeatures.isReadTimeEnabled() && currentMessageObject.isOutOwner() && !currentMessageObject.scheduled && !currentMessageObject.isSending() && !currentMessageObject.isSendError()) {
+            long rt = OtherFeatures.getReadTime(currentMessageObject.currentAccount, currentMessageObject.getDialogId(), currentMessageObject.getId());
+            if (rt > 0) {
+                java.util.Calendar cal = java.util.Calendar.getInstance();
+                cal.setTimeInMillis(rt);
+                String rtStr = String.format(java.util.Locale.US, " · 已读 %02d:%02d", cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE));
+                currentTimeString = TextUtils.concat(currentTimeString == null ? "" : currentTimeString, rtStr);
             }
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));

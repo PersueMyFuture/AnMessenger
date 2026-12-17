@@ -19341,6 +19341,7 @@ public class MessagesController extends BaseController implements NotificationCe
                     for (int b = 0, size = markAsReadMessagesOutboxFinal.size(); b < size; b++) {
                         long key = markAsReadMessagesOutboxFinal.keyAt(b);
                         int messageId = markAsReadMessagesOutboxFinal.valueAt(b);
+                        OtherFeatures.recordReadTime(currentAccount, key, messageId);
                         TLRPC.Dialog dialog = dialogs_dict.get(key);
                         if (dialog != null && messageId > dialog.read_outbox_max_id) {
                             dialog.read_outbox_max_id = messageId;

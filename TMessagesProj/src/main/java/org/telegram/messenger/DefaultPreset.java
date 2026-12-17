@@ -72,7 +72,7 @@ public class DefaultPreset {
         }, 800);
     }
 
-    private static final String ZH_TRAD_FIX_KEY = "translate_zh_trad_fix_v1";
+    private static final String ZH_TRAD_FIX_KEY = "translate_zh_trad_fix_v2";
 
     /** allow Traditional Chinese to be translated into Simplified Chinese */
     public static void allowTraditionalChineseOnce() {
@@ -81,7 +81,7 @@ public class DefaultPreset {
         prefs.edit().putBoolean(ZH_TRAD_FIX_KEY, true).apply();
         try {
             HashSet<String> set = new HashSet<>(RestrictedLanguagesSelectActivity.getRestrictedLanguages());
-            boolean removed = set.remove("zh-tw") | set.remove("zh-hant") | set.remove("zh-hk");
+            boolean removed = set.remove("zh") | set.remove("zh-cn") | set.remove("zh-hans") | set.remove("zh-tw") | set.remove("zh-hant") | set.remove("zh-hk");
             if (removed) {
                 RestrictedLanguagesSelectActivity.updateRestrictedLanguages(set, true);
                 for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
@@ -157,10 +157,10 @@ public class DefaultPreset {
             tc.setContextTranslateEnabled(true);
             MessagesController.getGlobalMainSettings().edit().putBoolean("translate_button", true).apply();
             HashSet<String> set = new HashSet<>(RestrictedLanguagesSelectActivity.getRestrictedLanguages());
-            set.add("zh");
-            set.add("zh-cn");
-            set.add("zh-hans");
-            RestrictedLanguagesSelectActivity.updateRestrictedLanguages(set, true);
+            boolean changed = set.remove("zh") | set.remove("zh-cn") | set.remove("zh-hans") | set.remove("zh-tw") | set.remove("zh-hant") | set.remove("zh-hk");
+            if (changed) {
+                RestrictedLanguagesSelectActivity.updateRestrictedLanguages(set, true);
+            }
         } catch (Throwable e) {
             FileLog.e(e);
         }

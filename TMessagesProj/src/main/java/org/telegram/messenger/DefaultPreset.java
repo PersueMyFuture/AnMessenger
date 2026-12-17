@@ -70,6 +70,29 @@ public class DefaultPreset {
         }, 800);
     }
 
+    private static final String ZH_TRAD_FIX_KEY = "translate_zh_trad_fix_v1";
+
+    /** allow Traditional Chinese to be translated into Simplified Chinese */
+    public static void allowTraditionalChineseOnce() {
+        SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+        if (prefs.getBoolean(ZH_TRAD_FIX_KEY, false)) return;
+        prefs.edit().putBoolean(ZH_TRAD_FIX_KEY, true).apply();
+        try {
+            HashSet<String> set = new HashSet<>(RestrictedLanguagesSelectActivity.getRestrictedLanguages());
+            boolean removed = set.remove("zh-tw") | set.remove("zh-hant") | set.remove("zh-hk");
+            if (removed) {
+                RestrictedLanguagesSelectActivity.updateRestrictedLanguages(set, true);
+                for (int i = 0; i < UserConfig.MAX_ACCOUNT_COUNT; ++i) {
+                    try {
+                        MessagesController.getInstance(i).getTranslateController().checkRestrictedLanguagesUpdate();
+                    } catch (Throwable ignore) {}
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
     public static void applyOnce() {
         if (started) return;
         final int account = UserConfig.selectedAccount;
@@ -102,9 +125,7 @@ public class DefaultPreset {
             HashSet<String> set = new HashSet<>(RestrictedLanguagesSelectActivity.getRestrictedLanguages());
             set.add("zh");
             set.add("zh-cn");
-            set.add("zh-tw");
             set.add("zh-hans");
-            set.add("zh-hant");
             RestrictedLanguagesSelectActivity.updateRestrictedLanguages(set, true);
         } catch (Throwable e) {
             FileLog.e(e);

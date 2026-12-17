@@ -491,7 +491,18 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
                         return;
                     }
                     String ownDisplayName = language.ownDisplayName == null ? language.displayName : language.ownDisplayName;
-                    textSettingsCell.setTextAndValue(ownDisplayName + " (" + language.code + ")", language.displayName, false, !last);
+                    LocaleController.LocaleInfo curInfo = LocaleController.getInstance().getCurrentLocaleInfo();
+                    boolean isCurrent = false;
+                    if (curInfo != null && language.code != null) {
+                        String code = language.code.toLowerCase();
+                        String curShort = curInfo.shortName == null ? "" : curInfo.shortName.toLowerCase();
+                        String curPlural = curInfo.pluralLangCode == null ? "" : curInfo.pluralLangCode.toLowerCase();
+                        isCurrent = code.equals(curShort) || code.equals(curPlural);
+                        boolean zh1 = code.equals("zh") || code.equals("zh-cn") || code.equals("zh-hans") || code.equals("zh_cn") || code.equals("zh_hans");
+                        boolean zh2 = curShort.startsWith("zh") || curPlural.startsWith("zh");
+                        if (!isCurrent && zh1 && zh2) isCurrent = true;
+                    }
+                    textSettingsCell.setTextAndValue(ownDisplayName + " (" + language.code + ")" + (isCurrent ? " · 当前软件语言" : ""), language.displayName, false, !last);
                     textSettingsCell.setChecked(selectedLanguages.contains(language.code));
                     break;
                 }

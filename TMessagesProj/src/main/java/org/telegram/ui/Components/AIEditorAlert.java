@@ -286,7 +286,10 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         updateStyles();
         styleTabs.selectTab(-1);
 
-        to_lang = TranslateAlert2.getToLanguage();
+        to_lang = MessagesController.getGlobalMainSettings().getString("ai_editor_to_lang", null);
+        if (TextUtils.isEmpty(to_lang)) {
+            to_lang = TranslateAlert2.getToLanguage();
+        }
         if (to_lang == null) {
             to_lang = TranslateController.currentLanguage();
         }
@@ -1567,6 +1570,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                 addChecked(o, list, false, lng.displayName, () -> {
                     cancelRequest();
                     to_lang = lng.code; // [AI-ALWAYS] local to the sheet / per-chat setting, not the app-wide translate language
+                    MessagesController.getGlobalMainSettings().edit().putString("ai_editor_to_lang", to_lang).apply();
                     request();
                 });
             }
@@ -1581,6 +1585,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
             addChecked(o, list, TextUtils.equals(lng.code, to_lang), lng.displayName, () -> {
                 cancelRequest();
                 to_lang = lng.code;
+                MessagesController.getGlobalMainSettings().edit().putString("ai_editor_to_lang", to_lang).apply();
                 request();
             });
         }

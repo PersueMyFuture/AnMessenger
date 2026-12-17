@@ -217,7 +217,36 @@ jobs:
           git diff --stat && git diff
 
       - name: Build ${{ matrix.variant }} APK (${{ matrix.package }}, arm64-v8a)
-        run: ./gradlew :TMessagesProj_App:${{ matrix.task }} -Pandroid.injected.build.abi=arm64-v8a -Pandroid.injected.testOnly=false
+        shell: bash
+        run: |
+          set -o pipefail
+          MAX_RETRIES=5
+          BASE_WAIT=30
+          NETWORK_PATTERN='Could not (GET|HEAD|POST|PUT|resolve|download|transfer)|Connect timed out|Read timed out|SocketTimeoutException|Connection reset|Connection timed out|Connection refused|UnknownHostException|Temporary failure in name resolution|Remote end closed connection|Prematurely closed|SSLHandshakeException|handshake failed|TLS handshake|Too Many Requests|Received status code (429|502|503|504)|Received status code 429|429 Too Many Requests|502 Bad Gateway|503 Service Unavailable|504 Gateway Time-out|EOFException|java\.net\.(ConnectException|SocketException|UnknownHostException)|Network is unreachable|Could not resolve all dependencies|Could not resolve [A-Za-z0-9._-]+|Unable to load Maven meta-data|Failed to download|No route to host|unexpected end of stream|Connection reset by peer|repo\.maven\.apache\.org|maven\.google\.com|plugins\.gradle\.org|jcenter|jitpack'
+
+          for attempt in $(seq 1 $MAX_RETRIES); do
+            echo "=== 构建尝试 ${attempt}/${MAX_RETRIES} ==="
+            set +e
+            ./gradlew :TMessagesProj_App:${{ matrix.task }} -Pandroid.injected.build.abi=arm64-v8a -Pandroid.injected.testOnly=false --console=plain 2>&1 | tee gradle-build.log
+            rc=${PIPESTATUS[0]}
+            set -e
+            if [ "$rc" -eq 0 ]; then
+              echo "构建成功"
+              exit 0
+            fi
+            if ! grep -Eqi "$NETWORK_PATTERN" gradle-build.log; then
+              echo "::error::构建失败（非网络类错误），不重试"
+              exit "$rc"
+            fi
+            if [ "$attempt" -ge "$MAX_RETRIES" ]; then
+              echo "::error::网络类错误，已重试 ${MAX_RETRIES} 次仍失败"
+              exit "$rc"
+            fi
+            wait=$((BASE_WAIT * attempt * attempt))
+            if [ "$wait" -gt 300 ]; then wait=300; fi
+            echo "::warning::检测到网络类错误，等待 ${wait}s 后重试"
+            sleep "$wait"
+          done
 
       - name: Verify APK package name
         run: |

@@ -3773,7 +3773,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getLayoutParams() instanceof LayoutParams) {
                 LayoutParams sbLp = (LayoutParams) videoPlayerSeekbarView.getLayoutParams();
                 CharSequence timeText = videoPlayerTime.getText();
-                int timeWidth = timeText == null ? 0 : (int) Math.ceil(videoPlayerTime.getPaint().measureText(timeText));
+                int timeWidth = timeText == null ? 0 : (int) Math.ceil(videoPlayerTime.getPaint().measureText(timeText.toString()));
                 int wantRight = timeWidth + layoutParams.rightMargin + dp(10);
                 if (sbLp.rightMargin != wantRight) {
                     sbLp.rightMargin = wantRight;

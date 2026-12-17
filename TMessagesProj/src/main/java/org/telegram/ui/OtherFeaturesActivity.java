@@ -15,7 +15,6 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
-import org.telegram.messenger.Browser;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;

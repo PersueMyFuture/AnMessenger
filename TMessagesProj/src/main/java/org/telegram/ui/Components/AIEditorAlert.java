@@ -1567,7 +1567,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
         }
         for (final TranslateController.Language lng : suggestedLanguages) {
             if (!TextUtils.equals(lng.code, to_lang)) {
-                addChecked(o, list, false, lng.displayName, () -> {
+                addChecked(o, list, false, lng.displayName + " (" + lng.code + ")", () -> {
                     cancelRequest();
                     to_lang = lng.code; // [AI-ALWAYS] local to the sheet / per-chat setting, not the app-wide translate language
                     MessagesController.getGlobalMainSettings().edit().putString("ai_editor_to_lang", to_lang).apply();
@@ -1582,7 +1582,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
 
         final int allStart = list.getChildCount();
         for (final TranslateController.Language lng : allLanguages) {
-            addChecked(o, list, TextUtils.equals(lng.code, to_lang), lng.displayName, () -> {
+            addChecked(o, list, TextUtils.equals(lng.code, to_lang), lng.displayName + " (" + lng.code + ")", () -> {
                 cancelRequest();
                 to_lang = lng.code;
                 MessagesController.getGlobalMainSettings().edit().putString("ai_editor_to_lang", to_lang).apply();
@@ -1602,7 +1602,7 @@ public class AIEditorAlert extends BottomSheetWithRecyclerListView implements No
                 int shown = 0;
                 for (int i = 0; i < allLanguages.size() && allStart + i < list.getChildCount(); ++i) {
                     final TranslateController.Language lng = allLanguages.get(i);
-                    final String hay = lng.q != null ? lng.q : (lng.displayName + " " + lng.ownDisplayName).toLowerCase();
+                    final String hay = (lng.q != null ? lng.q : (lng.displayName + " " + lng.ownDisplayName).toLowerCase()) + " " + lng.code.toLowerCase();
                     final boolean match = !searching || hay.contains(q) || lng.code != null && lng.code.toLowerCase().startsWith(q);
                     list.getChildAt(allStart + i).setVisibility(match ? View.VISIBLE : View.GONE);
                     if (match) shown++;

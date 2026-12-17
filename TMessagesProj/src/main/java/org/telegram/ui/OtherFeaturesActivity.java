@@ -2,12 +2,15 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
+import android.app.AlertDialog;
 import android.app.TimePickerDialog;
 import android.content.Context;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -17,6 +20,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
@@ -66,6 +70,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_PULL = 16;
     private static final int ID_UNARCHIVE_SWIPE = 17;
     private static final int ID_READ_TIME = 18;
+    private static final int ID_LANG = 19;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -166,6 +171,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                 if (getParentActivity() != null) {
                     Browser.openUrl(getParentActivity(), "https://github.com/PersueMyFuture/TelegramWeb");
                 }
+            } else if (item.id == ID_LANG) {
+                showLangCodeDialog();
             } else if (item.id == ID_START) {
                 showTimePicker(true, (TextSettingsCell) view);
             } else if (item.id == ID_END) {
@@ -175,6 +182,49 @@ public class OtherFeaturesActivity extends BaseFragment {
 
         rebuild();
         return fragmentView;
+    }
+
+    private void showLangCodeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        LocaleController.LocaleInfo cur = LocaleController.getInstance().getCurrentLocaleInfo();
+        EditText edit = new EditText(getParentActivity());
+        edit.setSingleLine(true);
+        edit.setText(cur != null ? cur.shortName : "");
+        edit.setSelection(edit.getText().length());
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("软件语言代码")
+                .setMessage("输入 Locale 代码（如 zh-hans、zh-hant、en、moecn），仅支持已加载的语言包。")
+                .setView(edit)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("应用", (d, w) -> {
+                    String code = edit.getText().toString().trim().toLowerCase(Locale.US);
+                    if (TextUtils.isEmpty(code)) {
+                        return;
+                    }
+                    LocaleController.LocaleInfo info = LocaleController.getInstance().getLanguageFromDict(code);
+                    if (info == null) {
+                        for (LocaleController.LocaleInfo li : LocaleController.getInstance().languages) {
+                            if (li != null && (code.equals(li.shortName) || code.equals(li.pluralLangCode))) {
+                                info = li;
+                                break;
+                            }
+                        }
+                    }
+                    if (info == null) {
+                        Toast.makeText(getParentActivity(), "未找到语言代码: " + code, Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    final LocaleController.LocaleInfo target = info;
+                    LocaleController.getInstance().applyLanguage(target, true, false, false, true, currentAccount, () -> AndroidUtilities.runOnUIThread(() -> {
+                        rebuild();
+                        if (getParentActivity() != null) {
+                            getParentActivity().recreate();
+                        }
+                    }));
+                })
+                .show();
     }
 
     private void showTimePicker(boolean start, TextSettingsCell cell) {
@@ -218,6 +268,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_PULL, "下拉切换频道/话题", "开启后在频道/话题页顶部继续下拉会跳到下一个未读频道/话题；关闭后不再触发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_UNARCHIVE_SWIPE, "禁用归档列表滑动取消归档", "开启后在归档聊天列表里左右滑动不会再取消归档，只能通过菜单操作。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", (LocaleController.getInstance().getCurrentLocaleInfo() != null ? LocaleController.getInstance().getCurrentLocaleInfo().shortName : "en")));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));

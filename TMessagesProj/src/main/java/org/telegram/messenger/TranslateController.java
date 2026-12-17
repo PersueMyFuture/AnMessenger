@@ -1898,6 +1898,15 @@ public class TranslateController extends BaseController {
         return lang;
     }
 
+    public static boolean isSameLanguage(String from, CharSequence fromText, String to) {
+        if (from == null || to == null) {
+            return false;
+        }
+        String f = normalizeChineseLanguage(from, fromText);
+        String t = normalizeChineseLanguage(to, null);
+        return f != null && f.equals(t);
+    }
+
     private static boolean isRestrictedCode(HashSet<String> set, String code) {
         if ("zh-hant".equals(code)) {
             return set.contains("zh") || set.contains("zh-tw") || set.contains("zh-hant") || set.contains("zh-hk");

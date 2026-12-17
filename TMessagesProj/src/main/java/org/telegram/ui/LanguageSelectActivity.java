@@ -794,7 +794,12 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                     TextInfoPrivacyCell infoCell = (TextInfoPrivacyCell) holder.itemView;
                     infoCell.updateRTL();
                     if (position == infoPosition1) {
-                        infoCell.setText(LocaleController.getString(R.string.TranslateMessagesInfo1));
+                        String tip = LocaleController.getString(R.string.TranslateMessagesInfo1);
+                        String lang = LocaleController.getInstance().getCurrentLocale().getLanguage();
+                        String extra = lang != null && lang.toLowerCase().startsWith("zh")
+                                ? "支持繁体中文消息自动识别并翻译为简体中文。"
+                                : "Traditional Chinese messages are automatically detected and translated into Simplified Chinese.";
+                        infoCell.setText(tip + "\n\n" + extra);
                         infoCell.setTopPadding(11);
                         infoCell.setBottomPadding(16);
                     } else {

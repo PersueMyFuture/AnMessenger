@@ -317,6 +317,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.showSendAsButton();
                 } else if (item.id == ID_HASHTAG) {
                     checked = OtherFeatures.isHashtagSearchInChat();
+                } else if (item.id == ID_READ_TIME) {
+                    checked = OtherFeatures.isReadTimeEnabled();
                 } else {
                     return;
                 }

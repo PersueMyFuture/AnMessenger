@@ -1887,6 +1887,9 @@ public class TranslateController extends BaseController {
     }
 
     private boolean isLanguageRestricted(String lng) {
+        if (lng != null && ("zh-hant".equalsIgnoreCase(lng) || "zh-tw".equalsIgnoreCase(lng) || "zh-hk".equalsIgnoreCase(lng))) {
+            return false;
+        }
         if (getUserConfig().isPremium()) {
             return RestrictedLanguagesSelectActivity.getRestrictedLanguages().contains(lng);
         }

@@ -3816,6 +3816,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         @Override
         protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
             super.onLayout(changed, left, top, right, bottom);
+            if (videoPlayerSeekbarView != null && videoPlayerTime != null) {
+                int leftPos = videoPlayerSeekbarView.getLeft();
+                int rightPos = videoPlayerTime.getLeft() - dp(8);
+                if (rightPos <= leftPos + dp(10)) rightPos = leftPos + dp(10);
+                videoPlayerSeekbarView.layout(leftPos, videoPlayerSeekbarView.getTop(), rightPos, videoPlayerSeekbarView.getBottom());
+                videoPlayerSeekbar.setSize(rightPos - leftPos, videoPlayerSeekbarView.getHeight());
+            }
             float progress = 0;
             if (videoPlayer != null) {
                 progress = videoPlayer.getCurrentPosition() / (float) videoPlayer.getDuration();

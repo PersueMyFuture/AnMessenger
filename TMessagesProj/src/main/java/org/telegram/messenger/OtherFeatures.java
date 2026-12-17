@@ -360,8 +360,6 @@ public class OtherFeatures {
             return;
         }
         started = true;
-        lastDndActiveState = isDndActiveNow();
-        dndActiveStateInitialized = true;
         handler = new Handler(Looper.getMainLooper());
         handler.postDelayed(new Runnable() {
             @Override

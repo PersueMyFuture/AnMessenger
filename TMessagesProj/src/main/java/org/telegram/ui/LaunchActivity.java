@@ -6977,7 +6977,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         isStarted = true;
         PipCoordinator.getInstance().onActivityStart(this);
         Browser.bindCustomTabsService(this);
+        boolean wasStopped = ApplicationLoader.mainInterfaceStopped;
         ApplicationLoader.mainInterfaceStopped = false;
+        if (wasStopped) {
+            org.telegram.messenger.OtherFeatures.showDndForegroundStatus();
+        }
         GroupCallPip.updateVisibility(this);
         if (GroupCallActivity.groupCallInstance != null) {
             GroupCallActivity.groupCallInstance.onResume();

@@ -9,7 +9,7 @@ import android.content.SharedPreferences;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
-import android.widget.Toast;
+import org.telegram.ui.Components.BulletinFactory;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
@@ -373,6 +373,21 @@ public class OtherFeatures {
         }, 10_000);
     }
 
+    private static void showDndBulletin(String text) {
+        try {
+            if (!LaunchActivity.isActive) return;
+            BulletinFactory.global().createSimpleBulletin(R.raw.contact_check, text).show();
+        } catch (Throwable ignore) {
+        }
+    }
+
+    public static void showDndForegroundStatus() {
+        boolean active = isDndActiveNow();
+        lastDndActiveState = active;
+        dndActiveStateInitialized = true;
+        showDndBulletin(active ? "当前在免打扰时段内" : "当前不在免打扰时段内");
+    }
+
     public static void checkDndStateChanged() {
         boolean active = isDndActiveNow();
         if (!dndActiveStateInitialized) {
@@ -383,13 +398,7 @@ public class OtherFeatures {
         if (active != lastDndActiveState) {
             lastDndActiveState = active;
             if (started) {
-                try {
-                    Context context = ApplicationLoader.applicationContext;
-                    if (context != null) {
-                        Toast.makeText(context, active ? "已进入免打扰" : "已退出免打扰", Toast.LENGTH_SHORT).show();
-                    }
-                } catch (Throwable ignore) {
-                }
+                showDndBulletin(active ? "已进入免打扰" : "已退出免打扰");
             }
         }
     }

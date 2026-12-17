@@ -104,8 +104,8 @@ public class DefaultPreset {
         prefs.edit().putBoolean(BLUR_FIX_KEY, true).apply();
         try {
             Theme.ThemeInfo active = Theme.getActiveTheme();
-            if (active == null || active.getOverrideWallpaper() == null) return;
-            Theme.OverrideWallpaperInfo info = active.getOverrideWallpaper();
+            if (active == null || active.overrideWallpaper == null) return;
+            Theme.OverrideWallpaperInfo info = active.overrideWallpaper;
             if (!info.isBlurred || !WALLPAPER_SLUG.equals(info.slug) || TextUtils.isEmpty(info.fileName)) return;
             File cur = WallpaperFiles.userPicture(info.fileName);
             File orig = TextUtils.isEmpty(info.originalFileName) ? cur : WallpaperFiles.userPicture(info.originalFileName);

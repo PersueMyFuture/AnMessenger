@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.Browser;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
@@ -58,6 +59,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_WHITELIST = 10;
     private static final int ID_WHITELIST_HEADER = 11;
     private static final int ID_SEND_AS = 12;
+    private static final int ID_GITHUB = 13;
     private static final int ID_GIF = 13;
     private static final int ID_HASHTAG = 14;
     private static final int ID_MX = 15;
@@ -155,6 +157,10 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_REMIND) {
                 OtherFeatures.setRemindersEnabled(!OtherFeatures.isRemindersEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isRemindersEnabled());
+            } else if (item.id == ID_GITHUB) {
+                if (getParentActivity() != null) {
+                    Browser.openUrl(getParentActivity(), "https://github.com/PersueMyFuture/TelegramWeb");
+                }
             } else if (item.id == ID_START) {
                 showTimePicker(true, (TextSettingsCell) view);
             } else if (item.id == ID_END) {
@@ -209,6 +215,9 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));
+        items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
+        items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "关于"));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_GITHUB, "GitHub 源码", "PersueMyFuture/TelegramWeb"));
         if (adapter != null) {
             adapter.notifyDataSetChanged();
         }

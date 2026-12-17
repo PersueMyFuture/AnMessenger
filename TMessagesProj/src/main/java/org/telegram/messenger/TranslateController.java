@@ -994,6 +994,9 @@ public class TranslateController extends BaseController {
                 if (detectedLanguage == null) {
                     detectedLanguage = UNKNOWN_LANGUAGE;
                 }
+                if ("zh".equals(detectedLanguage) && containsTraditionalChinese(detectText)) {
+                    detectedLanguage = "zh-hant";
+                }
                 messageObject.messageOwner.originalLanguage = detectedLanguage;
                 getMessagesStorage().updateMessageCustomParams(dialogId, messageObject.messageOwner);
                 pendingLanguageChecks.remove((Integer) hash);
@@ -1017,15 +1020,17 @@ public class TranslateController extends BaseController {
             translatableDialogMessages.put(dialogId, translatableMessages = new TranslatableDecision());
         }
 
+        final String detectedLang = messageObject.messageOwner.originalLanguage;
+        final boolean traditionalZh = "zh".equals(detectedLang) && containsTraditionalChinese(messageObject.messageText);
         final boolean isUnknown = isTranslatable(messageObject) && (
-            messageObject.messageOwner.originalLanguage == null ||
-            UNKNOWN_LANGUAGE.equals(messageObject.messageOwner.originalLanguage)
+            detectedLang == null ||
+            UNKNOWN_LANGUAGE.equals(detectedLang)
         );
         final boolean translatable = (
             isTranslatable(messageObject) &&
-            messageObject.messageOwner.originalLanguage != null &&
-            !UNKNOWN_LANGUAGE.equals(messageObject.messageOwner.originalLanguage) &&
-            !isLanguageRestricted(messageObject.messageOwner.originalLanguage)
+            detectedLang != null &&
+            !UNKNOWN_LANGUAGE.equals(detectedLang) &&
+            (traditionalZh || !isLanguageRestricted(detectedLang))
         );
 
         if (isUnknown) {
@@ -1035,7 +1040,7 @@ public class TranslateController extends BaseController {
         }
 
         if (!isUnknown) {
-            detectedDialogLanguage.put(dialogId, messageObject.messageOwner.originalLanguage);
+            detectedDialogLanguage.put(dialogId, traditionalZh ? "zh-hant" : messageObject.messageOwner.originalLanguage);
         }
 
         final int translatableCount = translatableMessages.certainlyTranslatable.size();
@@ -1868,6 +1873,17 @@ public class TranslateController extends BaseController {
 
     private void clearAllKeptReplyMessages(long dialogId) {
         keptReplyMessageObjects.remove(dialogId);
+    }
+
+    private static final String TRADITIONAL_CHINESE_CHARS = "們這說時來個為與國對開會過還沒嗎麼樣點現記得發現應該東西長門見問題給讓從經電話學習書寫讀聽網頁體樂賽車機關係處號碼華灣裡臺個區點為愛說話讓";
+
+    private static boolean containsTraditionalChinese(CharSequence text) {
+        if (text == null) return false;
+        final int len = text.length();
+        for (int i = 0; i < len; i++) {
+            if (TRADITIONAL_CHINESE_CHARS.indexOf(text.charAt(i)) >= 0) return true;
+        }
+        return false;
     }
 
     private boolean isLanguageRestricted(String lng) {

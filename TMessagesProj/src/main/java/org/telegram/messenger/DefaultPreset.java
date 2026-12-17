@@ -1,6 +1,8 @@
 package org.telegram.messenger;
 
 import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.text.TextUtils;
 
 import org.telegram.tgnet.ConnectionsManager;
@@ -48,7 +50,7 @@ public class DefaultPreset {
                 promptShowing = true;
                 new AlertDialog.Builder(activity)
                         .setTitle("默认预设")
-                        .setMessage("是否应用预设设置？\n· 消息圆角 10\n· 开启翻译按钮，不翻译中文\n· 语言包 moecn\n· 主题 SepiaBlues\n· 聊天背景（模糊+动态）")
+                        .setMessage("是否应用预设设置？\n· 消息圆角 10\n· 开启翻译按钮，不翻译简体中文（繁体可翻译为简体）\n· 语言包 moecn\n· 主题 SepiaBlues\n· 聊天背景（模糊+动态）")
                         .setPositiveButton("应用", (dialog, which) -> {
                             promptShowing = false;
                             MessagesController.getGlobalMainSettings().edit().putBoolean(PROMPT_KEY, true).apply();
@@ -87,6 +89,38 @@ public class DefaultPreset {
                         MessagesController.getInstance(i).getTranslateController().checkRestrictedLanguagesUpdate();
                     } catch (Throwable ignore) {}
                 }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static final String BLUR_FIX_KEY = "default_preset_blur_fix_v1";
+
+    /** re-generate the blurred wallpaper file for installs that applied the preset before blur was implemented */
+    public static void fixWallpaperBlurOnce() {
+        SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+        if (prefs.getBoolean(BLUR_FIX_KEY, false)) return;
+        prefs.edit().putBoolean(BLUR_FIX_KEY, true).apply();
+        try {
+            Theme.ThemeInfo active = Theme.getActiveTheme();
+            if (active == null || active.getOverrideWallpaper() == null) return;
+            Theme.OverrideWallpaperInfo info = active.getOverrideWallpaper();
+            if (!info.isBlurred || !WALLPAPER_SLUG.equals(info.slug) || TextUtils.isEmpty(info.fileName)) return;
+            File cur = WallpaperFiles.userPicture(info.fileName);
+            File orig = TextUtils.isEmpty(info.originalFileName) ? cur : WallpaperFiles.userPicture(info.originalFileName);
+            File from = orig.exists() ? orig : cur;
+            if (!from.exists()) return;
+            Bitmap bmp = BitmapFactory.decodeFile(from.getAbsolutePath());
+            if (bmp == null) return;
+            Bitmap blurred = Utilities.blurWallpaper(bmp);
+            if (blurred != null) {
+                WallpaperFiles.saveBitmap(blurred, Bitmap.CompressFormat.JPEG, 87, cur);
+                if (blurred != bmp) blurred.recycle();
+                bmp.recycle();
+                Theme.reloadWallpaper(false);
+            } else {
+                bmp.recycle();
             }
         } catch (Throwable e) {
             FileLog.e(e);
@@ -248,7 +282,24 @@ public class DefaultPreset {
                             String originalFileName = active.generateWallpaperName(null, true);
                             String fileName = active.generateWallpaperName(null, false);
                             WallpaperFiles.copy(src, WallpaperFiles.userPicture(originalFileName));
-                            WallpaperFiles.copy(src, WallpaperFiles.userPicture(fileName));
+                            boolean blurredDone = false;
+                            try {
+                                Bitmap bmp = BitmapFactory.decodeFile(src.getAbsolutePath());
+                                if (bmp != null) {
+                                    Bitmap blurred = Utilities.blurWallpaper(bmp);
+                                    if (blurred != null) {
+                                        WallpaperFiles.saveBitmap(blurred, Bitmap.CompressFormat.JPEG, 87, WallpaperFiles.userPicture(fileName));
+                                        blurredDone = true;
+                                        if (blurred != bmp) blurred.recycle();
+                                    }
+                                    bmp.recycle();
+                                }
+                            } catch (Throwable e) {
+                                FileLog.e(e);
+                            }
+                            if (!blurredDone) {
+                                WallpaperFiles.copy(src, WallpaperFiles.userPicture(fileName));
+                            }
                             Theme.OverrideWallpaperInfo info = new Theme.OverrideWallpaperInfo();
                             info.fileName = fileName;
                             info.originalFileName = originalFileName;

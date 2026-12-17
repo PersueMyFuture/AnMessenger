@@ -5166,6 +5166,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             dndFallbackBanner.setGravity(android.view.Gravity.CENTER_VERTICAL);
             dndFallbackBanner.setPadding(dp(14), dp(9), dp(14), dp(9));
             dndFallbackBanner.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
+            dndFallbackBanner.setTypeface(AndroidUtilities.bold());
             dndFallbackBanner.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
             dndFallbackBanner.setBackground(Theme.createRoundRectDrawable(dp(12), Theme.getColor(Theme.key_windowBackgroundWhite)));
             dndFallbackBanner.setVisibility(View.GONE);

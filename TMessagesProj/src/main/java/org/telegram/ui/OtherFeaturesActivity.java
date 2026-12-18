@@ -22,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.TranslateController;
 import org.telegram.messenger.R;
@@ -74,6 +75,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_UNARCHIVE_SWIPE = 17;
     private static final int ID_READ_TIME = 18;
     private static final int ID_LANG = 19;
+    private static final int ID_USERID = 20;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -176,6 +178,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                 }
             } else if (item.id == ID_LANG) {
                 showLangCodeDialog();
+            } else if (item.id == ID_USERID) {
+                showUserIdOverrideDialog();
             } else if (item.id == ID_START) {
                 showTimePicker(true, (TextSettingsCell) view);
             } else if (item.id == ID_END) {
@@ -185,6 +189,36 @@ public class OtherFeaturesActivity extends BaseFragment {
 
         rebuild();
         return fragmentView;
+    }
+
+
+    private void showUserIdOverrideDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        EditTextBoldCursor edit = new EditTextBoldCursor(getParentActivity());
+        edit.setText(MessagesController.getGlobalMainSettings().getString("other_manual_peer_ids", ""));
+        edit.setSelection(edit.getText().length());
+        edit.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        edit.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        edit.setCursorSize(dp(20));
+        edit.setBackgroundDrawable(Theme.createEditTextDrawable(getParentActivity(), true));
+        edit.setMinLines(3);
+        edit.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        FrameLayout container = new FrameLayout(getParentActivity());
+        container.setPadding(dp(21), dp(12), dp(21), 0);
+        container.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("用户名识别ID覆盖")
+                .setMessage("每行一条：username=用户/聊天ID（例如 alice=-1001234567890）。优先于在线识别结果。")
+                .setView(container)
+                .setNegativeButton("取消", null)
+                .setPositiveButton("保存", (d, w) -> {
+                    MessagesController.getGlobalMainSettings().edit().putString("other_manual_peer_ids", edit.getText().toString()).apply();
+                    Toast.makeText(getParentActivity(), "已保存", Toast.LENGTH_SHORT).show();
+                })
+                .show();
     }
 
     private void showLangCodeDialog() {
@@ -267,6 +301,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_UNARCHIVE_SWIPE, "禁用归档列表滑动取消归档", "开启后在归档聊天列表里左右滑动不会再取消归档，只能通过菜单操作。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_USERID, "用户名识别ID覆盖", "手动覆盖在线识别结果"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));

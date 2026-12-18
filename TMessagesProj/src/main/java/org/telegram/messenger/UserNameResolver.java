@@ -34,6 +34,24 @@ public class UserNameResolver {
     }
 
     public Runnable resolve(String username, String referrer, boolean force, Utilities.Callback<Long> resolveConsumer) {
+        try {
+            String raw = MessagesController.getGlobalMainSettings().getString("other_manual_peer_ids", "");
+            if (!TextUtils.isEmpty(username) && !TextUtils.isEmpty(raw)) {
+                for (String line : raw.split("\n")) {
+                    int eq = line.indexOf('=');
+                    if (eq <= 0) continue;
+                    String key = line.substring(0, eq).trim();
+                    String val = line.substring(eq + 1).trim();
+                    if (key.startsWith("@")) key = key.substring(1);
+                    if (key.equalsIgnoreCase(username)) {
+                        long id = Long.parseLong(val);
+                        resolveConsumer.run(id);
+                        return null;
+                    }
+                }
+            }
+        } catch (Exception ignore) {
+        }
         if (TextUtils.isEmpty(referrer) && !force) {
             CachedPeer cachedPeer = resolvedCache.get(username);
             if (cachedPeer != null) {

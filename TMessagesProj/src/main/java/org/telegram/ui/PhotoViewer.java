@@ -19827,19 +19827,34 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             int cw = containerView.getWidth(), ch = containerView.getHeight();
             if (cw > 0 && ch > 0) {
                 mxHintView.setTranslationX((cw - hintW) / 2f - host.getPaddingLeft());
-                float cy = ch / 2f;
-                float top = -1f, bottom = -1f;
-                if (aspectRatioFrameLayout != null && aspectRatioFrameLayout.getVisibility() == View.VISIBLE && aspectRatioFrameLayout.getWidth() > 0) {
-                    top = aspectRatioFrameLayout.getTop();
-                    bottom = aspectRatioFrameLayout.getBottom();
-                } else if (videoWidth > 0 && videoHeight > 0) {
-                    float sc = Math.min(cw / (float) videoWidth, ch / (float) videoHeight);
-                    float vh = videoHeight * sc;
-                    top = cy - vh / 2f;
-                    bottom = cy + vh / 2f;
+                boolean positioned = false;
+                if (videoPreviewFrame != null && videoPreviewFrame.getTag() != null && videoPreviewFrame.getMeasuredWidth() > 0) {
+                    float pvH = videoPreviewFrame.getMeasuredHeight();
+                    float pvTop = videoPreviewFrame.getTranslationY();
+                    float pvBottom = pvTop + pvH;
+                    float hintY = pvTop - hintH - dp(12);
+                    if (hintY < dp(16)) {
+                        hintY = pvBottom + dp(12);
+                    }
+                    hintY = Math.max(dp(16), Math.min(ch - hintH - dp(16), hintY));
+                    mxHintView.setTranslationY(hintY - host.getPaddingTop());
+                    positioned = true;
                 }
-                float centerY = top >= 0f ? top + (bottom - top) * 0.25f : ch * 0.25f;
-                mxHintView.setTranslationY(centerY - hintH / 2f - host.getPaddingTop());
+                if (!positioned) {
+                    float cy = ch / 2f;
+                    float top = -1f, bottom = -1f;
+                    if (aspectRatioFrameLayout != null && aspectRatioFrameLayout.getVisibility() == View.VISIBLE && aspectRatioFrameLayout.getWidth() > 0) {
+                        top = aspectRatioFrameLayout.getTop();
+                        bottom = aspectRatioFrameLayout.getBottom();
+                    } else if (videoWidth > 0 && videoHeight > 0) {
+                        float sc = Math.min(cw / (float) videoWidth, ch / (float) videoHeight);
+                        float vh = videoHeight * sc;
+                        top = cy - vh / 2f;
+                        bottom = cy + vh / 2f;
+                    }
+                    float centerY = top >= 0f ? top + (bottom - top) * 0.25f : ch * 0.25f;
+                    mxHintView.setTranslationY(centerY - hintH / 2f - host.getPaddingTop());
+                }
             }
         } catch (Throwable ignore) {}
     }

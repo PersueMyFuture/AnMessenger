@@ -2098,9 +2098,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 t += h;
                 additionalPadding += h;
             }
+            if (topPanelsVisibility == 0f) {
+                t -= dp(5 * filterTabsVisibility);
+                additionalPadding -= dp(5 * filterTabsVisibility);
+            }
 
-            t -= dp(5 * Math.max(filterTabsVisibility, topPanelsVisibility));
-            additionalPadding -= dp(5 * Math.max(filterTabsVisibility, topPanelsVisibility));
 
             if (parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && dndFallbackBanner != null && dndFallbackBanner.getVisibility() == View.VISIBLE && !searchIsShowed) {
                 t += Math.max(dp(46), dndFallbackBanner.getMeasuredHeight() + dp(14));
@@ -6591,8 +6593,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void updateFragmentContextVisibility() {
         if (topPanelLayout != null && fragmentContextViewWrapper != null) {
-            boolean hideTabs = !temporaryShowFolderTabs && MessagesController.getMainSettings(currentAccount).getBoolean("hideAllChatsTab", false);
-            boolean visible = fragmentContextRequestedVisible && !searchIsShowed && !animatorSearchVisible.getValue() && !hideTabs;
+            boolean visible = fragmentContextRequestedVisible && !searchIsShowed && !animatorSearchVisible.getValue();
             topPanelLayout.setViewVisible(fragmentContextViewWrapper, visible);
         }
     }
@@ -6635,7 +6636,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         if (filterTabsView != null) {
             filterTabsView.setTranslationY(totalOffset - searchOffset);
             filtersTabVisibility = filterTabsView.getAlpha();
-            filtersTabHeight = (dp(36 + 7) + filterTabsView.getUnreadOnlyBannerHeight()) * filtersTabVisibility;
+            filtersTabHeight = (dp(36 + 14) + filterTabsView.getUnreadOnlyBannerHeight()) * filtersTabVisibility;
             totalOffset += filtersTabHeight;
         }
 

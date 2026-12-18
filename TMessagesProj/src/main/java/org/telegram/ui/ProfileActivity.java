@@ -623,6 +623,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int enable_no_forwards = 46;
     private final static int disable_no_forwards = 47;
     private final static int send_money = 48;
+    private final static int manual_peer_id = 49;
 
     private Rect rect = new Rect();
 
@@ -3258,6 +3259,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             BulletinFactory.createSaveToGalleryBulletin(ProfileActivity.this, isVideo, null).show();
                         });
                     }
+                } else if (id == manual_peer_id) {
+                    showManualPeerIdDialog();
                 } else if (id == edit_info) {
                     presentFragment(new UserInfoActivity());
                 } else if (id == edit_color) {
@@ -13032,6 +13035,43 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return color;
     }
 
+
+    private void showManualPeerIdDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        android.content.Context ctx = getParentActivity();
+        org.telegram.ui.Components.EditTextBoldCursor edit = new org.telegram.ui.Components.EditTextBoldCursor(ctx);
+        edit.setText(MessagesController.getGlobalMainSettings().getString("other_manual_peer_ids", ""));
+        edit.setSelection(edit.getText().length());
+        edit.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        edit.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        edit.setCursorSize(dp(20));
+        edit.setBackgroundDrawable(Theme.createEditTextDrawable(ctx, true));
+        edit.setMinLines(3);
+        edit.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        android.widget.TextView hint = new android.widget.TextView(ctx);
+        hint.setText("每行 username=id，如 alice=-1001234567890\n当前聊天真实 ID：" + getDialogId());
+        hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
+        hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
+        hint.setPadding(0, dp(6), 0, 0);
+        LinearLayout container = new LinearLayout(ctx);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(dp(21), dp(12), dp(21), 0);
+        container.addView(edit, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        container.addView(hint, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        new AlertDialog.Builder(ctx)
+                .setTitle("用户名识别ID覆盖")
+                .setView(container)
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
+                    MessagesController.getGlobalMainSettings().edit().putString("other_manual_peer_ids", edit.getText().toString()).apply();
+                    Toast.makeText(ctx, "已保存", Toast.LENGTH_SHORT).show();
+                })
+                .show();
+    }
+
     private void createActionBarMenu(boolean animated) {
         if (actionBar == null || otherItem == null) {
             return;
@@ -13297,6 +13337,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         } else {
             otherItem.addSubItem(gallery_menu_save, R.drawable.msg_gallery, LocaleController.getString(R.string.SaveToGallery));
         }
+        otherItem.addSubItem(manual_peer_id, R.drawable.msg_edit, "用户名识别ID覆盖");
         if (isPeerNoForwards()) {
             otherItem.hideSubItem(gallery_menu_save);
         }

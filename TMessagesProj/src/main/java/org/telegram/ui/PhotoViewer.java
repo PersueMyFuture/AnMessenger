@@ -76,6 +76,7 @@ import android.text.style.ClickableSpan;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.LineHeightSpan;
 import android.text.style.URLSpan;
+import android.text.style.UnderlineSpan;
 import android.text.util.Linkify;
 import android.transition.ChangeBounds;
 import android.transition.Fade;
@@ -10589,7 +10590,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             total = format(videoPlayerTotalTime[0], videoPlayerTotalTime[1]);
         }
 
-        videoPlayerTime.setText(current + " / " + total);
+        videoPlayerTime.setText(mxFormatVideoTimeText(current + " / " + total));
         if (!Objects.equals(lastControlFrameDuration, total)) {
             lastControlFrameDuration = total;
             videoPlayerControlFrameLayout.requestLayout();
@@ -19689,7 +19690,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (mxSeekTarget >= 0) videoPlayer.seekTo(mxSeekTarget);
                 mxSeeking = false;
                 mxHoldSeekingUntilSettled();
-                if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
+                if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatVideoTimeText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur)));
                 if (videoPlayerSeekbarView != null) videoPlayerSeekbarView.invalidate();
             } else {
                 mxSeeking = false;
@@ -19754,7 +19755,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     videoPlayerSeekbar.setProgress(max > 0 ? (float) mxSeekTarget / max : 0f, false);
                     videoPlayerSeekbarView.invalidate();
                 }
-                if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur));
+                if (videoPlayerTime != null) videoPlayerTime.setText(mxFormatVideoTimeText(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET || dur <= 0 ? 0 : dur)));
                 mxShowHint(mxFormatTime(mxSeekTarget) + " / " + mxFormatTime(dur == C.TIME_UNSET ? 0 : dur));
             } else if (mxGestureMode == 2) {
                 float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));
@@ -20336,6 +20337,32 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     @Keep
     public float getAnimationValue() {
         return animationValue;
+    }
+
+    private CharSequence mxFormatVideoTimeText(String text) {
+        if (!OtherFeatures.isHideMediaNav()) {
+            return text;
+        }
+        int slash = text.indexOf('/');
+        if (slash < 0) {
+            return text;
+        }
+        SpannableStringBuilder sb = new SpannableStringBuilder(text);
+        int a = 0;
+        while (a < slash && text.charAt(a) == ' ') a++;
+        int b = slash;
+        while (b > a && text.charAt(b - 1) == ' ') b--;
+        if (b > a) {
+            sb.setSpan(new UnderlineSpan(), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        int c = slash + 1;
+        while (c < text.length() && text.charAt(c) == ' ') c++;
+        int d = text.length();
+        while (d > c && text.charAt(d - 1) == ' ') d--;
+        if (d > c) {
+            sb.setSpan(new UnderlineSpan(), c, d, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
     }
 
     private boolean mxCanSwitchMedia(int add) {
@@ -21770,8 +21797,42 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (discardTap) {
             return false;
         }
+        if (OtherFeatures.isHideMediaNav() && videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayerTime.getAlpha() > 0.05f && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && isActionBarVisible) {
+            int[] tl = new int[2];
+            videoPlayerTime.getLocationOnScreen(tl);
+            float tx = e.getRawX() - tl[0];
+            float ty = e.getRawY() - tl[1];
+            if (tx >= 0 && tx <= videoPlayerTime.getWidth() && ty >= 0 && ty <= videoPlayerTime.getHeight()) {
+                CharSequence cs = videoPlayerTime.getText();
+                String t = cs != null ? cs.toString() : "";
+                int slash = t.indexOf('/');
+                float splitX = slash > 0 ? videoPlayerTime.getPaint().measureText(t.substring(0, slash)) : videoPlayerTime.getWidth() / 2f;
+                int add = tx <= splitX ? -1 : 1;
+                if (mxCanSwitchMedia(add)) {
+                    switchToNextIndex(add, true);
+                }
+                return true;
+            }
+        }
         float x = e.getX();
         float y = e.getY();
+        if (OtherFeatures.isHideMediaNav() && isActionBarVisible && videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo()) {
+            int[] loc = new int[2];
+            videoPlayerTime.getLocationInWindow(loc);
+            float rx = e.getRawX() - loc[0];
+            float ry = e.getRawY() - loc[1];
+            if (rx >= 0 && ry >= 0 && rx < videoPlayerTime.getWidth() && ry < videoPlayerTime.getHeight()) {
+                CharSequence cs = videoPlayerTime.getText();
+                String t = cs != null ? cs.toString() : "";
+                int slash = t.indexOf('/');
+                float splitX = slash > 0 ? videoPlayerTime.getPaint().measureText(t.substring(0, slash)) : videoPlayerTime.getWidth() / 2f;
+                int add = rx <= splitX ? -1 : 1;
+                if (mxCanSwitchMedia(add)) {
+                    switchToNextIndex(add, true);
+                }
+                return true;
+            }
+        }
         if (checkImageView.getVisibility() != View.VISIBLE) {
             if (SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER && y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40)) {
                 int side = Math.min(135, containerView.getMeasuredWidth() / 8);

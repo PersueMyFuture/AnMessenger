@@ -10027,13 +10027,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (OtherFeatures.isHideMediaNav()) {
                     CharSequence cs = videoPlayerTime.getText();
                     String t = cs != null ? cs.toString() : "";
-                    int slash = t.indexOf('/');
-                    float splitX;
-                    if (slash > 0) {
-                        splitX = videoPlayerTime.getPaint().measureText(t.substring(0, slash));
-                    } else {
-                        splitX = v.getWidth() / 2f;
-                    }
+                    float splitX = v.getWidth() / 2f;
                     int add = ev.getX() <= splitX ? -1 : 1;
                     if (mxCanSwitchMedia(add)) {
                         switchToNextIndex(add, true);
@@ -21820,8 +21814,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (tx >= 0 && tx <= videoPlayerTime.getWidth() && ty >= 0 && ty <= videoPlayerTime.getHeight()) {
                 CharSequence cs = videoPlayerTime.getText();
                 String t = cs != null ? cs.toString() : "";
-                int slash = t.indexOf('/');
-                float splitX = slash > 0 ? videoPlayerTime.getPaint().measureText(t.substring(0, slash)) : videoPlayerTime.getWidth() / 2f;
+                float splitX = videoPlayerTime.getWidth() / 2f;
                 int add = tx <= splitX ? -1 : 1;
                 if (mxCanSwitchMedia(add)) {
                     switchToNextIndex(add, true);
@@ -21839,11 +21832,31 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (rx >= 0 && ry >= 0 && rx < videoPlayerTime.getWidth() && ry < videoPlayerTime.getHeight()) {
                 CharSequence cs = videoPlayerTime.getText();
                 String t = cs != null ? cs.toString() : "";
-                int slash = t.indexOf('/');
-                float splitX = slash > 0 ? videoPlayerTime.getPaint().measureText(t.substring(0, slash)) : videoPlayerTime.getWidth() / 2f;
+                float splitX = videoPlayerTime.getWidth() / 2f;
                 int add = rx <= splitX ? -1 : 1;
                 if (mxCanSwitchMedia(add)) {
                     switchToNextIndex(add, true);
+                }
+                return true;
+            }
+        }
+        if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getVisibility() == View.VISIBLE && videoPlayer != null) {
+            int[] sl = new int[2];
+            videoPlayerSeekbarView.getLocationOnScreen(sl);
+            float sx = e.getRawX() - sl[0];
+            float sy = e.getRawY() - sl[1];
+            if (sx >= 0 && sx <= videoPlayerSeekbarView.getWidth() && sy >= 0 && sy <= videoPlayerSeekbarView.getHeight()) {
+                long dur = videoPlayer.getDuration();
+                if (dur != C.TIME_UNSET && dur > 0) {
+                    long target = (long) (dur * Math.max(0f, Math.min(1f, sx / Math.max(1, videoPlayerSeekbarView.getWidth()))));
+                    videoPlayer.seekTo(target);
+                    if (videoPlayerSeekbar != null) {
+                        videoPlayerSeekbar.setProgress(target / (float) dur, false);
+                        videoPlayerSeekbarView.invalidate();
+                    }
+                    if (videoPlayerTime != null) {
+                        videoPlayerTime.setText(mxFormatVideoTimeText(mxFormatTime(target) + " / " + mxFormatTime(dur)));
+                    }
                 }
                 return true;
             }

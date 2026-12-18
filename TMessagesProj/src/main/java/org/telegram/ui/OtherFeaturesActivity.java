@@ -2,8 +2,9 @@ package org.telegram.ui;
 
 import static org.telegram.messenger.AndroidUtilities.dp;
 
-import android.app.AlertDialog;
 import android.app.TimePickerDialog;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.Components.EditTextBoldCursor;
 import android.content.Context;
 import android.text.TextUtils;
 import android.view.View;
@@ -22,6 +23,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.OtherFeatures;
+import org.telegram.messenger.TranslateController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -34,6 +36,7 @@ import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ListView.AdapterWithDiffUtils;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.TranslateAlert2;
 
 import java.util.ArrayList;
 import java.util.Locale;
@@ -188,46 +191,36 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (getParentActivity() == null) {
             return;
         }
-        LocaleController.LocaleInfo cur = LocaleController.getInstance().getCurrentLocaleInfo();
-        EditText edit = new EditText(getParentActivity());
+        String curCode = TranslateAlert2.getToLanguage();
+        if (TextUtils.isEmpty(curCode)) {
+            curCode = TranslateController.currentLanguage();
+        }
+        EditTextBoldCursor edit = new EditTextBoldCursor(getParentActivity());
         edit.setSingleLine(true);
-        edit.setText(cur != null ? cur.shortName : "");
+        edit.setText(curCode != null ? curCode : "");
         edit.setSelection(edit.getText().length());
+        edit.setTextSize(18);
+        edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        edit.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
+        edit.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+        edit.setCursorSize(dp(20));
+        edit.setBackgroundDrawable(Theme.createEditTextDrawable(getParentActivity(), true));
+        FrameLayout container = new FrameLayout(getParentActivity());
+        container.setPadding(dp(21), dp(12), dp(21), 0);
+        container.addView(edit, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
         new AlertDialog.Builder(getParentActivity())
-                .setTitle("软件语言代码")
-                .setMessage("输入 Locale 代码（如 zh-hans、zh-hant、en、moecn），仅支持已加载的语言包。")
-                .setView(edit)
+                .setTitle("翻译输出语言代码")
+                .setMessage("仅改变翻译/输入输出的目标语言代码，不改变软件界面显示语言。")
+                .setView(container)
                 .setNegativeButton("取消", null)
                 .setPositiveButton("应用", (d, w) -> {
-                    String code = edit.getText().toString().trim().toLowerCase(Locale.US).replace('-', '_');
+                    String code = edit.getText().toString().trim().toLowerCase(Locale.US);
                     if (TextUtils.isEmpty(code)) {
                         return;
                     }
-                    LocaleController.LocaleInfo info = LocaleController.getInstance().getLanguageFromDict(code);
-                    if (info == null) {
-                        boolean zhCn = code.equals("zh_cn") || code.equals("zh_hans") || code.equals("zh");
-                        for (LocaleController.LocaleInfo li : LocaleController.getInstance().languages) {
-                            if (li == null) continue;
-                            String sn = li.shortName == null ? "" : li.shortName.toLowerCase(Locale.US).replace('-', '_');
-                            String pl = li.pluralLangCode == null ? "" : li.pluralLangCode.toLowerCase(Locale.US).replace('-', '_');
-                            if (code.equals(sn) || code.equals(pl)
-                                    || (zhCn && (sn.equals("zh_cn") || sn.equals("zh_hans") || sn.equals("zh") || pl.equals("zh_cn") || pl.equals("zh_hans") || pl.equals("zh")))) {
-                                info = li;
-                                break;
-                            }
-                        }
-                    }
-                    if (info == null) {
-                        Toast.makeText(getParentActivity(), "未找到语言代码: " + code, Toast.LENGTH_SHORT).show();
-                        return;
-                    }
-                    final LocaleController.LocaleInfo target = info;
-                    LocaleController.getInstance().applyLanguage(target, true, false, false, true, currentAccount, () -> AndroidUtilities.runOnUIThread(() -> {
-                        rebuild();
-                        if (getParentActivity() != null) {
-                            getParentActivity().recreate();
-                        }
-                    }));
+                    TranslateAlert2.setToLanguage(code);
+                    Toast.makeText(getParentActivity(), "翻译输出语言已设为: " + code, Toast.LENGTH_SHORT).show();
+                    rebuild();
                 })
                 .show();
     }
@@ -273,7 +266,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_PULL, "下拉切换频道/话题", "开启后在频道/话题页顶部继续下拉会跳到下一个未读频道/话题；关闭后不再触发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_UNARCHIVE_SWIPE, "禁用归档列表滑动取消归档", "开启后在归档聊天列表里左右滑动不会再取消归档，只能通过菜单操作。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
-        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", (LocaleController.getInstance().getCurrentLocaleInfo() != null ? LocaleController.getInstance().getCurrentLocaleInfo().shortName : "en")));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));

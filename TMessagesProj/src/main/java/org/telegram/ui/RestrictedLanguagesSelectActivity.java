@@ -123,8 +123,9 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
 
     @Override
     public boolean onFragmentCreate() {
-        firstSelectedLanguages = customLanguages != null ? new HashSet<>(customLanguages) : getRestrictedLanguages();
-        selectedLanguages = customLanguages != null ? customLanguages : getRestrictedLanguages();
+        firstSelectedLanguages = customLanguages != null ? new HashSet<>(customLanguages) : new HashSet<>(getRestrictedLanguages());
+        firstSelectedLanguages.remove("zh");
+        selectedLanguages = customLanguages != null ? customLanguages : new HashSet<>(firstSelectedLanguages);
 
         fillLanguages();
         LocaleController.getInstance().loadRemoteLanguages(currentAccount);
@@ -172,6 +173,13 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
         if (!doNotTranslate) {
             selectedLanguages.remove(language);
         } else {
+            if ("zh-cn".equals(language) || "zh-tw".equals(language)) {
+                selectedLanguages.remove("zh");
+                selectedLanguages.remove("zh-cn");
+                selectedLanguages.remove("zh-tw");
+                selectedLanguages.remove("zh-hans");
+                selectedLanguages.remove("zh-hant");
+            }
             selectedLanguages.add(language);
         }
         if (selectedLanguages.size() == 1 && selectedLanguages.contains(currentLocaleInfo.pluralLangCode)) {
@@ -286,6 +294,9 @@ public class RestrictedLanguagesSelectActivity extends BaseFragment implements N
                 if (value) {
                     selectedLanguages.removeIf(s -> s != null && s.equals(langCode));
                 } else {
+                    if ("zh-cn".equals(langCode) || "zh-tw".equals(langCode)) {
+                        selectedLanguages.removeIf(s -> s != null && (s.equals("zh") || s.equals("zh-cn") || s.equals("zh-tw") || s.equals("zh-hans") || s.equals("zh-hant")));
+                    }
                     selectedLanguages.add(langCode);
                 }
                 if (customLanguages != null) {

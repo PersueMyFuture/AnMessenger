@@ -468,12 +468,12 @@ public class TranslateController extends BaseController {
     }
 
     private static final List<String> languagesOrder = Arrays.asList(
-        "en", "ar", "zh", "fr", "de", "it", "ja", "ko", "pt", "ru", "es", "uk"
+        "en", "ar", "zh-cn", "zh-tw", "fr", "de", "it", "ja", "ko", "pt", "ru", "es", "uk"
     );
 
     private static final List<String> allLanguages = Arrays.asList(
         "af", "sq", "am", "ar", "hy", "az", "eu", "be", "bn", "bs", "bg", "ca",
-        "ceb", "zh-cn", "zh", "zh-tw", "co", "hr", "cs", "da", "nl", "en", "eo",
+        "ceb", "zh-cn", "zh-tw", "co", "hr", "cs", "da", "nl", "en", "eo",
         "et", "fi", "fr", "fy", "gl", "ka", "de", "el", "gu", "ht", "ha", "haw",
         "he", "hi", "hmn", "hu", "is", "ig", "id", "ga", "it", "ja", "jv",
         "kn", "kk", "km", "rw", "ko", "ku", "ky", "lo", "la", "lv", "lt", "lb",
@@ -502,6 +502,13 @@ public class TranslateController extends BaseController {
             }
             language.displayName = TranslateAlert2.capitalFirst(TranslateAlert2.languageName(language.code));
             language.ownDisplayName = TranslateAlert2.capitalFirst(TranslateAlert2.systemLanguageName(language.code, true));
+            if ("zh-cn".equals(language.code)) {
+                language.displayName = "Chinese (Simplified)";
+                language.ownDisplayName = "简体中文";
+            } else if ("zh-tw".equals(language.code)) {
+                language.displayName = "Chinese (Traditional)";
+                language.ownDisplayName = "繁體中文";
+            }
             if (language.displayName == null) {
                 continue;
             }
@@ -524,7 +531,17 @@ public class TranslateController extends BaseController {
     public static void analyzeSuggestedLanguageCodes() {
         LinkedHashSet<String> langs = new LinkedHashSet<>();
         try {
-            langs.add(LocaleController.getInstance().getCurrentLocaleInfo().pluralLangCode);
+            String plural = LocaleController.getInstance().getCurrentLocaleInfo().pluralLangCode;
+            if (plural != null) {
+                plural = plural.replace('_', '-').toLowerCase(Locale.US);
+                if ("zh".equals(plural) || plural.startsWith("zh-hans") || plural.equals("zh-cn")) {
+                    langs.add("zh-cn");
+                } else if (plural.startsWith("zh-hant") || plural.equals("zh-tw")) {
+                    langs.add("zh-tw");
+                } else {
+                    langs.add(plural);
+                }
+            }
         } catch (Exception e1) {
             FileLog.e(e1);
         }

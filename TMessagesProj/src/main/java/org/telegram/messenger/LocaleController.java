@@ -1391,6 +1391,25 @@ public class LocaleController {
             }
             currentLocale = newLocale;
             currentLocaleInfo = localeInfo;
+            try {
+                java.util.HashSet<String> doNotTranslate = RestrictedLanguagesSelectActivity.getRestrictedLanguages();
+                String code = !TextUtils.isEmpty(localeInfo.pluralLangCode) ? localeInfo.pluralLangCode : localeInfo.shortName;
+                if (code != null) {
+                    code = code.replace('_', '-').toLowerCase();
+                    if (code.startsWith("zh")) {
+                        doNotTranslate.remove("zh");
+                        doNotTranslate.remove("zh-cn");
+                        doNotTranslate.remove("zh-tw");
+                        doNotTranslate.remove("zh-hans");
+                        doNotTranslate.remove("zh-hant");
+                        code = TranslateController.normalizeChineseLanguage(code, null);
+                    }
+                    doNotTranslate.add(code);
+                    RestrictedLanguagesSelectActivity.updateRestrictedLanguages(new java.util.HashSet<>(doNotTranslate), true);
+                    TranslateController.invalidateSuggestedLanguageCodes();
+                }
+            } catch (Exception ignore) {
+            }
             // checkLocalizationInternal();
             FileLog.d("applyLanguage: currentLocaleInfo is set");
 

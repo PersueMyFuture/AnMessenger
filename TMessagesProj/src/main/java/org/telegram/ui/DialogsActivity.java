@@ -3494,7 +3494,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.setClipContent(true);
         //}
         actionBar.setTitleLongClickRunnable(() -> {
-            if (initialDialogsType != DIALOGS_TYPE_DEFAULT || inPreviewMode || searchIsShowed) {
+            if ((initialDialogsType != DIALOGS_TYPE_DEFAULT && initialDialogsType != DIALOGS_TYPE_FORWARD) || inPreviewMode || searchIsShowed) {
                 return;
             }
             if (getMessagesController().getDialogFilters().size() <= 1) {
@@ -4823,7 +4823,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             fragmentContextView = new FragmentContextView(context, this, false) {
                 @Override
                 public void setVisibility(int visibility) {
-                    topPanelLayout.setViewVisible(fragmentContextViewWrapper, visibility == VISIBLE);
+                    fragmentContextRequestedVisible = visibility == VISIBLE;
+                    updateFragmentContextVisibility();
                 }
             };
             fragmentContextViewWrapper.addView(fragmentContextView);
@@ -6588,7 +6589,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private void updateFragmentContextVisibility() {
+        if (topPanelLayout != null && fragmentContextViewWrapper != null) {
+            boolean visible = fragmentContextRequestedVisible && !searchIsShowed && animatorSearchVisible.getValue() == 0;
+            topPanelLayout.setViewVisible(fragmentContextViewWrapper, visible);
+        }
+    }
+
     private void updateContextViewPosition() {
+        updateFragmentContextVisibility();
         float searchTabsHeight = 0;
         if (searchTabsAndFiltersLayout != null && searchTabsAndFiltersLayout.getVisibility() != View.GONE) {
             searchTabsHeight = searchTabsAndFiltersLayout.getMeasuredHeight();

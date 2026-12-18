@@ -1893,7 +1893,21 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
     }
 
     public static String getToLanguage() {
-        return MessagesController.getGlobalMainSettings().getString("translate_to_language", LocaleController.getInstance().getCurrentLocale().getLanguage());
+        String lang = MessagesController.getGlobalMainSettings().getString("translate_to_language", null);
+        if (TextUtils.isEmpty(lang)) {
+            String cur = TranslateController.currentLanguage();
+            if (cur != null) {
+                cur = cur.replace('_', '-').toLowerCase();
+                if ("zh".equals(cur) || "zh-hans".equals(cur)) {
+                    cur = "zh-cn";
+                } else if ("zh-hant".equals(cur)) {
+                    cur = "zh-tw";
+                }
+            }
+            lang = TextUtils.isEmpty(cur) ? LocaleController.getInstance().getCurrentLocale().getLanguage() : cur;
+            MessagesController.getGlobalMainSettings().edit().putString("translate_to_language", lang).apply();
+        }
+        return lang;
     }
 
     public static void setToLanguage(String toLang) {

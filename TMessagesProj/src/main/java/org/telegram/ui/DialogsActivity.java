@@ -6591,7 +6591,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private void updateFragmentContextVisibility() {
         if (topPanelLayout != null && fragmentContextViewWrapper != null) {
-            boolean visible = fragmentContextRequestedVisible && !searchIsShowed && animatorSearchVisible.getValue() == 0;
+            boolean hideTabs = !temporaryShowFolderTabs && MessagesController.getMainSettings(currentAccount).getBoolean("hideAllChatsTab", false);
+            boolean visible = fragmentContextRequestedVisible && !searchIsShowed && animatorSearchVisible.getValue() == 0 && !hideTabs;
             topPanelLayout.setViewVisible(fragmentContextViewWrapper, visible);
         }
     }
@@ -6901,6 +6902,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterOptions = null;
         }
         final boolean hideAllChatsTab = !temporaryShowFolderTabs && MessagesController.getMainSettings(currentAccount).getBoolean("hideAllChatsTab", false);
+        updateFragmentContextVisibility();
         final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
         if (filters.size() > 1) {
             if (force || filterTabsView.getVisibility() != View.VISIBLE) {

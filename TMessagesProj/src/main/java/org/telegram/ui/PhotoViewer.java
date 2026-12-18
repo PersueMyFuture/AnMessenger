@@ -10024,14 +10024,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setClickable(true);
         videoPlayerTime.setOnTouchListener((v, ev) -> {
             if (ev.getAction() == MotionEvent.ACTION_UP) {
-                if (OtherFeatures.isHideMediaNav()) {
-                    CharSequence cs = videoPlayerTime.getText();
-                    String t = cs != null ? cs.toString() : "";
-                    float splitX = v.getWidth() / 2f;
-                    int add = ev.getX() <= splitX ? -1 : 1;
-                    if (mxCanSwitchMedia(add)) {
-                        switchToNextIndex(add, true);
-                    }
+                float splitX = v.getWidth() / 2f;
+                int add = ev.getX() <= splitX ? -1 : 1;
+                if (mxCanSwitchMedia(add)) {
+                    switchToNextIndex(add, true);
                 }
             }
             return true;
@@ -20349,9 +20345,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private CharSequence mxFormatVideoTimeText(String text) {
-        if (!OtherFeatures.isHideMediaNav()) {
-            return text;
-        }
         int slash = text.indexOf('/');
         if (slash < 0) {
             return text;
@@ -21806,7 +21799,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (discardTap) {
             return false;
         }
-        if (OtherFeatures.isHideMediaNav() && videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayerTime.getAlpha() > 0.05f && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && isActionBarVisible) {
+        if (videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayerTime.getAlpha() > 0.05f && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && isActionBarVisible) {
             int[] tl = new int[2];
             videoPlayerTime.getLocationOnScreen(tl);
             float tx = e.getRawX() - tl[0];
@@ -21824,7 +21817,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         float x = e.getX();
         float y = e.getY();
-        if (OtherFeatures.isHideMediaNav() && isActionBarVisible && videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo()) {
+        if (isActionBarVisible && videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo()) {
             int[] loc = new int[2];
             videoPlayerTime.getLocationInWindow(loc);
             float rx = e.getRawX() - loc[0];

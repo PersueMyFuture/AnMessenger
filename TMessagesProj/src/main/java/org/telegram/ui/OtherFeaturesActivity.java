@@ -67,8 +67,8 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_WHITELIST = 10;
     private static final int ID_WHITELIST_HEADER = 11;
     private static final int ID_SEND_AS = 12;
-    private static final int ID_GITHUB = 13;
     private static final int ID_GIF = 13;
+    private static final int ID_GITHUB = 21;
     private static final int ID_HASHTAG = 14;
     private static final int ID_MX = 15;
     private static final int ID_PULL = 16;

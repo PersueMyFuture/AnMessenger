@@ -34,33 +34,6 @@ public class UserNameResolver {
     }
 
     public Runnable resolve(String username, String referrer, boolean force, Utilities.Callback<Long> resolveConsumer) {
-        try {
-            String raw = MessagesController.getGlobalMainSettings().getString("other_manual_peer_ids", "");
-            if (!TextUtils.isEmpty(username) && !TextUtils.isEmpty(raw)) {
-                String uname = username.startsWith("@") ? username.substring(1) : username;
-                for (String line : raw.split("\n")) {
-                    line = line.trim();
-                    if (line.isEmpty()) continue;
-                    String key, val;
-                    int eq = line.indexOf('=');
-                    if (eq <= 0) {
-                        // 没有 username 时直接填写 id：自身同时作为 key 与目标 id
-                        key = line;
-                        val = line;
-                    } else {
-                        key = line.substring(0, eq).trim();
-                        val = line.substring(eq + 1).trim();
-                    }
-                    if (key.startsWith("@")) key = key.substring(1);
-                    if (key.equalsIgnoreCase(uname) || (uname.isEmpty() && key.equalsIgnoreCase(username))) {
-                        long id = Long.parseLong(val);
-                        resolveConsumer.run(id);
-                        return null;
-                    }
-                }
-            }
-        } catch (Exception ignore) {
-        }
         if (TextUtils.isEmpty(referrer) && !force) {
             CachedPeer cachedPeer = resolvedCache.get(username);
             if (cachedPeer != null) {

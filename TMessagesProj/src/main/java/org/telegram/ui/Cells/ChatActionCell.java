@@ -2344,6 +2344,16 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
                 ((SpannableStringBuilder) text).setSpan(new ColoredImageSpan(iconResId), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
         }
+        if (currentMessageObject != null && currentMessageObject.messageOwner != null && currentMessageObject.messageOwner.action != null && currentMessageObject.messageOwner.date > 0) {
+            String time = android.text.format.DateFormat.getTimeFormat(getContext()).format(new java.util.Date((long) currentMessageObject.messageOwner.date * 1000));
+            SpannableStringBuilder sb = new SpannableStringBuilder(text == null ? "" : text);
+            int start = sb.length();
+            sb.append("  ").append(time);
+            sb.setSpan(new android.text.style.RelativeSizeSpan(0.8f), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            int color = Theme.getColor(Theme.key_chatActionText, themeDelegate);
+            sb.setSpan(new android.text.style.ForegroundColorSpan((color & 0x00ffffff) | 0x99000000), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            text = sb;
+        }
         createLayout(text, previousWidth);
         if (birthdayLayout != null) {
             textLayout = null;

@@ -365,19 +365,31 @@ public class OtherFeatures {
                 sb.append(entries.get(i));
             }
             prefs().edit().putString(key, sb.toString()).apply();
+            readTimeCache.remove(account + "_" + dialogId);
         } catch (Throwable ignore) {}
     }
+
+    private static final java.util.HashMap<String, java.util.TreeMap<Integer, Long>> readTimeCache = new java.util.HashMap<>();
 
     public static long getReadTime(int account, long dialogId, int messageId) {
         try {
             if (!isReadTimeEnabled() || messageId <= 0) return 0;
-            String value = prefs().getString("other_read_times_" + account + "_" + dialogId, "");
-            for (String part : value.split(";")) {
-                int sep = part.indexOf(':');
-                if (sep <= 0) continue;
-                int id = Integer.parseInt(part.substring(0, sep));
-                if (id >= messageId) return Long.parseLong(part.substring(sep + 1));
+            String key = account + "_" + dialogId;
+            java.util.TreeMap<Integer, Long> map = readTimeCache.get(key);
+            if (map == null) {
+                map = new java.util.TreeMap<>();
+                String value = prefs().getString("other_read_times_" + key, "");
+                for (String part : value.split(";")) {
+                    int sep = part.indexOf(':');
+                    if (sep <= 0) continue;
+                    try {
+                        map.put(Integer.parseInt(part.substring(0, sep)), Long.parseLong(part.substring(sep + 1)));
+                    } catch (Throwable ignore) {}
+                }
+                readTimeCache.put(key, map);
             }
+            java.util.Map.Entry<Integer, Long> e = map.ceilingEntry(messageId);
+            return e != null ? e.getValue() : 0;
         } catch (Throwable ignore) {}
         return 0;
     }

@@ -2350,7 +2350,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
             int start = sb.length();
             sb.append("  ").append(time);
             sb.setSpan(new android.text.style.RelativeSizeSpan(0.8f), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-            int color = Theme.getColor(Theme.key_chatActionText, themeDelegate);
+            int color = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, themeDelegate);
             sb.setSpan(new android.text.style.ForegroundColorSpan((color & 0x00ffffff) | 0x99000000), start, sb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             text = sb;
         }

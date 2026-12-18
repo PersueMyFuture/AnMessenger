@@ -10388,12 +10388,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
         boolean hideNav = OtherFeatures.isHideMediaNav();
         if (videoPlayerPrevButton != null) {
-            boolean show = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && !hideNav;
-            videoPlayerPrevButton.setVisibility(show && canPrev ? View.VISIBLE : View.INVISIBLE);
-            videoPlayerNextButton.setVisibility(show && canNext ? View.VISIBLE : View.INVISIBLE);
+            boolean videoControls = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo();
+            boolean showArrows = videoControls && !hideNav;
+            videoPlayerPrevButton.setVisibility(showArrows && canPrev ? View.VISIBLE : View.INVISIBLE);
+            videoPlayerNextButton.setVisibility(showArrows && canNext ? View.VISIBLE : View.INVISIBLE);
             mxApplyArrowCutoutInsets(videoPlayerPrevButton, true);
             mxApplyArrowCutoutInsets(videoPlayerNextButton, false);
-            if (show) {
+            if (videoControls) {
                 mxEnsureRotateLockButton();
                 mxEnsureSpeedButton();
                 if (mxRotateLockButton != null) {

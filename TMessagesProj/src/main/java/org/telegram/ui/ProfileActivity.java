@@ -13040,19 +13040,46 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (getParentActivity() == null) {
             return;
         }
-        android.content.Context ctx = getParentActivity();
+        final android.content.Context ctx = getParentActivity();
+        final long dialogId = getDialogId();
+        String username = null;
+        if (userId != 0) {
+            TLRPC.User user = getMessagesController().getUser(userId);
+            if (user != null) username = UserObject.getPublicUsername(user);
+        } else if (chatId != 0) {
+            TLRPC.Chat chat = getMessagesController().getChat(chatId);
+            if (chat != null) username = ChatObject.getPublicUsername(chat);
+        }
+        final String key = !TextUtils.isEmpty(username) ? username : String.valueOf(dialogId);
+        android.content.SharedPreferences prefs = MessagesController.getGlobalMainSettings();
+        String existing = "";
+        String raw = prefs.getString("other_manual_peer_ids", "");
+        if (!TextUtils.isEmpty(raw)) {
+            String uname = key.startsWith("@") ? key.substring(1) : key;
+            for (String line : raw.split("\n")) {
+                line = line.trim();
+                if (line.isEmpty()) continue;
+                int eq = line.indexOf('=');
+                String k, v;
+                if (eq <= 0) { k = line; v = line; } else { k = line.substring(0, eq).trim(); v = line.substring(eq + 1).trim(); }
+                if (k.startsWith("@")) k = k.substring(1);
+                if (k.equalsIgnoreCase(uname)) { existing = v; break; }
+            }
+        }
         org.telegram.ui.Components.EditTextBoldCursor edit = new org.telegram.ui.Components.EditTextBoldCursor(ctx);
-        edit.setText(MessagesController.getGlobalMainSettings().getString("other_manual_peer_ids", ""));
+        edit.setSingleLine(true);
+        edit.setText(existing);
         edit.setSelection(edit.getText().length());
+        edit.setHint("输入新 ID");
         edit.setHintTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText));
         edit.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         edit.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         edit.setCursorSize(dp(20));
         edit.setBackgroundDrawable(Theme.createEditTextDrawable(ctx, true));
-        edit.setSingleLine(true);
         edit.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
+        edit.setInputType(android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
         android.widget.TextView hint = new android.widget.TextView(ctx);
-        hint.setText("格式：username=id（id：群组/频道 -1234567890，私聊 01234567890）\n没有 username 时直接填 id 即可\n当前聊天真实 ID：" + getDialogId());
+        hint.setText("直接填写新 ID：群组/频道 -1234567890，私聊 01234567890\n当前聊天真实 ID：" + dialogId);
         hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         hint.setPadding(0, dp(6), 0, 0);
@@ -13066,7 +13093,36 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 .setView(container)
                 .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
                 .setPositiveButton(LocaleController.getString(R.string.Save), (d, w) -> {
-                    MessagesController.getGlobalMainSettings().edit().putString("other_manual_peer_ids", edit.getText().toString()).apply();
+                    String val = edit.getText().toString().trim();
+                    if (val.isEmpty() || !val.matches("-?\\d+")) {
+                        Toast.makeText(ctx, "请输入正确的数字 ID", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    String uname = key.startsWith("@") ? key.substring(1) : key;
+                    StringBuilder out = new StringBuilder();
+                    boolean replaced = false;
+                    String oldRaw = MessagesController.getGlobalMainSettings().getString("other_manual_peer_ids", "");
+                    if (!TextUtils.isEmpty(oldRaw)) {
+                        for (String line : oldRaw.split("\n")) {
+                            line = line.trim();
+                            if (line.isEmpty()) continue;
+                            int eq = line.indexOf('=');
+                            String k = eq <= 0 ? line : line.substring(0, eq).trim();
+                            if (k.startsWith("@")) k = k.substring(1);
+                            if (k.equalsIgnoreCase(uname)) {
+                                if (!replaced) {
+                                    out.append(uname).append('=').append(val).append('\n');
+                                    replaced = true;
+                                }
+                            } else {
+                                out.append(line).append('\n');
+                            }
+                        }
+                    }
+                    if (!replaced) {
+                        out.append(uname).append('=').append(val).append('\n');
+                    }
+                    MessagesController.getGlobalMainSettings().edit().putString("other_manual_peer_ids", out.toString().trim()).apply();
                     Toast.makeText(ctx, "已保存", Toast.LENGTH_SHORT).show();
                 })
                 .show();

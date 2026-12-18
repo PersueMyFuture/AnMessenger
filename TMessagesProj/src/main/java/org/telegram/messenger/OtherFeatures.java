@@ -40,6 +40,7 @@ public class OtherFeatures {
     public static final String KEY_HASHTAG_IN_CHAT = "other_hashtag_in_chat";
     public static final String KEY_GIF_VIDEO_UI = "other_gif_video_ui";
     public static final String KEY_MX_PLAYER_GESTURES = "other_mx_player_gestures";
+    public static final String KEY_HIDE_MEDIA_NAV = "other_hide_media_nav";
     public static final String KEY_PULL_DOWN_NEXT = "other_pull_down_next";
     public static final String KEY_DISABLE_UNARCHIVE_SWIPE = "other_disable_unarchive_swipe";
     public static final String KEY_READ_TIME = "other_read_time";
@@ -292,6 +293,14 @@ public class OtherFeatures {
 
     public static boolean isStoriesTouch() {
         return prefs().getBoolean(KEY_STORIES_TOUCH, true);
+    }
+
+    public static boolean isHideMediaNav() {
+        return prefs().getBoolean(KEY_HIDE_MEDIA_NAV, false);
+    }
+
+    public static void setHideMediaNav(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_MEDIA_NAV, value).apply();
     }
 
     public static boolean isGifVideoUi() {

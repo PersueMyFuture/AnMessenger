@@ -10020,6 +10020,27 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setTextSize(14);
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
+        videoPlayerTime.setClickable(true);
+        videoPlayerTime.setOnTouchListener((v, ev) -> {
+            if (!OtherFeatures.isHideMediaNav()) {
+                return false;
+            }
+            if (ev.getAction() == MotionEvent.ACTION_UP) {
+                String t = v instanceof android.widget.TextView ? ((android.widget.TextView) v).getText().toString() : "";
+                float half = v.getWidth() / 2f;
+                // 当前时间/总时间文字以 " / " 分隔，点左半为上一个，右半为下一个
+                int slash = t.indexOf('/');
+                float splitX = half;
+                if (slash >= 0) {
+                    android.graphics.Paint p = v instanceof android.widget.TextView ? ((android.widget.TextView) v).getPaint() : null;
+                    if (p != null) {
+                        splitX = p.measureText(t.substring(0, slash));
+                    }
+                }
+                switchToNextIndex(ev.getX() <= splitX ? -1 : 1, true);
+            }
+            return true;
+        });
         android.graphics.drawable.GradientDrawable videoBtnBg1 = new android.graphics.drawable.GradientDrawable();
         videoBtnBg1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         videoBtnBg1.setColor(0x66000000);
@@ -10365,8 +10386,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         int mxTotal = placeProvider != null ? placeProvider.getTotalImageCount() : 0;
         boolean canPrev = leftImage != null && leftImage.hasImageSet() && currentIndex > 0;
         boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
+        boolean hideNav = OtherFeatures.isHideMediaNav();
         if (videoPlayerPrevButton != null) {
-            boolean show = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo();
+            boolean show = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && !hideNav;
             videoPlayerPrevButton.setVisibility(show && canPrev ? View.VISIBLE : View.INVISIBLE);
             videoPlayerNextButton.setVisibility(show && canNext ? View.VISIBLE : View.INVISIBLE);
             mxApplyArrowCutoutInsets(videoPlayerPrevButton, true);
@@ -10404,7 +10426,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         }
         boolean photoMode = videoPlayer == null && currentMessageObject != null && !currentMessageObject.isVideo();
-        if (photoMode && isActionBarVisible && (canPrev || canNext)) {
+        if (photoMode && isActionBarVisible && (canPrev || canNext) && !hideNav) {
             ensureImageNavButtons();
             imagePrevButton.setVisibility(canPrev ? View.VISIBLE : View.INVISIBLE);
             imageNextButton.setVisibility(canNext ? View.VISIBLE : View.INVISIBLE);

@@ -21849,6 +21849,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 long dur = videoPlayer.getDuration();
                 if (dur != C.TIME_UNSET && dur > 0) {
                     long target = (long) (dur * Math.max(0f, Math.min(1f, sx / Math.max(1, videoPlayerSeekbarView.getWidth()))));
+                    if (target > dur - 500) target = Math.max(0, dur - 500);
                     videoPlayer.seekTo(target);
                     if (videoPlayerSeekbar != null) {
                         videoPlayerSeekbar.setProgress(target / (float) dur, false);

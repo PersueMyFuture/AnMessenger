@@ -367,6 +367,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isPullDownNext();
                 } else if (item.id == ID_UNARCHIVE_SWIPE) {
                     checked = OtherFeatures.isDisableUnarchiveSwipe();
+                } else if (item.id == ID_HIDE_NAV) {
+                    checked = OtherFeatures.isHideMediaNav();
                 } else if (item.id == ID_REMIND) {
                     checked = OtherFeatures.isRemindersEnabled();
                 } else if (item.id == ID_SEND_AS) {

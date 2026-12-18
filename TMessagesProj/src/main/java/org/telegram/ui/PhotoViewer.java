@@ -19835,7 +19835,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     top = cy - vh / 2f;
                     bottom = cy + vh / 2f;
                 }
-                float centerY = top >= 0f ? top + (bottom - top) * 0.75f : ch * 0.75f;
+                float centerY = top >= 0f ? top + (bottom - top) * 0.25f : ch * 0.25f;
                 mxHintView.setTranslationY(centerY - hintH / 2f - host.getPaddingTop());
             }
         } catch (Throwable ignore) {}

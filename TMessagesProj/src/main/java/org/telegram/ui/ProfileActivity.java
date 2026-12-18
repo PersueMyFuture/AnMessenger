@@ -13049,10 +13049,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         edit.setCursorColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
         edit.setCursorSize(dp(20));
         edit.setBackgroundDrawable(Theme.createEditTextDrawable(ctx, true));
-        edit.setMinLines(3);
-        edit.setGravity(android.view.Gravity.TOP | android.view.Gravity.START);
+        edit.setSingleLine(true);
+        edit.setGravity(android.view.Gravity.CENTER_VERTICAL | android.view.Gravity.START);
         android.widget.TextView hint = new android.widget.TextView(ctx);
-        hint.setText("每行 username=id，如 alice=-1001234567890\n当前聊天真实 ID：" + getDialogId());
+        hint.setText("格式：username=id（id：群组/频道 -1234567890，私聊 01234567890）\n当前聊天真实 ID：" + getDialogId());
         hint.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText));
         hint.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 12);
         hint.setPadding(0, dp(6), 0, 0);

@@ -1317,16 +1317,18 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             ThemeBind.textColor(toLanguageTextView, Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider);
             toLanguageTextView.setTextSize(dp(14));
             toLanguageTextView.setText(capitalFirst(languageName(toLanguage)));
-            toLanguageTextView.setPadding(dp(4), dp(2), dp(4), dp(2));
-            android.graphics.drawable.Drawable toLangArrow = context.getResources().getDrawable(R.drawable.news_chevron_down).mutate();
-            toLangArrow.setBounds(0, 0, dp(14), dp(14));
-            toLangArrow.setColorFilter(Theme.getColor(Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider), PorterDuff.Mode.MULTIPLY);
-            toLanguageTextView.setCompoundDrawables(null, null, toLangArrow, null);
-            toLanguageTextView.setCompoundDrawablePadding(dp(2));
-            toLanguageTextView.setOnClickListener(e -> openLanguagesSelect());
+            toLanguageTextView.setPadding(dp(4), dp(2), dp(18), dp(2));
+            final android.widget.FrameLayout toLanguageButton = new android.widget.FrameLayout(context);
+            toLanguageButton.addView(toLanguageTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
+            final ImageView toLanguageArrow = new ImageView(context);
+            toLanguageArrow.setImageResource(R.drawable.news_chevron_down);
+            ThemeBind.colorFilter(toLanguageArrow, Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            toLanguageButton.addView(toLanguageArrow, LayoutHelper.createFrame(dp(14), dp(14), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, dp(3), 0));
+            toLanguageButton.setOnClickListener(e -> openLanguagesSelect());
+            toLanguageArrow.setOnClickListener(e -> openLanguagesSelect());
 
             if (LocaleController.isRTL) {
-                subtitleView.addView(toLanguageTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, fromLanguageTextView != null ? 3 : 0, 0));
+                subtitleView.addView(toLanguageButton, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, fromLanguageTextView != null ? 3 : 0, 0));
                 if (fromLanguageTextView != null) {
                     subtitleView.addView(arrowView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 1, 0, 0));
                     subtitleView.addView(fromLanguageTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 4, 0, 0, 0));
@@ -1336,7 +1338,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                     subtitleView.addView(fromLanguageTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 0, 4, 0));
                     subtitleView.addView(arrowView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 0, 1, 0, 0));
                 }
-                subtitleView.addView(toLanguageTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, fromLanguageTextView != null ? 3 : 0, 0, 0, 0));
+                subtitleView.addView(toLanguageButton, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, fromLanguageTextView != null ? 3 : 0, 0, 0, 0));
             }
 
 

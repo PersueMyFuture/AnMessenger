@@ -21814,8 +21814,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
         }
         if (checkImageView.getVisibility() != View.VISIBLE) {
-            boolean insideTapBounds = y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40);
-            if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER && y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40)) {
+            boolean insideTapBounds = !isActionBarVisible || y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40);
+            if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER) {
                 int side = Math.max(Math.min(135, containerView.getMeasuredWidth() / 8), dp(64));
                 if (side > containerView.getMeasuredWidth() / 2) side = containerView.getMeasuredWidth() / 2;
                 if (x < side) {

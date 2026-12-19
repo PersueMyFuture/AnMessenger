@@ -854,6 +854,44 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         if (received == null || received.text == null) {
             return null;
         }
+        if (received.entities == null || received.entities.isEmpty()) {
+            if (source != null && source.entities != null && !source.entities.isEmpty() && source.text != null && source.text.length() > 0 && received.text.length() > 0) {
+                float scale = received.text.length() / (float) source.text.length();
+                ArrayList<TLRPC.MessageEntity> mapped = new ArrayList<>();
+                for (int i = 0; i < source.entities.size(); ++i) {
+                    TLRPC.MessageEntity entity = source.entities.get(i);
+                    if (entity instanceof TLRPC.TL_messageEntityCustomEmoji) continue;
+                    int ns = Math.max(0, Math.min(received.text.length() - 1, (int) Math.floor(entity.offset * scale)));
+                    int ne = Math.max(ns + 1, Math.min(received.text.length(), (int) Math.ceil((entity.offset + entity.length) * scale)));
+                    TLRPC.MessageEntity copy = null;
+                    if (entity instanceof TLRPC.TL_messageEntityBold) copy = new TLRPC.TL_messageEntityBold();
+                    else if (entity instanceof TLRPC.TL_messageEntityItalic) copy = new TLRPC.TL_messageEntityItalic();
+                    else if (entity instanceof TLRPC.TL_messageEntityUnderline) copy = new TLRPC.TL_messageEntityUnderline();
+                    else if (entity instanceof TLRPC.TL_messageEntityStrike) copy = new TLRPC.TL_messageEntityStrike();
+                    else if (entity instanceof TLRPC.TL_messageEntitySpoiler) copy = new TLRPC.TL_messageEntitySpoiler();
+                    else if (entity instanceof TLRPC.TL_messageEntityCode) copy = new TLRPC.TL_messageEntityCode();
+                    else if (entity instanceof TLRPC.TL_messageEntityPre) copy = new TLRPC.TL_messageEntityPre();
+                    else if (entity instanceof TLRPC.TL_messageEntityBlockquote) copy = new TLRPC.TL_messageEntityBlockquote();
+                    else if (entity instanceof TLRPC.TL_messageEntityTextUrl) copy = new TLRPC.TL_messageEntityTextUrl();
+                    else if (entity instanceof TLRPC.TL_messageEntityUrl) copy = new TLRPC.TL_messageEntityUrl();
+                    else if (entity instanceof TLRPC.TL_messageEntityMention) copy = new TLRPC.TL_messageEntityMention();
+                    else if (entity instanceof TLRPC.TL_messageEntityMentionName) copy = new TLRPC.TL_messageEntityMentionName();
+                    if (copy != null) {
+                        copy.flags = entity.flags;
+                        copy.url = entity.url;
+                        copy.language = entity.language;
+                        if (copy instanceof TLRPC.TL_messageEntityMentionName && entity instanceof TLRPC.TL_messageEntityMentionName) {
+                            ((TLRPC.TL_messageEntityMentionName) copy).user_id = ((TLRPC.TL_messageEntityMentionName) entity).user_id;
+                        }
+                        copy.offset = ns;
+                        copy.length = ne - ns;
+                        mapped.add(copy);
+                    }
+                }
+                received.entities = mapped;
+            }
+            return received;
+        }
         for (int i = 0; i < received.entities.size(); ++i) {
             TLRPC.MessageEntity entity = received.entities.get(i);
             if (entity instanceof TLRPC.TL_messageEntityTextUrl) {

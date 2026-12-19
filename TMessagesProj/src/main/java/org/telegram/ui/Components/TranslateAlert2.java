@@ -1400,28 +1400,38 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             String currentLangCode = currentLocaleInfo != null ? targetCodeForLocale(currentLocaleInfo) : null;
             java.util.HashSet<String> addedCodes = new java.util.HashSet<>();
             if (!TextUtils.isEmpty(currentLangCode)) {
-                final String curLang = currentLangCode;
-                addedCodes.add(curLang);
-                ActionBarMenuSubItem currentButton = new ActionBarMenuSubItem(getContext(), 2, true, false, resourcesProvider);
-                currentButton.setText(targetCodeDisplay(curLang));
-                currentButton.setChecked(TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(curLang)));
-                currentButton.setOnClickListener(e -> {
-                    if (dismiss[0] != null) {
-                        dismiss[0].run();
+                java.util.ArrayList<String> pinnedCodes = new java.util.ArrayList<>();
+                if ("zh-cn".equals(currentLangCode) || "zh-tw".equals(currentLangCode)) {
+                    pinnedCodes.add("zh-cn");
+                    pinnedCodes.add("zh-tw");
+                } else {
+                    pinnedCodes.add(currentLangCode);
+                }
+                for (final String curLang : pinnedCodes) {
+                    if (!addedCodes.add(curLang)) {
+                        continue;
                     }
-                    if (TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(curLang))) {
-                        return;
-                    }
-                    if (adapter.mMainView == textViewContainer || adapter.mMainView == richPreviewView) {
-                        prevToLanguage = toLanguage;
-                    }
-                    toLanguageTextView.setText(targetCodeDisplay(toLanguage = curLang));
-                    adapter.updateMainView(reqRichMessage != null ? richLoadingPreviewView : loadingTextView);
-                    setToLanguage(toLanguage);
-                    translate();
-                });
-                layout.addView(currentButton);
-                first = false;
+                    ActionBarMenuSubItem currentButton = new ActionBarMenuSubItem(getContext(), 2, first, false, resourcesProvider);
+                    currentButton.setText(targetCodeDisplay(curLang));
+                    currentButton.setChecked(TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(curLang)));
+                    currentButton.setOnClickListener(e -> {
+                        if (dismiss[0] != null) {
+                            dismiss[0].run();
+                        }
+                        if (TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(curLang))) {
+                            return;
+                        }
+                        if (adapter.mMainView == textViewContainer || adapter.mMainView == richPreviewView) {
+                            prevToLanguage = toLanguage;
+                        }
+                        toLanguageTextView.setText(targetCodeDisplay(toLanguage = curLang));
+                        adapter.updateMainView(reqRichMessage != null ? richLoadingPreviewView : loadingTextView);
+                        setToLanguage(toLanguage);
+                        translate();
+                    });
+                    layout.addView(currentButton);
+                    first = false;
+                }
             }
             for (int i = 0; i < locales.size(); ++i) {
                 LocaleController.LocaleInfo localeInfo = locales.get(i);

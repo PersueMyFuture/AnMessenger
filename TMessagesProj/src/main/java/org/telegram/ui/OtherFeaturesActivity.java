@@ -380,6 +380,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isDisableUnarchiveSwipe();
                 } else if (item.id == ID_HIDE_NAV) {
                     checked = OtherFeatures.isHideMediaNav();
+                } else if (item.id == ID_STREAM_ALL_VIDEO) {
+                    checked = SharedConfig.streamAllVideo;
                 } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                     checked = OtherFeatures.isDownloadBuiltinPlayer();
                 } else if (item.id == ID_REMIND) {

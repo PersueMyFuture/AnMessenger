@@ -939,6 +939,7 @@ public class TranslateController extends BaseController {
                 for (int i = 0; i < buttons.size() && i < translated.size(); i++) {
                     if (!TextUtils.isEmpty(translated.get(i))) buttons.get(i).text = translated.get(i);
                 }
+                messageObject.measureInlineBotButtons();
                 messageObject.updateTranslation();
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
             });
@@ -976,6 +977,7 @@ public class TranslateController extends BaseController {
             return;
         }
         restoreButtons(messageObject.messageOwner);
+        messageObject.measureInlineBotButtons();
         messageObject.messageOwner.translatedToLanguage = null;
         messageObject.messageOwner.translatedText = null;
         messageObject.messageOwner.translatedVoiceTranscription = null;

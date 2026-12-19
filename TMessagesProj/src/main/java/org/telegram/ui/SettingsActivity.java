@@ -460,6 +460,9 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         ThemeBind.textColor(versionView, Theme.key_windowBackgroundWhiteGrayText4, getResourceProvider());
         versionView.setPadding(dp(21), dp(10), dp(21), dp(10));
         versionView.setGravity(Gravity.CENTER);
+        versionView.setSingleLine(false);
+        versionView.setMaxLines(4);
+        versionView.setEllipsize(null);
         ThemeBind.selectorBackground(versionView, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_ALL), null, ThemeBind.of(Theme.key_listSelector), getResourceProvider());
         versionView.setOnClickListener(v -> {
             versionViewPressCount++;
@@ -1044,7 +1047,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             } else {
                 verName = "v" + pInfo.versionName + "-build" + BuildVars.BUILD_NUMBER + (BuildVars.BUILD_TIME != null && !BuildVars.BUILD_TIME.isEmpty() ? "(" + BuildVars.BUILD_TIME + ")" : "");
             }
-            return formatString(R.string.TelegramVersion, verName + "\n" + abi);
+            return "Telegram for Android\n" + verName + "\n" + abi;
         } catch (Exception e) {
             FileLog.e(e);
         }

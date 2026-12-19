@@ -152,9 +152,9 @@ jobs:
           # 0) 注入构建号与构建时间（北京时间）
           bv = pathlib.Path("TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java")
           src = bv.read_text()
-          bt = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y-%m-%d %H:%M")
+          bt = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y/%m/%d %H:%M")
           src, n1 = re.subn(r'public static String BUILD_NUMBER = "[^"]*";', f'public static String BUILD_NUMBER = "{os.environ.get("RUN_NUMBER", "0")}";', src)
-          src, n2 = re.subn(r'public static String BUILD_TIME = "[^"]*";', f'public static String BUILD_TIME = "{bt} (UTC+8)";', src)
+          src, n2 = re.subn(r'public static String BUILD_TIME = "[^"]*";', f'public static String BUILD_TIME = "{bt}";', src)
           if n1 != 1 or n2 != 1:
               raise SystemExit("BuildVars.java 中 BUILD_NUMBER / BUILD_TIME 注入失败")
           bv.write_text(src)

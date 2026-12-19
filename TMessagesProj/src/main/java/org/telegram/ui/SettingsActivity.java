@@ -1038,7 +1038,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     }
                     break;
             }
-            String verName = "v" + pInfo.versionName + "." + BuildVars.BUILD_NUMBER + (BuildVars.BUILD_TIME != null && !BuildVars.BUILD_TIME.isEmpty() ? "." + BuildVars.BUILD_TIME : "");
+            String verName = "v" + pInfo.versionName + "-build" + BuildVars.BUILD_NUMBER + (BuildVars.BUILD_TIME != null && !BuildVars.BUILD_TIME.isEmpty() ? "(" + BuildVars.BUILD_TIME + ")" : "");
             return formatString(R.string.TelegramVersion, verName + "\n" + abi);
         } catch (Exception e) {
             FileLog.e(e);

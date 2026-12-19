@@ -159,6 +159,16 @@ jobs:
               raise SystemExit("BuildVars.java 中 BUILD_NUMBER / BUILD_TIME 注入失败")
           bv.write_text(src)
 
+          # 0.5) 同步 APK 的 versionName，系统设置/应用信息显示同样的版本串
+          props = pathlib.Path("gradle.properties")
+          pt = props.read_text()
+          m = re.search(r'^APP_VERSION_NAME=([^\n]+)$', pt, re.M)
+          if not m:
+              raise SystemExit("gradle.properties 中未找到 APP_VERSION_NAME")
+          base_name = m.group(1).strip()
+          pt = re.sub(r'^APP_VERSION_NAME=.*$', f'APP_VERSION_NAME={base_name}-build{os.environ.get("RUN_NUMBER", "0")}({bt})', pt, count=1, flags=re.M)
+          props.write_text(pt)
+
           pkg = os.environ["PKG"]
           suffix = os.environ["SUFFIX"]
 

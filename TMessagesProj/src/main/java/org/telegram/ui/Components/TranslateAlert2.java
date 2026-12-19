@@ -1363,9 +1363,37 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
 //            }
             ArrayList<LocaleController.LocaleInfo> locales = TranslateController.getLocales();
             boolean first = true;
+            LocaleController.LocaleInfo currentLocaleInfo = LocaleController.getInstance().getCurrentLocaleInfo();
+            String currentLangCode = currentLocaleInfo != null ? currentLocaleInfo.pluralLangCode : null;
+            if (!TextUtils.isEmpty(currentLangCode)) {
+                final String curLang = currentLangCode;
+                ActionBarMenuSubItem currentButton = new ActionBarMenuSubItem(getContext(), 2, true, false, resourcesProvider);
+                currentButton.setText(capitalFirst(languageName(curLang)));
+                currentButton.setChecked(TextUtils.equals(toLanguage, curLang));
+                currentButton.setOnClickListener(e -> {
+                    if (dismiss[0] != null) {
+                        dismiss[0].run();
+                    }
+                    if (TextUtils.equals(toLanguage, curLang)) {
+                        return;
+                    }
+                    if (adapter.mMainView == textViewContainer || adapter.mMainView == richPreviewView) {
+                        prevToLanguage = toLanguage;
+                    }
+                    toLanguageTextView.setText(capitalFirst(languageName(toLanguage = curLang)));
+                    adapter.updateMainView(reqRichMessage != null ? richLoadingPreviewView : loadingTextView);
+                    setToLanguage(toLanguage);
+                    translate();
+                });
+                layout.addView(currentButton);
+                first = false;
+            }
             for (int i = 0; i < locales.size(); ++i) {
                 LocaleController.LocaleInfo localeInfo = locales.get(i);
 
+                if (!TextUtils.isEmpty(currentLangCode) && localeInfo.pluralLangCode.equals(currentLangCode)) {
+                    continue;
+                }
                 if (
                     localeInfo.pluralLangCode.equals(fromLanguage) ||
                     !"remote".equals(localeInfo.pathToFile)

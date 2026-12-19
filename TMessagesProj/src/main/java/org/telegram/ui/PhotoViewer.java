@@ -20335,7 +20335,26 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private CharSequence mxFormatVideoTimeText(String text) {
-        return text;
+        int slash = text.indexOf('/');
+        if (slash < 0) {
+            return text;
+        }
+        SpannableStringBuilder sb = new SpannableStringBuilder(text);
+        int a = 0;
+        while (a < slash && text.charAt(a) == ' ') a++;
+        int b = slash;
+        while (b > a && text.charAt(b - 1) == ' ') b--;
+        if (b > a) {
+            sb.setSpan(new UnderlineSpan(), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        int c = slash + 1;
+        while (c < text.length() && text.charAt(c) == ' ') c++;
+        int d = text.length();
+        while (d > c && text.charAt(d - 1) == ' ') d--;
+        if (d > c) {
+            sb.setSpan(new UnderlineSpan(), c, d, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        return sb;
     }
 
     private boolean mxCanSwitchMedia(int add) {
@@ -21796,14 +21815,6 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (checkImageView.getVisibility() != View.VISIBLE) {
             boolean insideTapBounds = y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40);
-            if (insideTapBounds && videoPlayerSeekbarView != null && videoPlayerSeekbarView.getVisibility() == View.VISIBLE) {
-                int[] sl2 = new int[2];
-                int[] cl2 = new int[2];
-                videoPlayerSeekbarView.getLocationOnScreen(sl2);
-                containerView.getLocationOnScreen(cl2);
-                float limitY = sl2[1] - cl2[1] - dp(8);
-                if (limitY > 0 && y >= limitY) insideTapBounds = false;
-            }
             if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER && y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40)) {
                 int side = Math.max(Math.min(135, containerView.getMeasuredWidth() / 8), dp(64));
                 if (side > containerView.getMeasuredWidth() / 2) side = containerView.getMeasuredWidth() / 2;

@@ -23,6 +23,7 @@ import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DownloadController;
 import org.telegram.messenger.FileLoader;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
@@ -144,6 +145,9 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
                         return;
                     }
                     boolean openInPhotoViewer = message.canPreviewDocument();
+                    if (!openInPhotoViewer && OtherFeatures.isDownloadBuiltinPlayer() && (message.isVideo() || document != null && document.mime_type != null && document.mime_type.toLowerCase().startsWith("video/"))) {
+                        openInPhotoViewer = true;
+                    }
                     if (!openInPhotoViewer) {
                         boolean noforwards = message.messageOwner != null && message.messageOwner.noforwards;
                         TLRPC.Chat chatTo = messageObject.messageOwner.peer_id.channel_id != 0 ? MessagesController.getInstance(UserConfig.selectedAccount).getChat(messageObject.messageOwner.peer_id.channel_id) : null;

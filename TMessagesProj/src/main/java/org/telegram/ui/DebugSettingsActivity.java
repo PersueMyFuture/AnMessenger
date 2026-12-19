@@ -855,7 +855,8 @@ public class DebugSettingsActivity extends UniversalFragment {
                     "",
                     "https://gh-proxy.com/",
                     "https://ghfast.top/",
-                    "https://ghproxy.net/"
+                    "https://ghproxy.net/",
+                    "https://gh.chjina.com/"
             };
             String best = githubUrl;
             long bestSpeed = -1;

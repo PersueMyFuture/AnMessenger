@@ -57,12 +57,20 @@ public class GithubUpdateHelper {
         return !info.tag.equals(stored);
     }
 
+    private static int tagNumber(String t) {
+        try { return Integer.parseInt(t.substring(t.lastIndexOf('-') + 1)); } catch (Throwable e) { return -1; }
+    }
+
     public static UpdateInfo fetchUpdate() {
         String pkg = ApplicationLoader.applicationContext.getPackageName();
-        UpdateInfo r = fetchFromAtom(pkg);
-        if (r == null) r = fetchFromJsDelivr(pkg);
-        if (r == null) r = fetchFromApi(pkg);
-        return r;
+        UpdateInfo best = null;
+        UpdateInfo r = fetchFromJsDelivr(pkg);
+        if (r != null) best = r;
+        r = fetchFromApi(pkg);
+        if (r != null && (best == null || tagNumber(r.tag) > tagNumber(best.tag))) best = r;
+        r = fetchFromAtom(pkg);
+        if (r != null && (best == null || tagNumber(r.tag) > tagNumber(best.tag))) best = r;
+        return best;
     }
 
     private static String readAll(InputStream in) throws java.io.IOException {
@@ -104,20 +112,23 @@ public class GithubUpdateHelper {
                 String xml = readAll(conn.getInputStream());
                 conn.disconnect();
                 Matcher em = Pattern.compile("<entry>([\\s\\S]*?)</entry>").matcher(xml);
+                UpdateInfo best = null;
                 while (em.find()) {
                     String entry = em.group(1);
                     Matcher tm = Pattern.compile("<title>([^<]+)</title>").matcher(entry);
                     if (!tm.find()) continue;
                     String t = tm.group(1).trim();
                     if (!t.startsWith("Telegram-")) continue;
+                    if (best != null && tagNumber(t) <= tagNumber(best.tag)) continue;
                     UpdateInfo info = new UpdateInfo();
                     info.tag = t;
                     info.assetName = assetNameForPackage(pkg, t);
                     info.assetUrl = "https://github.com/PersueMyFuture/TelegramWeb/releases/download/" + t + "/" + info.assetName;
                     Matcher cm = Pattern.compile("<content[^>]*>([\\s\\S]*?)</content>").matcher(entry);
                     if (cm.find()) info.body = stripHtml(cm.group(1));
-                    return info;
+                    best = info;
                 }
+                if (best != null) return best;
             } catch (Throwable e) {
                 FileLog.e(e);
             }
@@ -206,14 +217,19 @@ public class GithubUpdateHelper {
     }
 
     public static void showUpdateDialog(BaseFragment fragment, UpdateInfo info) {
-        if (fragment == null || fragment.getParentActivity() == null || info == null) return;
+        if (fragment == null) return;
+        showUpdateDialog(fragment.getParentActivity(), info);
+    }
+
+    public static void showUpdateDialog(Context context, UpdateInfo info) {
+        if (context == null || info == null) return;
         String curVer = BuildVars.BUILD_VERSION_STRING + " (#" + BuildVars.BUILD_NUMBER + ")";
         String body = TextUtils.isEmpty(info.body) ? "暂无说明" : info.body;
         String msg = "当前版本：" + curVer + "\n新版本：" + info.tag + "\n\n新版特性：\n" + body;
-        new AlertDialog.Builder(fragment.getParentActivity())
+        new AlertDialog.Builder(context)
                 .setTitle("发现新版本")
                 .setMessage(msg)
-                .setPositiveButton("更新", (di, wi) -> startDownload(fragment.getParentActivity(), info.assetUrl))
+                .setPositiveButton("更新", (di, wi) -> startDownload(context, info.assetUrl))
                 .setNegativeButton("取消", null)
                 .show();
     }

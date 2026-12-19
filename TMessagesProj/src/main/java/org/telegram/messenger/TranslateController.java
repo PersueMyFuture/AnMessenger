@@ -914,7 +914,7 @@ public class TranslateController extends BaseController {
             loadingButtonTranslations.add(key);
         }
         final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
-        req.flags |= TLObject.FLAG_1;
+        req.flags |= 2;
         req.text = texts;
         req.to_lang = normalizeLanguage(language);
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {

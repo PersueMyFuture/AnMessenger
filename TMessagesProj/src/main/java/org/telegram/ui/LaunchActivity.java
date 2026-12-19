@@ -2326,7 +2326,21 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                 }
                                 case "tg": {
                                     String url = data.toString();
-                                    if (url.startsWith("tg:premium_offer") || url.startsWith("tg://premium_offer")) {
+                                    if (url.startsWith("tg:update") || url.startsWith("tg://update")) {
+                                        AndroidUtilities.runOnUIThread(() -> new Thread(() -> {
+                                            final GithubUpdateHelper.UpdateInfo upInfo = GithubUpdateHelper.fetchUpdate();
+                                            AndroidUtilities.runOnUIThread(() -> {
+                                                if (upInfo != null && GithubUpdateHelper.isNewer(upInfo)) {
+                                                    GithubUpdateHelper.showUpdateDialog(LaunchActivity.this, upInfo);
+                                                } else if (upInfo != null) {
+                                                    Toast.makeText(LaunchActivity.this, "\u5df2\u662f\u6700\u65b0\u7248\u672c\uff1a" + upInfo.tag, Toast.LENGTH_SHORT).show();
+                                                } else {
+                                                    Toast.makeText(LaunchActivity.this, "\u68c0\u67e5\u66f4\u65b0\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc", Toast.LENGTH_SHORT).show();
+                                                }
+                                            });
+                                        }).start());
+                                        break;
+                                    } else if (url.startsWith("tg:premium_offer") || url.startsWith("tg://premium_offer")) {
                                         String finalUrl = url.replace("tg:premium_offer", "tg://premium_offer");
                                         AndroidUtilities.runOnUIThread(() -> {
                                         if (!actionBarLayout.getFragmentStack().isEmpty()) {

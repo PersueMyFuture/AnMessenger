@@ -34,6 +34,7 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SharedPrefsHelper;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.voip.CallAudioDevice;
 import org.telegram.messenger.voip.GroupCallEngine;
 import org.telegram.tgnet.ConnectionsManager;
@@ -55,6 +56,14 @@ import org.telegram.ui.bots.BotBiometry;
 import org.telegram.ui.bots.BotDownloads;
 import org.telegram.ui.bots.BotLocation;
 import org.telegram.ui.bots.SetupEmojiStatusSheet;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
 
 import java.util.ArrayList;
 import java.util.Set;
@@ -296,7 +305,7 @@ public class DebugSettingsActivity extends UniversalFragment {
                 VoIPHelper.showCallDebugSettings(getParentActivity());
                 break;
             case ID_CHECK_APP_UPDATE:
-                ((LaunchActivity) getParentActivity()).checkAppUpdate(true, null);
+                checkGithubReleaseUpdate();
                 break;
             case ID_READ_ALL_DIALOGS:
                 getMessagesStorage().readAllDialogs(-1);
@@ -761,4 +770,143 @@ public class DebugSettingsActivity extends UniversalFragment {
         } catch (Exception ignore) {
         }
     }
+
+    private void checkGithubReleaseUpdate() {
+        if (getParentActivity() == null) return;
+        final String pkg = ApplicationLoader.applicationContext.getPackageName();
+        Toast.makeText(getParentActivity(), "正在检查更新…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            String tag = null;
+            String assetName = null;
+            String assetUrl = null;
+            try {
+                URL url = new URL("https://api.github.com/repos/PersueMyFuture/TelegramWeb/releases?per_page=20");
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+                conn.setRequestProperty("Accept", "application/vnd.github+json");
+                conn.setRequestProperty("User-Agent", "TelegramAndroid");
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+                JSONArray arr = new JSONArray(sb.toString());
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject rel = arr.getJSONObject(i);
+                    String t = rel.optString("tag_name");
+                    if (!t.startsWith("Telegram-")) continue;
+                    JSONArray assets = rel.optJSONArray("assets");
+                    if (assets == null || assets.length() == 0) continue;
+                    String match = null;
+                    String matchUrl = null;
+                    for (int j = 0; j < assets.length(); j++) {
+                        JSONObject a = assets.getJSONObject(j);
+                        String name = a.optString("name");
+                        if (!name.endsWith(".apk")) continue;
+                        String lower = name.toLowerCase();
+                        boolean ok;
+                        if (pkg.endsWith(".web")) {
+                            ok = lower.contains("-web.apk");
+                        } else if (pkg.endsWith(".debug")) {
+                            ok = lower.contains("debug-unsigned.apk");
+                        } else {
+                            ok = !lower.contains("-web.apk") && !lower.contains("debug-unsigned.apk") && lower.endsWith("-arm64.apk");
+                        }
+                        if (ok) { match = name; matchUrl = a.optString("browser_download_url"); break; }
+                    }
+                    if (match != null) {
+                        tag = t; assetName = match; assetUrl = matchUrl;
+                        break;
+                    }
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+            final String ftag = tag, fname = assetName, furl = assetUrl;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParentActivity() == null) return;
+                if (ftag == null) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "检查更新失败，请检查网络").show();
+                    return;
+                }
+                int runNum = -1;
+                try { runNum = Integer.parseInt(ftag.substring(ftag.lastIndexOf('-') + 1)); } catch (Throwable ignore) {}
+                int curNum = -1;
+                try { curNum = Integer.parseInt(BuildVars.BUILD_NUMBER); } catch (Throwable ignore) {}
+                if (runNum > 0 && curNum >= runNum) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "已是最新版本：" + ftag).show();
+                    return;
+                }
+                new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                        .setTitle("发现新版本")
+                        .setMessage(ftag + "\n\n匹配当前包名：" + pkg + "\n文件：" + fname)
+                        .setPositiveButton("下载", (di, wi) -> startUpdateDownload(furl))
+                        .setNegativeButton("取消", null)
+                        .show();
+            });
+        }).start();
+    }
+
+    private void startUpdateDownload(String githubUrl) {
+        if (getParentActivity() == null) return;
+        new Thread(() -> {
+            String[] mirrors = {
+                    "",
+                    "https://gh-proxy.com/",
+                    "https://ghfast.top/",
+                    "https://ghproxy.net/"
+            };
+            String best = githubUrl;
+            long bestSpeed = -1;
+            for (String prefix : mirrors) {
+                String u = prefix.isEmpty() ? githubUrl : prefix + githubUrl;
+                long speed = probeSpeed(u);
+                if (speed > bestSpeed) {
+                    bestSpeed = speed;
+                    best = u;
+                }
+            }
+            final String chosen = best;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParentActivity() == null) return;
+                Browser.openUrl(getParentActivity(), chosen);
+            });
+        }).start();
+    }
+
+    private long probeSpeed(String urlStr) {
+        HttpURLConnection conn = null;
+        try {
+            URL u = new URL(urlStr);
+            conn = (HttpURLConnection) u.openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "TelegramAndroid");
+            conn.setRequestProperty("Range", "bytes=0-524287");
+            conn.connect();
+            int code = conn.getResponseCode();
+            if (code != 200 && code != 206) return -1;
+            long start = System.nanoTime();
+            java.io.InputStream in = conn.getInputStream();
+            byte[] buf = new byte[8192];
+            long total = 0;
+            long deadline = System.currentTimeMillis() + 5000;
+            while (total < 524288 && System.currentTimeMillis() < deadline) {
+                int n = in.read(buf);
+                if (n <= 0) break;
+                total += n;
+            }
+            in.close();
+            long ms = (System.nanoTime() - start) / 1_000_000L;
+            if (total <= 0) return -1;
+            return total * 1000L / Math.max(1, ms);
+        } catch (Throwable e) {
+            return -1;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
 }

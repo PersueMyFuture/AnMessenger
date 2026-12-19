@@ -1318,6 +1318,11 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             toLanguageTextView.setTextSize(dp(14));
             toLanguageTextView.setText(capitalFirst(languageName(toLanguage)));
             toLanguageTextView.setPadding(dp(4), dp(2), dp(4), dp(2));
+            android.graphics.drawable.Drawable toLangArrow = context.getResources().getDrawable(R.drawable.news_chevron_down).mutate();
+            toLangArrow.setBounds(0, 0, dp(14), dp(14));
+            toLangArrow.setColorFilter(Theme.getColor(Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider), PorterDuff.Mode.MULTIPLY);
+            toLanguageTextView.setCompoundDrawables(null, null, toLangArrow, null);
+            toLanguageTextView.setCompoundDrawablePadding(dp(2));
             toLanguageTextView.setOnClickListener(e -> openLanguagesSelect());
 
             if (LocaleController.isRTL) {
@@ -1334,10 +1339,6 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                 subtitleView.addView(toLanguageTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, fromLanguageTextView != null ? 3 : 0, 0, 0, 0));
             }
 
-            toLanguageArrowView = new ImageView(context);
-            toLanguageArrowView.setImageResource(R.drawable.news_chevron_down);
-            ThemeBind.colorFilter(toLanguageArrowView, Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            subtitleView.addView(toLanguageArrowView, LayoutHelper.createLinear(dp(14), dp(14), Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
 
             addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, 22, 43, 22, 0));
 

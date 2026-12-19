@@ -10021,17 +10021,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         videoPlayerTime.setTextSize(14);
         videoPlayerTime.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
         videoPlayerControlFrameLayout.addView(videoPlayerTime, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.RIGHT | Gravity.TOP, 0, 15, 12, 0));
-        videoPlayerTime.setClickable(true);
-        videoPlayerTime.setOnTouchListener((v, ev) -> {
-            if (ev.getAction() == MotionEvent.ACTION_UP) {
-                float splitX = v.getWidth() / 2f;
-                int add = ev.getX() <= splitX ? -1 : 1;
-                if (mxCanSwitchMedia(add)) {
-                    switchToNextIndex(add, true);
-                }
-            }
-            return true;
-        });
+        videoPlayerTime.setClickable(false);
         android.graphics.drawable.GradientDrawable videoBtnBg1 = new android.graphics.drawable.GradientDrawable();
         videoBtnBg1.setShape(android.graphics.drawable.GradientDrawable.OVAL);
         videoBtnBg1.setColor(0x66000000);
@@ -20345,26 +20335,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private CharSequence mxFormatVideoTimeText(String text) {
-        int slash = text.indexOf('/');
-        if (slash < 0) {
-            return text;
-        }
-        SpannableStringBuilder sb = new SpannableStringBuilder(text);
-        int a = 0;
-        while (a < slash && text.charAt(a) == ' ') a++;
-        int b = slash;
-        while (b > a && text.charAt(b - 1) == ' ') b--;
-        if (b > a) {
-            sb.setSpan(new UnderlineSpan(), a, b, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        int c = slash + 1;
-        while (c < text.length() && text.charAt(c) == ' ') c++;
-        int d = text.length();
-        while (d > c && text.charAt(d - 1) == ' ') d--;
-        if (d > c) {
-            sb.setSpan(new UnderlineSpan(), c, d, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-        }
-        return sb;
+        return text;
     }
 
     private boolean mxCanSwitchMedia(int add) {
@@ -21799,40 +21770,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (discardTap) {
             return false;
         }
-        if (videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayerTime.getAlpha() > 0.05f && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && isActionBarVisible) {
-            int[] tl = new int[2];
-            videoPlayerTime.getLocationOnScreen(tl);
-            float tx = e.getRawX() - tl[0];
-            float ty = e.getRawY() - tl[1];
-            if (tx >= 0 && tx <= videoPlayerTime.getWidth() && ty >= 0 && ty <= videoPlayerTime.getHeight()) {
-                CharSequence cs = videoPlayerTime.getText();
-                String t = cs != null ? cs.toString() : "";
-                float splitX = videoPlayerTime.getWidth() / 2f;
-                int add = tx <= splitX ? -1 : 1;
-                if (mxCanSwitchMedia(add)) {
-                    switchToNextIndex(add, true);
-                }
-                return true;
-            }
-        }
         float x = e.getX();
         float y = e.getY();
-        if (isActionBarVisible && videoPlayerTime != null && videoPlayerTime.getVisibility() == View.VISIBLE && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo()) {
-            int[] loc = new int[2];
-            videoPlayerTime.getLocationInWindow(loc);
-            float rx = e.getRawX() - loc[0];
-            float ry = e.getRawY() - loc[1];
-            if (rx >= 0 && ry >= 0 && rx < videoPlayerTime.getWidth() && ry < videoPlayerTime.getHeight()) {
-                CharSequence cs = videoPlayerTime.getText();
-                String t = cs != null ? cs.toString() : "";
-                float splitX = videoPlayerTime.getWidth() / 2f;
-                int add = rx <= splitX ? -1 : 1;
-                if (mxCanSwitchMedia(add)) {
-                    switchToNextIndex(add, true);
-                }
-                return true;
-            }
-        }
         if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getVisibility() == View.VISIBLE && videoPlayer != null) {
             int[] sl = new int[2];
             videoPlayerSeekbarView.getLocationOnScreen(sl);
@@ -21866,7 +21805,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (limitY > 0 && y >= limitY) insideTapBounds = false;
             }
             if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER && y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40)) {
-                int side = Math.min(135, containerView.getMeasuredWidth() / 8);
+                int side = Math.max(Math.min(135, containerView.getMeasuredWidth() / 8), dp(64));
+                if (side > containerView.getMeasuredWidth() / 2) side = containerView.getMeasuredWidth() / 2;
                 if (x < side) {
                     if (mxCanSwitchMedia(-1)) {
                         switchToNextIndex(-1, true);

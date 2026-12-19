@@ -425,7 +425,7 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           python3 - <<'PY2'
-          import base64, json, os, subprocess, urllib.request
+          import base64, json, os, time, urllib.request, urllib.error
           repo = os.environ.get("GITHUB_REPOSITORY", "PersueMyFuture/TelegramWeb")
           tag = "Telegram-%s-%s" % (os.environ["VERSION_NAME"], os.environ["GITHUB_RUN_NUMBER"])
           base = "https://github.com/%s/releases/download/%s/" % (repo, tag)
@@ -445,39 +445,50 @@ jobs:
                   "debug": base + ver + "-arm64-DEBUG-unsigned.apk",
               },
           }
-          content = json.dumps(data, ensure_ascii=False).encode()
-          def gh(path, payload=None):
-              req = urllib.request.Request("https://api.github.com" + path)
-              req.add_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
-              req.add_header("User-Agent", "github-actions")
-              if payload is not None:
-                  req.data = json.dumps(payload).encode()
-                  req.add_header("Content-Type", "application/json")
-              with urllib.request.urlopen(req) as resp:
-                  return json.loads(resp.read().decode())
-          info_branch = "release-info"
+          content = base64.b64encode(json.dumps(data, ensure_ascii=False).encode()).decode()
+          token = os.environ.get("GH_TOKEN", "")
+          def req(method, url, payload=None):
+              last = None
+              for attempt in range(5):
+                  r = urllib.request.Request(url)
+                  r.add_header("Authorization", "Bearer " + token)
+                  r.add_header("User-Agent", "github-actions")
+                  if payload is not None:
+                      r.data = json.dumps(payload).encode()
+                      r.add_header("Content-Type", "application/json")
+                  r.method = method
+                  try:
+                      with urllib.request.urlopen(r) as resp:
+                          return json.loads(resp.read().decode() or "{}")
+                  except urllib.error.HTTPError as e:
+                      last = e
+                      if e.code in (409, 422) or e.code >= 500:
+                          time.sleep(3)
+                          continue
+                      raise
+              raise last
+          api = "https://api.github.com/repos/%s" % repo
+          branch = "release-info"
           try:
-              ref = gh("/repos/%s/git/ref/heads/%s" % (repo, info_branch))
-              head = ref["object"]["sha"]
+              req("GET", api + "/git/ref/heads/" + branch)
           except Exception:
-              head = gh("/repos/%s/git/ref/heads/Personal" % repo)["object"]["sha"]
-          base_tree = gh("/repos/%s/git/commits/%s" % (repo, head))["tree"]["sha"]
-          blob = gh("/repos/%s/git/blobs" % repo, {"content": base64.b64encode(content).decode(), "encoding": "base64"})
-          tree = gh("/repos/%s/git/trees" % repo, {"base_tree": base_tree, "tree": [{"path": "release.json", "mode": "100644", "type": "blob", "sha": blob["sha"]}]})
-          commit = gh("/repos/%s/git/commits" % repo, {"message": "chore: update release.json for jsDelivr fallback", "tree": tree["sha"], "parents": [head]})
-          req = urllib.request.Request("https://api.github.com/repos/%s/git/refs/heads/%s" % (repo, info_branch))
-          req.add_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
-          req.add_header("User-Agent", "github-actions")
-          req.add_header("Content-Type", "application/json")
-          try:
-              req.data = json.dumps({"sha": commit["sha"]}).encode()
-              req.method = "PATCH"
-              urllib.request.urlopen(req).read()
-          except Exception:
-              req2 = urllib.request.Request("https://api.github.com/repos/%s/git/refs" % repo)
-              req2.add_header("Authorization", "Bearer " + os.environ["GH_TOKEN"])
-              req2.add_header("User-Agent", "github-actions")
-              req2.add_header("Content-Type", "application/json")
-              req2.data = json.dumps({"ref": "refs/heads/%s" % info_branch, "sha": commit["sha"]}).encode()
-              urllib.request.urlopen(req2).read()
+              head = req("GET", api + "/git/ref/heads/Personal")["object"]["sha"]
+              req("POST", api + "/git/refs", {"ref": "refs/heads/" + branch, "sha": head})
+          for attempt in range(5):
+              existing = None
+              try:
+                  existing = req("GET", api + "/contents/release.json?ref=" + branch)
+              except Exception:
+                  pass
+              payload = {"message": "chore: update release.json for jsDelivr fallback", "content": content, "branch": branch}
+              if isinstance(existing, dict) and existing.get("sha"):
+                  payload["sha"] = existing["sha"]
+              try:
+                  req("PUT", api + "/contents/release.json", payload)
+                  break
+              except Exception:
+                  if attempt == 4:
+                      raise
+                  time.sleep(3)
+          print("release.json updated:", tag)
           PY2

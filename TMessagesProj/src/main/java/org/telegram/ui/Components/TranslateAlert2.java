@@ -1196,6 +1196,7 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
         private TextView fromLanguageTextView;
         private ImageView arrowView;
         private AnimatedTextView toLanguageTextView;
+        private ImageView toLanguageArrowView;
 
         private View backgroundView;
 
@@ -1332,6 +1333,11 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
                 }
                 subtitleView.addView(toLanguageTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, fromLanguageTextView != null ? 3 : 0, 0, 0, 0));
             }
+
+            toLanguageArrowView = new ImageView(context);
+            toLanguageArrowView.setImageResource(R.drawable.news_chevron_down);
+            ThemeBind.colorFilter(toLanguageArrowView, Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
+            subtitleView.addView(toLanguageArrowView, LayoutHelper.createLinear(dp(14), dp(14), Gravity.CENTER_VERTICAL, 0, 0, 0, 0));
 
             addView(subtitleView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, 22, 43, 22, 0));
 

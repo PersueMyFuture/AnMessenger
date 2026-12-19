@@ -20335,6 +20335,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private CharSequence mxFormatVideoTimeText(String text) {
+        if (!OtherFeatures.isHideMediaNav()) {
+            return text;
+        }
         int slash = text.indexOf('/');
         if (slash < 0) {
             return text;

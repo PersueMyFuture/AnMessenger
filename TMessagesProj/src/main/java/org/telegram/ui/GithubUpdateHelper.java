@@ -1,0 +1,298 @@
+package org.telegram.ui;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.text.TextUtils;
+import android.widget.Toast;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.FileLog;
+import org.telegram.messenger.browser.Browser;
+import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.Components.BulletinFactory;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class GithubUpdateHelper {
+    public static class UpdateInfo {
+        public String tag;
+        public String assetName;
+        public String assetUrl;
+        public String body;
+    }
+
+    private static final String PREFS = "github_update_prefs";
+
+    private static SharedPreferences prefs() {
+        return ApplicationLoader.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    public static int currentRunNumber() {
+        try { return Integer.parseInt(BuildVars.BUILD_NUMBER); } catch (Throwable ignore) {}
+        try {
+            Matcher m = Pattern.compile("build(\\d+)").matcher(String.valueOf(BuildVars.BUILD_VERSION_STRING));
+            if (m.find()) return Integer.parseInt(m.group(1));
+        } catch (Throwable ignore) {}
+        return -1;
+    }
+
+    public static boolean isNewer(UpdateInfo info) {
+        if (info == null || info.tag == null) return false;
+        int run = -1;
+        try { run = Integer.parseInt(info.tag.substring(info.tag.lastIndexOf('-') + 1)); } catch (Throwable ignore) {}
+        int cur = currentRunNumber();
+        if (run > 0 && cur > 0) return run > cur;
+        String stored = prefs().getString("last_tag", "");
+        return !info.tag.equals(stored);
+    }
+
+    public static UpdateInfo fetchUpdate() {
+        String pkg = ApplicationLoader.applicationContext.getPackageName();
+        UpdateInfo r = fetchFromAtom(pkg);
+        if (r == null) r = fetchFromJsDelivr(pkg);
+        if (r == null) r = fetchFromApi(pkg);
+        return r;
+    }
+
+    private static String readAll(InputStream in) throws java.io.IOException {
+        BufferedReader br = new BufferedReader(new InputStreamReader(in));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) sb.append(line);
+        br.close();
+        return sb.toString();
+    }
+
+    private static String stripHtml(String s) {
+        if (s == null) return "";
+        s = s.replaceAll("(?i)<br\\s*/?>", "\n").replaceAll("(?i)</p>", "\n");
+        s = s.replaceAll("<[^>]+>", "");
+        s = s.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'").replace("&nbsp;", " ");
+        return s.trim();
+    }
+
+    private static String assetNameForPackage(String pkg, String tag) {
+        int idx = tag.lastIndexOf('-');
+        String ver = idx > 0 ? tag.substring(0, idx) : tag;
+        if (pkg.endsWith(".web")) return ver + "-arm64-web.apk";
+        if (pkg.endsWith(".debug")) return ver + "-arm64-DEBUG-unsigned.apk";
+        return ver + "-arm64.apk";
+    }
+
+    private static UpdateInfo fetchFromAtom(String pkg) {
+        String[] prefixes = {"https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
+        String path = "https://github.com/PersueMyFuture/TelegramWeb/releases.atom";
+        for (String prefix : prefixes) {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(prefix + path).openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent", "TelegramAndroid");
+                if (conn.getResponseCode() != 200) { conn.disconnect(); continue; }
+                String xml = readAll(conn.getInputStream());
+                conn.disconnect();
+                Matcher em = Pattern.compile("<entry>([\\s\\S]*?)</entry>").matcher(xml);
+                while (em.find()) {
+                    String entry = em.group(1);
+                    Matcher tm = Pattern.compile("<title>([^<]+)</title>").matcher(entry);
+                    if (!tm.find()) continue;
+                    String t = tm.group(1).trim();
+                    if (!t.startsWith("Telegram-")) continue;
+                    UpdateInfo info = new UpdateInfo();
+                    info.tag = t;
+                    info.assetName = assetNameForPackage(pkg, t);
+                    info.assetUrl = "https://github.com/PersueMyFuture/TelegramWeb/releases/download/" + t + "/" + info.assetName;
+                    Matcher cm = Pattern.compile("<content[^>]*>([\\s\\S]*?)</content>").matcher(entry);
+                    if (cm.find()) info.body = stripHtml(cm.group(1));
+                    return info;
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+        return null;
+    }
+
+    private static UpdateInfo fetchFromJsDelivr(String pkg) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL("https://cdn.jsdelivr.net/gh/PersueMyFuture/TelegramWeb@release-info/release.json").openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "TelegramAndroid");
+            if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }
+            String body = readAll(conn.getInputStream());
+            conn.disconnect();
+            JSONObject obj = new JSONObject(body);
+            String t = obj.optString("tag");
+            String key = pkg.endsWith(".web") ? "web" : pkg.endsWith(".debug") ? "debug" : "release";
+            JSONObject assets = obj.optJSONObject("assets");
+            if (t.isEmpty() || assets == null) return null;
+            String url = assets.optString(key);
+            if (url.isEmpty()) return null;
+            UpdateInfo info = new UpdateInfo();
+            info.tag = t;
+            info.assetUrl = url;
+            info.assetName = url.substring(url.lastIndexOf('/') + 1);
+            info.body = obj.optString("body");
+            return info;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    private static UpdateInfo fetchFromApi(String pkg) {
+        try {
+            URL url = new URL("https://api.github.com/repos/PersueMyFuture/TelegramWeb/releases?per_page=20");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Accept", "application/vnd.github+json");
+            conn.setRequestProperty("User-Agent", "TelegramAndroid");
+            if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }
+            String body = readAll(conn.getInputStream());
+            conn.disconnect();
+            JSONArray arr = new JSONArray(body);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject rel = arr.getJSONObject(i);
+                String t = rel.optString("tag_name");
+                if (!t.startsWith("Telegram-")) continue;
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets == null || assets.length() == 0) continue;
+                for (int j = 0; j < assets.length(); j++) {
+                    JSONObject a = assets.getJSONObject(j);
+                    String name = a.optString("name");
+                    if (!name.endsWith(".apk")) continue;
+                    String lower = name.toLowerCase();
+                    boolean ok;
+                    if (pkg.endsWith(".web")) {
+                        ok = lower.contains("-web.apk");
+                    } else if (pkg.endsWith(".debug")) {
+                        ok = lower.contains("debug-unsigned.apk");
+                    } else {
+                        ok = !lower.contains("-web.apk") && !lower.contains("debug-unsigned.apk") && lower.endsWith("-arm64.apk");
+                    }
+                    if (ok) {
+                        UpdateInfo info = new UpdateInfo();
+                        info.tag = t;
+                        info.assetName = name;
+                        info.assetUrl = a.optString("browser_download_url");
+                        info.body = stripHtml(rel.optString("body"));
+                        return info;
+                    }
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return null;
+    }
+
+    public interface UpdateCallback {
+        void onUpdate(UpdateInfo info);
+    }
+
+    public static void showUpdateDialog(BaseFragment fragment, UpdateInfo info) {
+        if (fragment == null || fragment.getParentActivity() == null || info == null) return;
+        String curVer = BuildVars.BUILD_VERSION_STRING + " (#" + BuildVars.BUILD_NUMBER + ")";
+        String body = TextUtils.isEmpty(info.body) ? "暂无说明" : info.body;
+        String msg = "当前版本：" + curVer + "\n新版本：" + info.tag + "\n\n新版特性：\n" + body;
+        new AlertDialog.Builder(fragment.getParentActivity())
+                .setTitle("发现新版本")
+                .setMessage(msg)
+                .setPositiveButton("更新", (di, wi) -> startDownload(fragment.getParentActivity(), info.assetUrl))
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    public static void startDownload(Context context, String githubUrl) {
+        if (context == null) return;
+        new Thread(() -> {
+            String[] mirrors = {
+                    "",
+                    "https://gh-proxy.com/",
+                    "https://ghfast.top/",
+                    "https://ghproxy.net/",
+                    "https://gh.chjina.com/"
+            };
+            String best = githubUrl;
+            long bestSpeed = -1;
+            for (String prefix : mirrors) {
+                String u = prefix.isEmpty() ? githubUrl : prefix + githubUrl;
+                long speed = probeSpeed(u);
+                if (speed > bestSpeed) {
+                    bestSpeed = speed;
+                    best = u;
+                }
+            }
+            final String chosen = best;
+            AndroidUtilities.runOnUIThread(() -> Browser.openUrl(context, chosen));
+        }).start();
+    }
+
+    private static long probeSpeed(String urlStr) {
+        HttpURLConnection conn = null;
+        try {
+            URL u = new URL(urlStr);
+            conn = (HttpURLConnection) u.openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(5000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "TelegramAndroid");
+            conn.setRequestProperty("Range", "bytes=0-524287");
+            conn.connect();
+            int code = conn.getResponseCode();
+            if (code != 200 && code != 206) return -1;
+            long start = System.nanoTime();
+            InputStream in = conn.getInputStream();
+            byte[] buf = new byte[8192];
+            long total = 0;
+            long deadline = System.currentTimeMillis() + 5000;
+            while (total < 524288 && System.currentTimeMillis() < deadline) {
+                int n = in.read(buf);
+                if (n <= 0) break;
+                total += n;
+            }
+            in.close();
+            long ms = (System.nanoTime() - start) / 1_000_000L;
+            if (total <= 0) return -1;
+            return total * 1000L / Math.max(1, ms);
+        } catch (Throwable e) {
+            return -1;
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
+    public static void checkDaily(BaseFragment fragment, UpdateCallback onNewVersion) {
+        SharedPreferences p = prefs();
+        long now = System.currentTimeMillis();
+        long last = p.getLong("last_check", 0);
+        if (now - last < 24L * 60 * 60 * 1000) return;
+        p.edit().putLong("last_check", now).apply();
+        new Thread(() -> {
+            UpdateInfo info = fetchUpdate();
+            if (info == null) return;
+            boolean newer = isNewer(info);
+            AndroidUtilities.runOnUIThread(() -> {
+                if (newer && onNewVersion != null) {
+                    p.edit().putString("pending_tag", info.tag).apply();
+                    onNewVersion.onUpdate(info);
+                }
+            });
+        }).start();
+    }
+}

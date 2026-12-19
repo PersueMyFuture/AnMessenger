@@ -153,6 +153,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private MainTabsLayout tabsView;
     private BlurredBackgroundDrawable tabsViewBackground;
     private View fadeView;
+    private TextView githubUpdateBanner;
+    private GithubUpdateHelper.UpdateInfo pendingUpdateInfo;
 
     public MainTabsActivity() {
         super();
@@ -334,6 +336,13 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkReplacedFragments(false);
 
         showAccountChangeHint();
+        GithubUpdateHelper.checkDaily(this, info -> {
+            pendingUpdateInfo = info;
+            if (githubUpdateBanner != null) {
+                githubUpdateBanner.setText("发现新版本 " + info.tag + " · 点击更新");
+                githubUpdateBanner.setVisibility(View.VISIBLE);
+            }
+        });
     }
 
     private void checkContactsTabBadge() {
@@ -455,6 +464,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         updateLayoutWrapper = new UpdateLayoutWrapper(context);
         contentView.addView(updateLayoutWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+        githubUpdateBanner = new TextView(context);
+        githubUpdateBanner.setTextColor(0xffffffff);
+        githubUpdateBanner.setBackgroundColor(Theme.getColor(Theme.key_featuredStickers_addButton));
+        githubUpdateBanner.setPadding(dp(16), dp(12), dp(16), dp(12));
+        githubUpdateBanner.setGravity(Gravity.CENTER);
+        githubUpdateBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        githubUpdateBanner.setVisibility(View.GONE);
+        githubUpdateBanner.setOnClickListener(v -> {
+            if (pendingUpdateInfo != null) GithubUpdateHelper.showUpdateDialog(MainTabsActivity.this, pendingUpdateInfo);
+        });
+        contentView.addView(githubUpdateBanner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, 78));
 
         updateLayout = ApplicationLoader.applicationLoaderInstance.takeUpdateLayout(getParentActivity(), updateLayoutWrapper);
         if (updateLayout != null) {

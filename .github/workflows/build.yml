@@ -430,8 +430,15 @@ jobs:
           tag = "Telegram-%s-%s" % (os.environ["VERSION_NAME"], os.environ["GITHUB_RUN_NUMBER"])
           base = "https://github.com/%s/releases/download/%s/" % (repo, tag)
           ver = tag.rsplit("-", 1)[0]
+          body = ""
+          try:
+              with open("release-body.md", "r", encoding="utf-8") as f:
+                  body = f.read()
+          except Exception:
+              pass
           data = {
               "tag": tag,
+              "body": body,
               "assets": {
                   "release": base + ver + "-arm64.apk",
                   "web": base + ver + "-arm64-web.apk",

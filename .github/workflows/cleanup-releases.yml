@@ -1,0 +1,54 @@
+name: Cleanup Old Releases
+
+on:
+  schedule:
+    - cron: '0 16 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Keep only latest release per day
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, subprocess, datetime, collections
+          repo = "PersueMyFuture/TelegramWeb"
+          def gh(*a):
+              r = subprocess.run(["gh","api",*a], capture_output=True, text=True)
+              if r.returncode:
+                  raise SystemExit(r.stderr)
+              return r.stdout
+          releases = []
+          page = 1
+          while True:
+              d = json.loads(gh(f"repos/{repo}/releases?per_page=100&page={page}"))
+              if not d:
+                  break
+              releases += d
+              page += 1
+          tz = datetime.timezone(datetime.timedelta(hours=8))
+          by = collections.defaultdict(list)
+          for rel in releases:
+              tag = rel["tag_name"]
+              if not tag.startswith("Telegram-"):
+                  continue
+              try:
+                  num = int(tag.rsplit("-", 1)[1])
+              except Exception:
+                  continue
+              ts = rel.get("published_at") or rel.get("created_at")
+              dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(tz)
+              by[dt.strftime("%Y-%m-%d")].append((num, tag, rel["id"]))
+          for day, items in sorted(by.items()):
+              items.sort()
+              for num, tag, rid in items[:-1]:
+                  print(f"delete {tag} ({day})")
+                  subprocess.run(["gh","api","-X","DELETE",f"repos/{repo}/releases/{rid}"], check=False)
+                  subprocess.run(["gh","api","-X","DELETE",f"repos/{repo}/git/refs/tags/{tag}"], check=False)
+          PY

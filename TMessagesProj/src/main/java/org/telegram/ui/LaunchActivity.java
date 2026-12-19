@@ -2332,10 +2332,17 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                             AndroidUtilities.runOnUIThread(() -> {
                                                 if (upInfo != null && GithubUpdateHelper.isNewer(upInfo)) {
                                                     GithubUpdateHelper.showUpdateDialog(LaunchActivity.this, upInfo);
-                                                } else if (upInfo != null) {
-                                                    Toast.makeText(LaunchActivity.this, "\u5df2\u662f\u6700\u65b0\u7248\u672c\uff1a" + upInfo.tag, Toast.LENGTH_SHORT).show();
+                                                    return;
+                                                }
+                                                BaseFragment topFragment = null;
+                                                if (actionBarLayout != null && !actionBarLayout.getFragmentStack().isEmpty()) {
+                                                    topFragment = actionBarLayout.getFragmentStack().get(actionBarLayout.getFragmentStack().size() - 1);
+                                                }
+                                                String text = upInfo != null ? "\u5df2\u662f\u6700\u65b0\u7248\u672c\uff1a" + upInfo.tag : "\u68c0\u67e5\u66f4\u65b0\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc";
+                                                if (topFragment != null) {
+                                                    BulletinFactory.of(topFragment).createSimpleBulletin(R.raw.info, text).show();
                                                 } else {
-                                                    Toast.makeText(LaunchActivity.this, "\u68c0\u67e5\u66f4\u65b0\u5931\u8d25\uff0c\u8bf7\u68c0\u67e5\u7f51\u7edc", Toast.LENGTH_SHORT).show();
+                                                    Toast.makeText(LaunchActivity.this, text, Toast.LENGTH_SHORT).show();
                                                 }
                                             });
                                         }).start());

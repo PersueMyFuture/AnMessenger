@@ -44,10 +44,15 @@ jobs:
                   continue
               ts = rel.get("published_at") or rel.get("created_at")
               dt = datetime.datetime.fromisoformat(ts.replace("Z", "+00:00")).astimezone(tz)
-              by[dt.strftime("%Y-%m-%d")].append((num, tag, rel["id"]))
+              by[dt.strftime("%Y-%m-%d")].append((num, tag, rel["id"], len(rel.get("assets", []))))
           for day, items in sorted(by.items()):
               items.sort()
-              for num, tag, rid in items[:-1]:
+              non_empty = [x for x in items if x[3] > 0]
+              keep_tag = non_empty[-1][1] if non_empty else None
+              for num, tag, rid in items:
+                  if tag == keep_tag:
+                      print(f"keep {tag} ({day})")
+                      continue
                   print(f"delete {tag} ({day})")
                   subprocess.run(["gh","api","-X","DELETE",f"repos/{repo}/releases/{rid}"], check=False)
                   subprocess.run(["gh","api","-X","DELETE",f"repos/{repo}/git/refs/tags/{tag}"], check=False)

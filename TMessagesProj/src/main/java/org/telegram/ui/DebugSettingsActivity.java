@@ -779,50 +779,10 @@ public class DebugSettingsActivity extends UniversalFragment {
             String tag = null;
             String assetName = null;
             String assetUrl = null;
-            try {
-                URL url = new URL("https://api.github.com/repos/PersueMyFuture/TelegramWeb/releases?per_page=20");
-                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-                conn.setConnectTimeout(10000);
-                conn.setReadTimeout(10000);
-                conn.setRequestProperty("Accept", "application/vnd.github+json");
-                conn.setRequestProperty("User-Agent", "TelegramAndroid");
-                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
-                StringBuilder sb = new StringBuilder();
-                String line;
-                while ((line = br.readLine()) != null) sb.append(line);
-                br.close();
-                JSONArray arr = new JSONArray(sb.toString());
-                for (int i = 0; i < arr.length(); i++) {
-                    JSONObject rel = arr.getJSONObject(i);
-                    String t = rel.optString("tag_name");
-                    if (!t.startsWith("Telegram-")) continue;
-                    JSONArray assets = rel.optJSONArray("assets");
-                    if (assets == null || assets.length() == 0) continue;
-                    String match = null;
-                    String matchUrl = null;
-                    for (int j = 0; j < assets.length(); j++) {
-                        JSONObject a = assets.getJSONObject(j);
-                        String name = a.optString("name");
-                        if (!name.endsWith(".apk")) continue;
-                        String lower = name.toLowerCase();
-                        boolean ok;
-                        if (pkg.endsWith(".web")) {
-                            ok = lower.contains("-web.apk");
-                        } else if (pkg.endsWith(".debug")) {
-                            ok = lower.contains("debug-unsigned.apk");
-                        } else {
-                            ok = !lower.contains("-web.apk") && !lower.contains("debug-unsigned.apk") && lower.endsWith("-arm64.apk");
-                        }
-                        if (ok) { match = name; matchUrl = a.optString("browser_download_url"); break; }
-                    }
-                    if (match != null) {
-                        tag = t; assetName = match; assetUrl = matchUrl;
-                        break;
-                    }
-                }
-            } catch (Throwable e) {
-                FileLog.e(e);
-            }
+            String[] r = fetchReleaseFromAtom(pkg);
+            if (r == null) r = fetchReleaseFromJsDelivr(pkg);
+            if (r == null) r = fetchReleaseFromGithubApi(pkg);
+            if (r != null) { tag = r[0]; assetName = r[1]; assetUrl = r[2]; }
             final String ftag = tag, fname = assetName, furl = assetUrl;
             AndroidUtilities.runOnUIThread(() -> {
                 if (getParentActivity() == null) return;
@@ -908,6 +868,117 @@ public class DebugSettingsActivity extends UniversalFragment {
         } finally {
             if (conn != null) conn.disconnect();
         }
+    }
+
+
+    private static String readAll(java.io.InputStream in) throws java.io.IOException {
+        BufferedReader br = new BufferedReader(new InputStreamReader(in));
+        StringBuilder sb = new StringBuilder();
+        String line;
+        while ((line = br.readLine()) != null) sb.append(line);
+        br.close();
+        return sb.toString();
+    }
+
+    private static String assetNameForPackage(String pkg, String tag) {
+        int idx = tag.lastIndexOf('-');
+        String ver = idx > 0 ? tag.substring(0, idx) : tag;
+        if (pkg.endsWith(".web")) return ver + "-arm64-web.apk";
+        if (pkg.endsWith(".debug")) return ver + "-arm64-DEBUG-unsigned.apk";
+        return ver + "-arm64.apk";
+    }
+
+    private String[] fetchReleaseFromAtom(String pkg) {
+        String[] prefixes = {"https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
+        String path = "https://github.com/PersueMyFuture/TelegramWeb/releases.atom";
+        for (String prefix : prefixes) {
+            try {
+                HttpURLConnection conn = (HttpURLConnection) new URL(prefix + path).openConnection();
+                conn.setConnectTimeout(6000);
+                conn.setReadTimeout(6000);
+                conn.setInstanceFollowRedirects(true);
+                conn.setRequestProperty("User-Agent", "TelegramAndroid");
+                if (conn.getResponseCode() != 200) { conn.disconnect(); continue; }
+                String xml = readAll(conn.getInputStream());
+                conn.disconnect();
+                java.util.regex.Matcher m = java.util.regex.Pattern.compile("<entry>[\\s\\S]*?<title>([^<]+)</title>").matcher(xml);
+                while (m.find()) {
+                    String t = m.group(1).trim();
+                    if (!t.startsWith("Telegram-")) continue;
+                    String name = assetNameForPackage(pkg, t);
+                    String url = "https://github.com/PersueMyFuture/TelegramWeb/releases/download/" + t + "/" + name;
+                    return new String[]{t, name, url};
+                }
+            } catch (Throwable e) {
+                FileLog.e(e);
+            }
+        }
+        return null;
+    }
+
+    private String[] fetchReleaseFromJsDelivr(String pkg) {
+        try {
+            HttpURLConnection conn = (HttpURLConnection) new URL("https://cdn.jsdelivr.net/gh/PersueMyFuture/TelegramWeb@release-info/release.json").openConnection();
+            conn.setConnectTimeout(6000);
+            conn.setReadTimeout(6000);
+            conn.setInstanceFollowRedirects(true);
+            conn.setRequestProperty("User-Agent", "TelegramAndroid");
+            if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }
+            String body = readAll(conn.getInputStream());
+            conn.disconnect();
+            JSONObject obj = new JSONObject(body);
+            String t = obj.optString("tag");
+            String key = pkg.endsWith(".web") ? "web" : pkg.endsWith(".debug") ? "debug" : "release";
+            JSONObject assets = obj.optJSONObject("assets");
+            if (t.isEmpty() || assets == null) return null;
+            String url = assets.optString(key);
+            if (url.isEmpty()) return null;
+            String name = url.substring(url.lastIndexOf('/') + 1);
+            return new String[]{t, name, url};
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return null;
+        }
+    }
+
+    private String[] fetchReleaseFromGithubApi(String pkg) {
+        try {
+            URL url = new URL("https://api.github.com/repos/PersueMyFuture/TelegramWeb/releases?per_page=20");
+            HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+            conn.setConnectTimeout(5000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Accept", "application/vnd.github+json");
+            conn.setRequestProperty("User-Agent", "TelegramAndroid");
+            if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }
+            String body = readAll(conn.getInputStream());
+            conn.disconnect();
+            JSONArray arr = new JSONArray(body);
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject rel = arr.getJSONObject(i);
+                String t = rel.optString("tag_name");
+                if (!t.startsWith("Telegram-")) continue;
+                JSONArray assets = rel.optJSONArray("assets");
+                if (assets == null || assets.length() == 0) continue;
+                for (int j = 0; j < assets.length(); j++) {
+                    JSONObject a = assets.getJSONObject(j);
+                    String name = a.optString("name");
+                    if (!name.endsWith(".apk")) continue;
+                    String lower = name.toLowerCase();
+                    boolean ok;
+                    if (pkg.endsWith(".web")) {
+                        ok = lower.contains("-web.apk");
+                    } else if (pkg.endsWith(".debug")) {
+                        ok = lower.contains("debug-unsigned.apk");
+                    } else {
+                        ok = !lower.contains("-web.apk") && !lower.contains("debug-unsigned.apk") && lower.endsWith("-arm64.apk");
+                    }
+                    if (ok) return new String[]{t, name, a.optString("browser_download_url")};
+                }
+            }
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+        return null;
     }
 
 }

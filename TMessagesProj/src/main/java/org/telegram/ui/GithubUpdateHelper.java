@@ -234,27 +234,35 @@ public class GithubUpdateHelper {
                 .show();
     }
 
-    public static void startDownload(Context context, String githubUrl) {
+    public static void startDownload(final Context context, final String githubUrl) {
         if (context == null) return;
         new Thread(() -> {
-            String[] mirrors = {
+            final String[] mirrors = {
                     "",
                     "https://gh-proxy.com/",
                     "https://ghfast.top/",
                     "https://ghproxy.net/",
                     "https://gh.chjina.com/"
             };
-            String best = githubUrl;
-            long bestSpeed = -1;
-            for (String prefix : mirrors) {
-                String u = prefix.isEmpty() ? githubUrl : prefix + githubUrl;
-                long speed = probeSpeed(u);
-                if (speed > bestSpeed) {
-                    bestSpeed = speed;
-                    best = u;
-                }
+            final long[] speeds = new long[mirrors.length];
+            Thread[] threads = new Thread[mirrors.length];
+            for (int i = 0; i < mirrors.length; i++) {
+                final int idx = i;
+                threads[i] = new Thread(() -> speeds[idx] = probeSpeed(mirrors[idx] + githubUrl));
+                threads[i].setDaemon(true);
+                threads[i].start();
             }
-            final String chosen = best;
+            long deadline = System.currentTimeMillis() + 3500;
+            for (Thread t : threads) {
+                long left = deadline - System.currentTimeMillis();
+                if (left <= 0) break;
+                try { t.join(left); } catch (Throwable ignore) {}
+            }
+            int best = 0;
+            for (int i = 1; i < speeds.length; i++) {
+                if (speeds[i] > speeds[best]) best = i;
+            }
+            final String chosen = mirrors[best] + githubUrl;
             AndroidUtilities.runOnUIThread(() -> Browser.openUrl(context, chosen));
         }).start();
     }
@@ -264,8 +272,8 @@ public class GithubUpdateHelper {
         try {
             URL u = new URL(urlStr);
             conn = (HttpURLConnection) u.openConnection();
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(5000);
+            conn.setConnectTimeout(3000);
+            conn.setReadTimeout(3000);
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("User-Agent", "TelegramAndroid");
             conn.setRequestProperty("Range", "bytes=0-524287");
@@ -276,7 +284,7 @@ public class GithubUpdateHelper {
             InputStream in = conn.getInputStream();
             byte[] buf = new byte[8192];
             long total = 0;
-            long deadline = System.currentTimeMillis() + 5000;
+            long deadline = System.currentTimeMillis() + 2500;
             while (total < 524288 && System.currentTimeMillis() < deadline) {
                 int n = in.read(buf);
                 if (n <= 0) break;

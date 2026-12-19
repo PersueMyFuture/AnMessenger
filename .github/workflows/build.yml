@@ -219,6 +219,15 @@ jobs:
                   raise SystemExit("standalone 构建类型中未找到 signgingConfig release")
               gradle.write_text(text[:match.start(2)] + new_block + text[match.end(2):])
 
+          # 4) debug 包的软件名称改为 TeleDebug
+          if pkg == "org.telegram.messenger.debug":
+              strings = pathlib.Path("TMessagesProj/src/main/res/values/strings.xml")
+              st = strings.read_text(encoding="utf-8")
+              st2, c = re.subn(r'(<string name="AppName">)[^<]*(</string>)', r'\g<1>TeleDebug\g<2>', st, count=1)
+              if c != 1:
+                  raise SystemExit("AppName 替换失败")
+              strings.write_text(st2, encoding="utf-8")
+
           print(f"Target package: {pkg}")
           PY
           echo "=== applicationIdSuffix ==="

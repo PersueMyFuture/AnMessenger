@@ -3879,6 +3879,9 @@ public class MessageObject {
             }
             translated = true;
             summarized = false;
+            if (translatedText != null && messageOwner.reply_markup instanceof TLRPC.TL_replyInlineMarkup) {
+                translateController.applyTranslatedButtons(this, messageOwner.translatedToLanguage);
+            }
             if (type == TYPE_ARTICLE) {
                 generateLayout(null);
             } else if (translatedText != null) {

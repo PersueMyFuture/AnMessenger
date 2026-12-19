@@ -30,6 +30,7 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.Vector;
 import org.telegram.tgnet.tl.TL_iv;
+import org.telegram.tgnet.tl.TL_keyboard;
 import org.telegram.tgnet.tl.TL_stories;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.Components.Bulletin;
@@ -845,6 +846,7 @@ public class TranslateController extends BaseController {
                             finalMessageObject.messageOwner.translatedText = text;
                         }
                         finalMessageObject.messageOwner.translatedPoll = null;
+                        if (!isTranscription) applyTranslatedButtons(finalMessageObject, lang);
                         if (keepReply) {
                             keepReplyMessage(finalMessageObject);
                         }
@@ -879,6 +881,92 @@ public class TranslateController extends BaseController {
         }
     }
 
+    private final java.util.HashMap<String, java.util.ArrayList<String>> originalButtonTexts = new java.util.HashMap<>();
+    private final java.util.HashSet<String> loadingButtonTranslations = new java.util.HashSet<>();
+
+    public void applyTranslatedButtons(MessageObject messageObject, String language) {
+        if (messageObject == null || messageObject.messageOwner == null || TextUtils.isEmpty(language)) return;
+        final TLRPC.Message owner = messageObject.messageOwner;
+        if (!(owner.reply_markup instanceof TLRPC.TL_replyInlineMarkup)) return;
+        final String key = messageObject.getDialogId() + "_" + messageObject.getId();
+        synchronized (this) {
+            if (originalButtonTexts.containsKey(key) || loadingButtonTranslations.contains(key)) return;
+        }
+        TLRPC.TL_replyInlineMarkup markup = (TLRPC.TL_replyInlineMarkup) owner.reply_markup;
+        if (markup.rows == null) return;
+        final ArrayList<TLRPC.TL_textWithEntities> texts = new ArrayList<>();
+        final ArrayList<TL_keyboard.KeyboardInlineButton> buttons = new ArrayList<>();
+        final java.util.ArrayList<String> originals = new java.util.ArrayList<>();
+        for (TL_keyboard.KeyboardInlineButtonRow row : markup.rows) {
+            if (row == null || row.buttons == null) continue;
+            for (TL_keyboard.KeyboardInlineButton btn : row.buttons) {
+                if (btn == null || TextUtils.isEmpty(btn.text)) continue;
+                TLRPC.TL_textWithEntities te = new TLRPC.TL_textWithEntities();
+                te.text = btn.text;
+                texts.add(te);
+                buttons.add(btn);
+                originals.add(btn.text);
+            }
+        }
+        if (texts.isEmpty()) return;
+        synchronized (this) {
+            originalButtonTexts.put(key, originals);
+            loadingButtonTranslations.add(key);
+        }
+        final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
+        req.flags |= TLObject.FLAG_1;
+        req.text = texts;
+        req.to_lang = normalizeLanguage(language);
+        ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
+            final java.util.ArrayList<String> translated = new java.util.ArrayList<>();
+            if (res instanceof TLRPC.TL_messages_translateResult) {
+                TLRPC.TL_messages_translateResult result = (TLRPC.TL_messages_translateResult) res;
+                if (result.result != null) {
+                    for (int i = 0; i < result.result.size(); i++) {
+                        TLRPC.TL_textWithEntities te = result.result.get(i);
+                        translated.add(te != null && te.text != null ? te.text : "");
+                    }
+                }
+            }
+            synchronized (TranslateController.this) {
+                loadingButtonTranslations.remove(key);
+                if (translated.isEmpty()) {
+                    originalButtonTexts.remove(key);
+                    return;
+                }
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                for (int i = 0; i < buttons.size() && i < translated.size(); i++) {
+                    if (!TextUtils.isEmpty(translated.get(i))) buttons.get(i).text = translated.get(i);
+                }
+                messageObject.updateTranslation();
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, 0);
+            });
+        });
+    }
+
+    private void restoreButtons(final TLRPC.Message owner) {
+        if (owner == null || !(owner.reply_markup instanceof TLRPC.TL_replyInlineMarkup)) return;
+        final String key = MessageObject.getDialogId(owner) + "_" + owner.id;
+        java.util.ArrayList<String> originals;
+        synchronized (this) {
+            originals = originalButtonTexts.remove(key);
+        }
+        if (originals == null) return;
+        TLRPC.TL_replyInlineMarkup markup = (TLRPC.TL_replyInlineMarkup) owner.reply_markup;
+        int idx = 0;
+        if (markup.rows != null) {
+            for (TL_keyboard.KeyboardInlineButtonRow row : markup.rows) {
+                if (row == null || row.buttons == null) continue;
+                for (TL_keyboard.KeyboardInlineButton btn : row.buttons) {
+                    if (btn == null || TextUtils.isEmpty(btn.text)) continue;
+                    if (idx < originals.size()) btn.text = originals.get(idx);
+                    idx++;
+                }
+            }
+        }
+    }
+
     public void invalidateTranslation(MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null) {
             return;
@@ -887,6 +975,7 @@ public class TranslateController extends BaseController {
         if (!isFeatureAvailable(dialogId)) {
             return;
         }
+        restoreButtons(messageObject.messageOwner);
         messageObject.messageOwner.translatedToLanguage = null;
         messageObject.messageOwner.translatedText = null;
         messageObject.messageOwner.translatedVoiceTranscription = null;

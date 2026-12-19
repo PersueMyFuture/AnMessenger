@@ -1347,6 +1347,33 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             addView(shadow, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, AndroidUtilities.getShadowHeight() / dpf2(1), Gravity.TOP | Gravity.FILL_HORIZONTAL, 0, 56, 0, 0));
         }
 
+        private String targetCodeForLocale(LocaleController.LocaleInfo localeInfo) {
+            if (localeInfo == null) {
+                return null;
+            }
+            String sn = localeInfo.shortName != null ? localeInfo.shortName.toLowerCase(Locale.US).replace('_', '-') : "";
+            String p = localeInfo.pluralLangCode != null ? localeInfo.pluralLangCode.toLowerCase(Locale.US).replace('_', '-') : sn;
+            if (p.equals("zh") || p.startsWith("zh-") || sn.startsWith("zh")) {
+                if (sn.contains("hant") || sn.contains("tw") || sn.contains("hk") || sn.contains("mo")
+                        || p.contains("hant") || p.contains("tw") || p.contains("hk") || p.contains("mo")) {
+                    return "zh-tw";
+                }
+                return "zh-cn";
+            }
+            return p;
+        }
+
+        private String targetCodeDisplay(String code) {
+            if ("zh-cn".equals(code)) {
+                return "简体中文";
+            }
+            if ("zh-tw".equals(code)) {
+                return "繁體中文";
+            }
+            String name = languageName(code);
+            return name != null ? capitalFirst(name) : code;
+        }
+
         public void openLanguagesSelect() {
             ActionBarPopupWindow.ActionBarPopupWindowLayout layout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext()) {
                 @Override
@@ -1370,23 +1397,25 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             ArrayList<LocaleController.LocaleInfo> locales = TranslateController.getLocales();
             boolean first = true;
             LocaleController.LocaleInfo currentLocaleInfo = LocaleController.getInstance().getCurrentLocaleInfo();
-            String currentLangCode = currentLocaleInfo != null ? currentLocaleInfo.pluralLangCode : null;
+            String currentLangCode = currentLocaleInfo != null ? targetCodeForLocale(currentLocaleInfo) : null;
+            java.util.HashSet<String> addedCodes = new java.util.HashSet<>();
             if (!TextUtils.isEmpty(currentLangCode)) {
                 final String curLang = currentLangCode;
+                addedCodes.add(curLang);
                 ActionBarMenuSubItem currentButton = new ActionBarMenuSubItem(getContext(), 2, true, false, resourcesProvider);
-                currentButton.setText(capitalFirst(languageName(curLang)));
-                currentButton.setChecked(TextUtils.equals(toLanguage, curLang));
+                currentButton.setText(targetCodeDisplay(curLang));
+                currentButton.setChecked(TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(curLang)));
                 currentButton.setOnClickListener(e -> {
                     if (dismiss[0] != null) {
                         dismiss[0].run();
                     }
-                    if (TextUtils.equals(toLanguage, curLang)) {
+                    if (TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(curLang))) {
                         return;
                     }
                     if (adapter.mMainView == textViewContainer || adapter.mMainView == richPreviewView) {
                         prevToLanguage = toLanguage;
                     }
-                    toLanguageTextView.setText(capitalFirst(languageName(toLanguage = curLang)));
+                    toLanguageTextView.setText(targetCodeDisplay(toLanguage = curLang));
                     adapter.updateMainView(reqRichMessage != null ? richLoadingPreviewView : loadingTextView);
                     setToLanguage(toLanguage);
                     translate();
@@ -1397,38 +1426,41 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             for (int i = 0; i < locales.size(); ++i) {
                 LocaleController.LocaleInfo localeInfo = locales.get(i);
 
-                if (!TextUtils.isEmpty(currentLangCode) && localeInfo.pluralLangCode.equals(currentLangCode)) {
+                String code = targetCodeForLocale(localeInfo);
+                if (TextUtils.isEmpty(code) || !addedCodes.add(code)) {
                     continue;
                 }
                 if (
-                    localeInfo.pluralLangCode.equals(fromLanguage) ||
+                    code.equals(fromLanguage) ||
+                    TextUtils.equals(normalizeLanguage(code), normalizeLanguage(fromLanguage)) ||
                     !"remote".equals(localeInfo.pathToFile)
                 ) {
                     continue;
                 }
                 if (
-                    !TextUtils.equals(toLanguage, localeInfo.pluralLangCode) &&
-                    systemAllLanguages != null && !systemAllLanguages.contains(localeInfo.pluralLangCode)
+                    !TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(code)) &&
+                    systemAllLanguages != null && !systemAllLanguages.contains(code)
                 ) {
                     continue;
                 }
 
+                final String lngCode = code;
                 ActionBarMenuSubItem button = new ActionBarMenuSubItem(getContext(), 2, first, i == locales.size() - 1, resourcesProvider);
-                button.setText(capitalFirst(languageName(localeInfo.pluralLangCode)));
-                button.setChecked(TextUtils.equals(toLanguage, localeInfo.pluralLangCode));
+                button.setText(targetCodeDisplay(lngCode));
+                button.setChecked(TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(lngCode)));
                 button.setOnClickListener(e -> {
                     if (dismiss[0] != null) {
                         dismiss[0].run();
                     }
 
-                    if (TextUtils.equals(toLanguage, localeInfo.pluralLangCode)) {
+                    if (TextUtils.equals(normalizeLanguage(toLanguage), normalizeLanguage(lngCode))) {
                         return;
                     }
 
                     if (adapter.mMainView == textViewContainer || adapter.mMainView == richPreviewView) {
                         prevToLanguage = toLanguage;
                     }
-                    toLanguageTextView.setText(capitalFirst(languageName(toLanguage = localeInfo.pluralLangCode)));
+                    toLanguageTextView.setText(targetCodeDisplay(toLanguage = lngCode));
                     adapter.updateMainView(reqRichMessage != null ? richLoadingPreviewView : loadingTextView);
                     setToLanguage(toLanguage);
                     translate();

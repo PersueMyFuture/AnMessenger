@@ -352,6 +352,18 @@ import me.vkryl.core.reference.ReferenceList;
 @OptIn(markerClass = UnstableApi.class)
 public class PhotoViewer implements NotificationCenter.NotificationCenterDelegate, GestureDetector2.OnGestureListener, GestureDetector2.OnDoubleTapListener, FactorAnimator.Target {
 
+    public static boolean mxIsVideoMessage(MessageObject messageObject) {
+        if (messageObject == null) return false;
+        if (messageObject.isVideo()) return true;
+        TLRPC.Document document = messageObject.getDocument();
+        if (document != null && !(document instanceof TLRPC.TL_documentEncrypted) && document.mime_type != null && document.mime_type.startsWith("video/") && !messageObject.isGif() && !messageObject.isRoundVideo()) {
+            return true;
+        }
+        return false;
+    }
+
+
+
     private static final int ANIMATOR_ID_POLL_ATTACH_BUTTONS_VISIBLE = 0;
     private final BoolAnimator animatorPollAttachButtonsVisibility = new BoolAnimator(ANIMATOR_ID_POLL_ATTACH_BUTTONS_VISIBLE, this, CubicBezierInterpolator.EASE_OUT_QUINT, 380);
 
@@ -1495,7 +1507,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         } else if (timestamp >= 0) {
             if (currentMessageObject != null && !currentMessageObject.scheduled) {
                 MessageObject messageObject1 = currentMessageObject;
-                boolean isMedia = currentMessageObject.isVideo() || currentMessageObject.isRoundVideo() || currentMessageObject.isVoice() || currentMessageObject.isMusic();
+                boolean isMedia = mxIsVideoMessage(currentMessageObject) || currentMessageObject.isRoundVideo() || currentMessageObject.isVoice() || currentMessageObject.isMusic();
                 if (!isMedia && currentMessageObject.replyMessageObject != null) {
                     messageObject1 = currentMessageObject.replyMessageObject;
                 }
@@ -4375,7 +4387,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     boolean animated = a == 0 || a == 1 && sideImage == rightImage || a == 2 && sideImage == leftImage;
                     photoProgressViews[a].setProgress(1.0f, animated);
                     checkProgress(a, false, animated);
-                    if (videoPlayer == null && a == 0 && (currentMessageObject != null && currentMessageObject.isVideo() || currentBotInlineResult != null && (currentBotInlineResult.type.equals("video") || MessageObject.isVideoDocument(currentBotInlineResult.document)) || pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex)))) {
+                    if (videoPlayer == null && a == 0 && (currentMessageObject != null && mxIsVideoMessage(currentMessageObject) || currentBotInlineResult != null && (currentBotInlineResult.type.equals("video") || MessageObject.isVideoDocument(currentBotInlineResult.document)) || pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex)))) {
                         onActionClick(false);
                     }
                     if (a == 0 && videoPlayer != null) {
@@ -4807,7 +4819,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         AlertDialog.Builder builder = new AlertDialog.Builder(parentActivity, resourcesProvider);
         builder.setTitle(getString(R.string.AppName));
         builder.setPositiveButton(getString("OK", R.string.OK), null);
-        boolean alreadyDownloading = currentMessageObject != null && currentMessageObject.isVideo() && FileLoader.getInstance(currentMessageObject.currentAccount).isLoadingFile(currentFileNames[0]);
+        boolean alreadyDownloading = currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && FileLoader.getInstance(currentMessageObject.currentAccount).isLoadingFile(currentFileNames[0]);
         if (alreadyDownloading) {
             builder.setMessage(getString(R.string.PleaseStreamDownload));
         } else {
@@ -4825,7 +4837,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             boolean isVideo = false;
 
             if (currentMessageObject != null) {
-                isVideo = currentMessageObject.isVideo();
+                isVideo = mxIsVideoMessage(currentMessageObject);
                         /*if (currentMessageObject.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage) {
                             AndroidUtilities.openUrl(parentActivity, currentMessageObject.messageOwner.media.webpage.url);
                             return;
@@ -5158,7 +5170,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             } else {
                                 f = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
                             }
-                            isVideo = currentMessageObject.isVideo();
+                            isVideo = mxIsVideoMessage(currentMessageObject);
                         } else if (currentFileLocationVideo != null) {
                             String ext = getFileLocationExt(currentFileLocationVideo);
                             f = FileLoader.getInstance(currentAccount).getPathToAttach(getFileLocation(currentFileLocationVideo), ext, avatarsDialogId != 0 || isEvent);
@@ -5209,7 +5221,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             MessageObject m = msgs.get(i);
                             if (m.isLivePhoto()) {
                                 hasLivePhoto_ = true;
-                            } else if (m.isVideo()) {
+                            } else if (mxIsVideoMessage(m)) {
                                 hasVideo_ = true;
                             } else {
                                 hasPhoto_ = true;
@@ -5223,7 +5235,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                 .setTitle(getString("SaveGroupMedia", R.string.SaveGroupMedia))
                                 .setMessage(getString("SaveGroupMediaMessage", R.string.SaveGroupMediaMessage))
                                 .setDialogButtonColorKey(Theme.key_voipgroup_listeningText)
-                                .setNegativeButton(((currentMessageObject == null || !currentMessageObject.isVideo() || currentMessageObject.isLivePhoto()) ? getString("ThisPhoto", R.string.ThisPhoto) : getString("ThisMedia", R.string.ThisMedia)), (di, a) -> {
+                                .setNegativeButton(((currentMessageObject == null || !mxIsVideoMessage(currentMessageObject) || currentMessageObject.isLivePhoto()) ? getString("ThisPhoto", R.string.ThisPhoto) : getString("ThisMedia", R.string.ThisMedia)), (di, a) -> {
                                     if (currentMessageObject == null) {
                                         return;
                                     }
@@ -5235,7 +5247,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                     } else {
                                         f = FileLoader.getInstance(currentAccount).getPathToMessage(currentMessageObject.messageOwner);
                                     }
-                                    boolean isThisVideo = currentMessageObject.isVideo();
+                                    boolean isThisVideo = mxIsVideoMessage(currentMessageObject);
                                     final boolean isThisLivePhoto = currentMessageObject.isLivePhoto();
                                     File videoFileForLivePhoto = null;
                                     if (isThisLivePhoto) {
@@ -5283,7 +5295,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                         } else {
                                             f = FileLoader.getInstance(currentAccount).getPathToMessage(msg.messageOwner);
                                         }
-                                        boolean isThisVideo = msg.isVideo();
+                                        boolean isThisVideo = mxIsVideoMessage(msg);
                                         final boolean isThisLivePhoto = msg.isLivePhoto();
                                         File videoFileForLivePhoto = null;
                                         if (isThisLivePhoto) {
@@ -5446,7 +5458,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     } else if (msgs.size() > 1) {
                         boolean photos = true;
                         for (int i = 0; i < msgs.size(); ++i) {
-                            if (!msgs.get(i).isPhoto() || msgs.get(i).isVideo()) {
+                            if (!msgs.get(i).isPhoto() || mxIsVideoMessage(msgs.get(i))) {
                                 photos = false;
                                 break;
                             }
@@ -5558,7 +5570,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     if (text != null) {
                         builder.setTitle(getString("AreYouSureDeletePhotoTitle", R.string.AreYouSureDeletePhotoTitle));
                         builder.setMessage(text);
-                    } else if (isEmbedVideo || currentFileLocationVideo != null && currentFileLocationVideo != currentFileLocation || currentMessageObject != null && currentMessageObject.isVideo()) {
+                    } else if (isEmbedVideo || currentFileLocationVideo != null && currentFileLocationVideo != currentFileLocation || currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) {
                         builder.setTitle(getString("AreYouSureDeleteVideoTitle", R.string.AreYouSureDeleteVideoTitle));
                         if (isChannel) {
                             builder.setMessage(LocaleController.formatString("AreYouSureDeleteVideoEveryone", R.string.AreYouSureDeleteVideoEveryone));
@@ -5745,7 +5757,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             Browser.openUrl(parentActivity, MessageObject.getMedia(currentMessageObject.messageOwner).webpage.url);
                             closePhoto(false, false);
                         } else if (currentMessageObject != null) {
-                            if (AndroidUtilities.openForView(currentMessageObject, parentActivity, resourcesProvider, currentMessageObject.isVideo() || currentMessageObject.isPhoto() || currentMessageObject.isSticker())) {
+                            if (AndroidUtilities.openForView(currentMessageObject, parentActivity, resourcesProvider, mxIsVideoMessage(currentMessageObject) || currentMessageObject.isPhoto() || currentMessageObject.isSticker())) {
                                 closePhoto(false, false);
                             } else {
                                 showDownloadAlert();
@@ -8723,7 +8735,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         final boolean finalOpenKeyboardOnShareAlertClose = openKeyboardOnShareAlertClose;
         String link = null;
         Integer videoTimestamp = null;
-        if (messages != null && messages.size() == 1 && videoPlayer != null && videoPlayer.getCurrentPosition() > 1_500L && currentMessageObject != null && currentMessageObject.isVideo()) {
+        if (messages != null && messages.size() == 1 && videoPlayer != null && videoPlayer.getCurrentPosition() > 1_500L && currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) {
             videoTimestamp = (int) (videoPlayer.getCurrentPosition() / 1000L);
         }
         if (messages != null && messages.size() == 1) {
@@ -10369,7 +10381,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
         boolean hideNav = OtherFeatures.isHideMediaNav();
         if (videoPlayerPrevButton != null) {
-            boolean videoControls = isActionBarVisible && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo();
+            boolean videoControls = isActionBarVisible && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject);
             boolean showArrows = videoControls && !hideNav;
             videoPlayerPrevButton.setVisibility(showArrows && canPrev ? View.VISIBLE : View.INVISIBLE);
             videoPlayerNextButton.setVisibility(showArrows && canNext ? View.VISIBLE : View.INVISIBLE);
@@ -10407,7 +10419,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (mxSpeedPanel != null) mxSpeedPanel.setVisibility(View.GONE);
             }
         }
-        boolean photoMode = videoPlayer == null && currentMessageObject != null && !currentMessageObject.isVideo();
+        boolean photoMode = videoPlayer == null && currentMessageObject != null && !mxIsVideoMessage(currentMessageObject);
         if (photoMode && isActionBarVisible && (canPrev || canNext) && !hideNav) {
             ensureImageNavButtons();
             imagePrevButton.setVisibility(canPrev ? View.VISIBLE : View.INVISIBLE);
@@ -10823,12 +10835,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 pipItem.animate().alpha(1.0f).setDuration(175).withEndAction(null).start();
             }
             playerWasReady = true;
-            if (currentMessageObject != null && currentMessageObject.isVideo()) {
+            if (currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) {
                 AndroidUtilities.cancelRunOnUIThread(setLoadingRunnable);
                 FileLoader.getInstance(currentMessageObject.currentAccount).removeLoadingVideo(currentMessageObject.getDocument(), true, false);
             }
         } else if (playbackState == ExoPlayer.STATE_BUFFERING) {
-            if (playWhenReady && currentMessageObject != null && currentMessageObject.isVideo()) {
+            if (playWhenReady && currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) {
                 if (playerWasReady) {
                     setLoadingRunnable.run();
                 } else {
@@ -11335,7 +11347,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 continue;
             }
             MessageObject messageObject = imagesArr.get(index);
-            if (!messageObject.isVideo() && !messageObject.isYouTubeVideo()) {
+            if (!mxIsVideoMessage(messageObject) && !messageObject.isYouTubeVideo()) {
                 fullscreenButton[b].setVisibility(View.INVISIBLE);
                 continue;
             }
@@ -15059,7 +15071,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.dialogPhotosUpdate, dialogPhotos);
             }
         }
-        if (currentMessageObject != null && currentMessageObject.isVideo() || currentBotInlineResult != null && (currentBotInlineResult.type.equals("video") || MessageObject.isVideoDocument(currentBotInlineResult.document)) || (pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(index) || pageBlocksAdapter.isHardwarePlayer(index))) || (sendPhotoType == SELECT_TYPE_NO_SELECT && ((MediaController.PhotoEntry)imagesArrLocals.get(index)).isVideo)) {
+        if (currentMessageObject != null && mxIsVideoMessage(currentMessageObject) || currentBotInlineResult != null && (currentBotInlineResult.type.equals("video") || MessageObject.isVideoDocument(currentBotInlineResult.document)) || (pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(index) || pageBlocksAdapter.isHardwarePlayer(index))) || (sendPhotoType == SELECT_TYPE_NO_SELECT && ((MediaController.PhotoEntry)imagesArrLocals.get(index)).isVideo)) {
             playerAutoStarted = true;
             onActionClick(false);
         } else if (!imagesArrLocals.isEmpty()) {
@@ -15156,7 +15168,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             newMessageObject = imagesArr.get(switchingToIndex);
             newMessageObject.updateTranslation();
             isLivePhoto = newMessageObject.isLivePhoto();
-            isVideo = newMessageObject.isVideo();
+            isVideo = mxIsVideoMessage(newMessageObject);
 
             title = FilteredSearchView.createFromInfoString(newMessageObject, opennedFromMedia && !openedFromProfile, 0);
             CharSequence subtitle = null;
@@ -15372,7 +15384,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     title = getString(R.string.AttachDocument);
                 } else if (newMessageObject.isLivePhoto()) {
                     title = getString(R.string.AttachLivePhoto);
-                } else if (newMessageObject.isVideo()) {
+                } else if (mxIsVideoMessage(newMessageObject)) {
                     title = getString(R.string.AttachVideo);
                 } else if (newMessageObject.isGif()) {
                     title = getString(R.string.AttachGif);
@@ -15384,7 +15396,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     countView.updateShow(false, animated);
                 }
                 title = MessageObject.getMedia(newMessageObject.messageOwner).title;
-            } else if (newMessageObject.isVideo()) {
+            } else if (mxIsVideoMessage(newMessageObject)) {
                 if (countView != null) {
                     countView.updateShow(false, animated);
                 }
@@ -15914,7 +15926,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         MessageObject.addUrlsByPattern(messageObject.isOutOwner(), message, true, 0, 0, true);
         MessageObject.addEntitiesToText(message, messageObject.messageOwner.translatedText.entities, messageObject.isOutOwner(), true, true, true);
-        if (messageObject.isVideo()) {
+        if (mxIsVideoMessage(messageObject)) {
             MessageObject.addUrlsByPattern(messageObject.isOutOwner(), message, true, 3, (int) messageObject.getDuration(), false);
         } else if (messageObject.isMusic() || messageObject.isVoice()) {
             MessageObject.addUrlsByPattern(messageObject.isOutOwner(), message, true, 4, (int) messageObject.getDuration(), false);
@@ -16323,7 +16335,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 newMessageObject.openedInViewer = true;
             }
             isLivePhoto = newMessageObject.isLivePhoto();
-            isVideo = newMessageObject.isVideo();
+            isVideo = mxIsVideoMessage(newMessageObject);
             if (newMessageObject.isSponsored()) {
                 AndroidUtilities.cancelRunOnUIThread(hideActionBarRunnable);
             }
@@ -16962,7 +16974,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             } else if (messageObject != null && !messageObject.messageOwner.entities.isEmpty()) {
                 Spannable spannableString = new SpannableString(caption);
                 messageObject.addEntitiesToText(spannableString, true, false);
-                if (messageObject.isVideo()) {
+                if (mxIsVideoMessage(messageObject)) {
                     MessageObject.addUrlsByPattern(messageObject.isOutOwner(), spannableString, false, 3, (int) messageObject.getDuration(), false);
                 }
                 str = Emoji.replaceEmoji(spannableString, captionTextView.getPaint().getFontMetricsInt(), false);
@@ -17065,7 +17077,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     TLRPC.Message finalMessage = messageObject.messageOwner;
                     f2Resolver = () -> FileLoader.getInstance(currentAccount).getPathToMessage(finalMessage);
                 }
-                if (messageObject.isVideo()) {
+                if (mxIsVideoMessage(messageObject)) {
                     canStream = SharedConfig.streamMedia && messageObject.canStreamVideo() && !DialogObject.isEncryptedDialog(messageObject.getDialogId()) || messageObject.hasVideoQualities();
                     isVideo = true;
                 }
@@ -17465,7 +17477,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 if (!TextUtils.isEmpty(restrictionReason)) {
                     imageReceiver.setImageBitmap(parentActivity.getResources().getDrawable(R.drawable.photoview_placeholder));
                     return;
-                } else if (messageObject.isVideo()) {
+                } else if (mxIsVideoMessage(messageObject)) {
                     if (messageObject.photoThumbs != null && !messageObject.photoThumbs.isEmpty()) {
                         ImageReceiver.BitmapHolder placeHolder = null;
                         if (currentThumb != null && imageReceiver == centerImage) {
@@ -17908,7 +17920,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             messageObject = currentMessageObject;
             canEdit = currentMessageObject.canEditMedia() && !currentMessageObject.isDocument();
             capReplace = canEdit && currentMessageObject.isOutOwner();
-            isVideo = currentMessageObject.isVideo();
+            isVideo = mxIsVideoMessage(currentMessageObject);
             if (!TextUtils.isEmpty(currentMessageObject.messageOwner.attachPath)) {
                 file = new File(currentMessageObject.messageOwner.attachPath);
                 if (!file.exists()) {
@@ -18254,7 +18266,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (messageObject != null) {
                 currentAnimation = object.allowTakeAnimation ? object.imageReceiver.getAnimation() : null;
                 if (currentAnimation != null) {
-                    if (messageObject.isVideo()) {
+                    if (mxIsVideoMessage(messageObject)) {
                         object.imageReceiver.setAllowStartAnimation(false);
                         object.imageReceiver.stopAnimation();
                         if (MediaController.getInstance().isPlayingMessage(messageObject)) {
@@ -19852,7 +19864,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return false;
         }
 
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
             if (mxHandleTouch(ev)) {
                 return true;
             }
@@ -20412,7 +20424,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private boolean shouldMessageObjectAutoPlayed(MessageObject messageObject) {
-        return messageObject != null && messageObject.isVideo() && (messageObject.mediaExists || messageObject.attachPathExists || messageObject.hasVideoQualities() || messageObject.canStreamVideo() && SharedConfig.streamMedia) && SharedConfig.isAutoplayVideo();
+        return messageObject != null && mxIsVideoMessage(messageObject) && (messageObject.mediaExists || messageObject.attachPathExists || messageObject.hasVideoQualities() || messageObject.canStreamVideo() && SharedConfig.streamMedia) && SharedConfig.isAutoplayVideo();
     }
 
     private boolean isPageBlocksNoForwards(PageBlocksAdapter adapter) {
@@ -21573,7 +21585,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 if (file == null || !file.exists()) {
                     file = null;
-                    if (currentMessageObject.isVideo() && (currentMessageObject.hasVideoQualities() || SharedConfig.streamMedia) && !DialogObject.isEncryptedDialog(currentMessageObject.getDialogId()) && currentMessageObject.canStreamVideo()) {
+                    if (mxIsVideoMessage(currentMessageObject) && (currentMessageObject.hasVideoQualities() || SharedConfig.streamMedia) && !DialogObject.isEncryptedDialog(currentMessageObject.getDialogId()) && currentMessageObject.canStreamVideo()) {
                         final int reference = FileLoader.getInstance(currentMessageObject.currentAccount).getFileReference(currentMessageObject);
 
                         videoUrises = new ArrayList<>();
@@ -21686,7 +21698,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             float x = e.getX();
             int side = Math.min(135, containerView.getMeasuredWidth() / 8);
             if (x < side || x > containerView.getMeasuredWidth() - side) {
-                return currentMessageObject == null || (currentMessageObject.isVideo() || photoViewerWebView != null && photoViewerWebView.isControllable()) && (SystemClock.elapsedRealtime() - lastPhotoSetTime) >= 500 && canDoubleTapSeekVideo(e);
+                return currentMessageObject == null || (mxIsVideoMessage(currentMessageObject) || photoViewerWebView != null && photoViewerWebView.isControllable()) && (SystemClock.elapsedRealtime() - lastPhotoSetTime) >= 500 && canDoubleTapSeekVideo(e);
             }
         }
         return true;
@@ -21739,7 +21751,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
             if (!mxLongPressActive) {
                 mxLongPressActive = true;
                 mxSavedSpeed = currentVideoSpeed;
@@ -21906,7 +21918,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (videoPlayer != null && isCurrentVideo && aspectRatioFrameLayout != null && aspectRatioFrameLayout.getVisibility() == View.VISIBLE
                     && !videoPlayer.isStreaming()
-                    && currentMessageObject != null && (currentMessageObject.isGif() || currentMessageObject.isRoundVideo() || currentMessageObject.isVideo())) {
+                    && currentMessageObject != null && (currentMessageObject.isGif() || currentMessageObject.isRoundVideo() || mxIsVideoMessage(currentMessageObject))) {
                 manuallyPaused = true;
                 toggleVideoPlayer();
                 return true;
@@ -21959,7 +21971,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     @Override
     public boolean onDoubleTap(MotionEvent e) {
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && currentMessageObject.isVideo() && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
+        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
             if (videoPlayer.isPlaying()) {
                 pauseVideoOrWeb();
                 photoProgressViews[0].setBackgroundState(PROGRESS_PLAY, true, true);

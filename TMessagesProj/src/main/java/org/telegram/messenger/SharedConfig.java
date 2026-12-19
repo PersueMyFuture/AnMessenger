@@ -295,7 +295,7 @@ public class SharedConfig {
     public static boolean inappCamera = true;
     public static boolean noSoundHintShowed = false;
     public static boolean streamMedia = true;
-    public static boolean streamAllVideo = false;
+    public static boolean streamAllVideo = true;
     public static boolean streamMkv = false;
     public static boolean saveStreamMedia = true;
     public static boolean pauseMusicOnRecord = false;
@@ -645,7 +645,7 @@ public class SharedConfig {
             // compact mode is still in development: private beta only
             compactMode = preferences.getBoolean("compactMode", false);
             forceDisableTabletMode = preferences.getBoolean("forceDisableTabletMode", false);
-            streamAllVideo = preferences.getBoolean("streamAllVideo", BuildVars.DEBUG_VERSION);
+            streamAllVideo = preferences.getBoolean("streamAllVideo", true);
             streamMkv = preferences.getBoolean("streamMkv", false);
             suggestStickers = preferences.getInt("suggestStickers", 0);
             suggestAnimatedEmoji = preferences.getBoolean("suggestAnimatedEmoji", true);

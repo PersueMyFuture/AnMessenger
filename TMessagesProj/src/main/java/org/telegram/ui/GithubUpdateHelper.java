@@ -62,14 +62,24 @@ public class GithubUpdateHelper {
     }
 
     public static UpdateInfo fetchUpdate() {
-        String pkg = ApplicationLoader.applicationContext.getPackageName();
+        final String pkg = ApplicationLoader.applicationContext.getPackageName();
+        final UpdateInfo[] res = new UpdateInfo[3];
+        Thread[] threads = {
+                new Thread(() -> res[0] = fetchFromJsDelivr(pkg)),
+                new Thread(() -> res[1] = fetchFromApi(pkg)),
+                new Thread(() -> res[2] = fetchFromAtom(pkg))
+        };
+        for (Thread t : threads) { t.setDaemon(true); t.start(); }
+        long deadline = System.currentTimeMillis() + 4500;
+        for (Thread t : threads) {
+            long left = deadline - System.currentTimeMillis();
+            if (left <= 0) break;
+            try { t.join(left); } catch (Throwable ignore) {}
+        }
         UpdateInfo best = null;
-        UpdateInfo r = fetchFromJsDelivr(pkg);
-        if (r != null) best = r;
-        r = fetchFromApi(pkg);
-        if (r != null && (best == null || tagNumber(r.tag) > tagNumber(best.tag))) best = r;
-        r = fetchFromAtom(pkg);
-        if (r != null && (best == null || tagNumber(r.tag) > tagNumber(best.tag))) best = r;
+        for (UpdateInfo r : res) {
+            if (r != null && (best == null || tagNumber(r.tag) > tagNumber(best.tag))) best = r;
+        }
         return best;
     }
 
@@ -104,8 +114,8 @@ public class GithubUpdateHelper {
         for (String prefix : prefixes) {
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(prefix + path).openConnection();
-                conn.setConnectTimeout(6000);
-                conn.setReadTimeout(6000);
+                conn.setConnectTimeout(3500);
+                conn.setReadTimeout(3500);
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "TelegramAndroid");
                 if (conn.getResponseCode() != 200) { conn.disconnect(); continue; }
@@ -139,8 +149,8 @@ public class GithubUpdateHelper {
     private static UpdateInfo fetchFromJsDelivr(String pkg) {
         try {
             HttpURLConnection conn = (HttpURLConnection) new URL("https://cdn.jsdelivr.net/gh/PersueMyFuture/TelegramWeb@release-info/release.json").openConnection();
-            conn.setConnectTimeout(6000);
-            conn.setReadTimeout(6000);
+            conn.setConnectTimeout(3500);
+            conn.setReadTimeout(3500);
             conn.setInstanceFollowRedirects(true);
             conn.setRequestProperty("User-Agent", "TelegramAndroid");
             if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }
@@ -169,8 +179,8 @@ public class GithubUpdateHelper {
         try {
             URL url = new URL("https://api.github.com/repos/PersueMyFuture/TelegramWeb/releases?per_page=20");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
-            conn.setConnectTimeout(5000);
-            conn.setReadTimeout(8000);
+            conn.setConnectTimeout(4000);
+            conn.setReadTimeout(5000);
             conn.setRequestProperty("Accept", "application/vnd.github+json");
             conn.setRequestProperty("User-Agent", "TelegramAndroid");
             if (conn.getResponseCode() != 200) { conn.disconnect(); return null; }

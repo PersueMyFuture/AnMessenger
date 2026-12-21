@@ -2037,6 +2037,39 @@ public class ChatActivity extends BaseFragment implements
             return true;
         }
 
+        private boolean isMediaMessageForReader(MessageObject messageObject) {
+            return messageObject != null && (messageObject.isPhoto() || messageObject.isVideo() || messageObject.isDocument()
+                    || messageObject.isGif() || messageObject.isVoice() || messageObject.isRoundVideo()
+                    || messageObject.isMusic() || messageObject.isSticker());
+        }
+
+        private boolean hasMediaForReader(ArrayList<MessageObject> mediaMessages) {
+            if (mediaMessages == null) return false;
+            for (MessageObject m : mediaMessages) {
+                if (m != null && m.messageOwner != null && m.messageOwner.media != null
+                        && (m.messageOwner.media.photo != null || (m.messageOwner.media.document != null && MessageObject.isVideoDocument(m.messageOwner.media.document)))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private CharSequence getFullTextForReader(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
+            if (messageObject == null) return "";
+            CharSequence caption = messageObject.caption;
+            if (textIsEmpty(caption) && mediaMessages != null) {
+                for (MessageObject m : mediaMessages) {
+                    if (m != null && !textIsEmpty(m.caption)) {
+                        caption = m.caption;
+                        break;
+                    }
+                }
+            }
+            if (!textIsEmpty(caption)) return caption;
+            if (isMediaMessageForReader(messageObject)) return "";
+            return messageObject.messageText == null ? "" : messageObject.messageText;
+        }
+
         @Override
         public void onDoubleTap(View view, int position, float x, float y) {
             if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
@@ -2054,24 +2087,19 @@ public class ChatActivity extends BaseFragment implements
                 return;
             }
             if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()) {
-                CharSequence fullText = messageObject.messageText;
-                if (textIsEmpty(fullText)) {
-                    fullText = messageObject.caption;
+                final ArrayList<MessageObject> mediaMessages = new ArrayList<>();
+                if (view instanceof ChatMessageCell) {
+                    MessageObject.GroupedMessages group = ((ChatMessageCell) view).getCurrentMessagesGroup();
+                    if (group != null && group.messages != null && !group.messages.isEmpty()) {
+                        mediaMessages.addAll(group.messages);
+                    }
                 }
-                if (!textIsEmpty(fullText)) {
-                    final MessageObject targetMessage = messageObject;
-                    final CharSequence finalText = fullText;
-                    final ArrayList<MessageObject> mediaMessages = new ArrayList<>();
-                    if (view instanceof ChatMessageCell) {
-                        MessageObject.GroupedMessages group = ((ChatMessageCell) view).getCurrentMessagesGroup();
-                        if (group != null && group.messages != null && !group.messages.isEmpty()) {
-                            mediaMessages.addAll(group.messages);
-                        }
-                    }
-                    if (mediaMessages.isEmpty()) {
-                        mediaMessages.add(messageObject);
-                    }
-                    openMessageMarkdownReader(targetMessage, finalText, mediaMessages);
+                if (mediaMessages.isEmpty()) {
+                    mediaMessages.add(messageObject);
+                }
+                CharSequence fullText = getFullTextForReader(messageObject, mediaMessages);
+                if (!textIsEmpty(fullText) || !mediaMessages.isEmpty() && hasMediaForReader(mediaMessages)) {
+                    openMessageMarkdownReader(messageObject, fullText == null ? "" : fullText, mediaMessages);
                     return;
                 }
             }
@@ -48344,7 +48372,7 @@ public class ChatActivity extends BaseFragment implements
                 () -> { dismiss.run(); openForwardForMessage(messageObject); },
                 () -> AndroidUtilities.addToClipboard(text),
                 () -> saveMessageToSaved(messageObject),
-                () -> { dismiss.run(); translateMessageObject(messageObject); },
+                () -> translateMessageObject(messageObject),
                 () -> { dismiss.run(); showReminderPicker(messageObject); }
         };
         String[] labels = {"转发", "复制", "收藏", "翻译", "定时提醒"};
@@ -48484,8 +48512,14 @@ public class ChatActivity extends BaseFragment implements
 
     private void translateMessageObject(MessageObject messageObject) {
         if (messageObject == null) return;
-        CharSequence text = messageObject.messageText;
-        if (text == null || text.length() == 0) text = messageObject.caption;
+        CharSequence text = messageObject.caption;
+        if (text == null || text.length() == 0) {
+            if (messageObject.isPhoto() || messageObject.isVideo() || messageObject.isDocument() || messageObject.isGif()
+                    || messageObject.isVoice() || messageObject.isRoundVideo() || messageObject.isMusic() || messageObject.isSticker()) {
+                return;
+            }
+            text = messageObject.messageText;
+        }
         if (text == null || text.length() == 0) return;
         ArrayList<TLRPC.MessageEntity> entities = messageObject.messageOwner != null ? messageObject.messageOwner.entities : null;
         TranslateAlert2.showAlert(getContext(), this, currentAccount, "und", TranslateAlert2.getToLanguage(), text, entities, isPeerNoForwards() || (messageObject.messageOwner != null && messageObject.messageOwner.noforwards), null, null);

@@ -275,6 +275,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
     private boolean isVisible;
     private boolean collapsed;
+    private boolean fullScreenSheet;
     private boolean attachedToWindow;
 
     private int currentAccount;
@@ -5613,6 +5614,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 anchor = url.substring(index + 1);
             }
         }
+        fullScreenSheet = webpage != null && webpage.cached_page != null && webpage.cached_page.local != null;
 
         final boolean openingAbove = sheet != null && !pagesStack.isEmpty();
 
@@ -7903,241 +7905,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             return firstFrameRendered;
         }
 
-        private float mxDownX, mxDownY, mxStartBrightness, mxSavedSpeed = 1f;
-        private long mxStartPos, mxSeekTarget;
-        private int mxGestureMode, mxMaxVolume, mxStartVolume;
-        private boolean mxTouchActive, mxLongPressActive, mxConsumed, mxPendingTap, mxSecondTap;
-        private long mxLastTapTime;
-        private float mxLastTapX, mxLastTapY;
-        private Runnable mxLongPressRunnable, mxTapRunnable, mxHintHideRunnable;
-        private TextView mxHintView;
-
-        private boolean mxCanHandle() {
-            return org.telegram.messenger.OtherFeatures.isMxPlayerGestures() && parent.videoPlayer != null && parent.currentPlayer == this;
-        }
-
-        private void mxCancelLongPress() {
-            if (mxLongPressRunnable != null) {
-                AndroidUtilities.cancelRunOnUIThread(mxLongPressRunnable);
-                mxLongPressRunnable = null;
-            }
-        }
-
-        private void mxShowHint(String text) {
-            if (mxHintView == null) {
-                mxHintView = new TextView(getContext());
-                mxHintView.setIncludeFontPadding(false);
-                mxHintView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-                mxHintView.setTextColor(0xffffffff);
-                mxHintView.setTypeface(AndroidUtilities.bold());
-                mxHintView.setGravity(Gravity.CENTER);
-                mxHintView.setPadding(dp(16), dp(10), dp(16), dp(10));
-                mxHintView.setElevation(dp(20));
-                mxHintView.setTranslationZ(dp(20));
-                mxHintView.setClickable(false);
-                mxHintView.setFocusable(false);
-                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-                bg.setColor(0xB3000000);
-                bg.setCornerRadius(dp(10));
-                mxHintView.setBackground(bg);
-                addView(mxHintView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 0, 12, 0, 0));
-            }
-            mxHintView.setText(text);
-            mxHintView.setVisibility(VISIBLE);
-            mxHintView.bringToFront();
-        }
-
-        private void mxHideHint() {
-            if (mxHintView != null) mxHintView.setVisibility(GONE);
-        }
-
-        private void mxScheduleHideHint() {
-            if (mxHintHideRunnable != null) {
-                AndroidUtilities.cancelRunOnUIThread(mxHintHideRunnable);
-            }
-            mxHintHideRunnable = () -> {
-                mxHintHideRunnable = null;
-                if (!mxTouchActive) mxHideHint();
-            };
-            AndroidUtilities.runOnUIThread(mxHintHideRunnable, 800);
-        }
-
-        private boolean mxHandleTouch(MotionEvent event) {
-            if (!mxCanHandle()) return false;
-            int action = event.getActionMasked();
-            float x = event.getX(), y = event.getY();
-            if (action == MotionEvent.ACTION_DOWN) {
-                if (!imageView.isInsideImage(x, y)) return false;
-                if (buttonState == 0 || (buttonState != -1 && x >= buttonX && x <= buttonX + dp(48) && y >= buttonY && y <= buttonY + dp(48))) {
-                    return false;
-                }
-                long now = System.currentTimeMillis();
-                mxSecondTap = mxPendingTap && now - mxLastTapTime <= ViewConfiguration.getDoubleTapTimeout()
-                        && Math.abs(x - mxLastTapX) <= dp(40) && Math.abs(y - mxLastTapY) <= dp(40);
-                if (mxSecondTap && mxTapRunnable != null) {
-                    AndroidUtilities.cancelRunOnUIThread(mxTapRunnable);
-                    mxTapRunnable = null;
-                    mxPendingTap = false;
-                }
-                mxTouchActive = true;
-                mxConsumed = false;
-                mxLongPressActive = false;
-                mxGestureMode = 0;
-                if (mxHintHideRunnable != null) {
-                    AndroidUtilities.cancelRunOnUIThread(mxHintHideRunnable);
-                    mxHintHideRunnable = null;
-                }
-                mxDownX = x;
-                mxDownY = y;
-                mxStartPos = parent.videoPlayer.getCurrentPosition();
-                mxSeekTarget = mxStartPos;
-                ViewParent vp = getParent();
-                if (vp != null) vp.requestDisallowInterceptTouchEvent(true);
-                mxCancelLongPress();
-                mxLongPressRunnable = () -> {
-                    if (mxTouchActive && mxGestureMode == 0 && mxCanHandle()) {
-                        mxLongPressActive = true;
-                        mxSavedSpeed = 1f;
-                        parent.videoPlayer.setSpeed(Math.max(2f, mxSavedSpeed * 2f));
-                        mxShowHint("2x 播放");
-                    }
-                };
-                AndroidUtilities.runOnUIThread(mxLongPressRunnable, 300);
-                return true;
-            }
-            if (!mxTouchActive) return false;
-            if (action == MotionEvent.ACTION_MOVE) {
-                float dx = x - mxDownX, dy = y - mxDownY;
-                if (mxGestureMode == 0) {
-                    if (Math.abs(dx) > AndroidUtilities.touchSlop || Math.abs(dy) > AndroidUtilities.touchSlop) {
-                        mxCancelLongPress();
-                        if (mxTapRunnable != null) {
-                            AndroidUtilities.cancelRunOnUIThread(mxTapRunnable);
-                            mxTapRunnable = null;
-                        }
-                        mxPendingTap = false;
-                        mxSecondTap = false;
-                        if (Math.abs(dx) > Math.abs(dy)) {
-                            mxGestureMode = 1;
-                        } else {
-                            int w = Math.max(1, getWidth());
-                            if (mxDownX < w / 2f) {
-                                mxGestureMode = 2;
-                                float b = -1f;
-                                try {
-                                    if (getContext() instanceof Activity) {
-                                        b = ((Activity) getContext()).getWindow().getAttributes().screenBrightness;
-                                    }
-                                } catch (Throwable ignore) {}
-                                mxStartBrightness = b < 0 ? 0.5f : b;
-                            } else {
-                                mxGestureMode = 3;
-                                AudioManager am = (AudioManager) org.telegram.messenger.ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
-                                if (am != null) {
-                                    mxMaxVolume = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-                                    mxStartVolume = am.getStreamVolume(AudioManager.STREAM_MUSIC);
-                                }
-                            }
-                        }
-                        mxConsumed = true;
-                    } else {
-                        return true;
-                    }
-                }
-                int h = Math.max(1, getHeight());
-                if (mxGestureMode == 1) {
-                    long dur = parent.videoPlayer.getDuration();
-                    long span = dur <= 0 ? 60000 : Math.min(dur, 180000);
-                    long delta = (long) (dx / Math.max(1, getWidth()) * span);
-                    long max = dur <= 0 ? Long.MAX_VALUE : dur;
-                    mxSeekTarget = Math.max(0, Math.min(max, mxStartPos + delta));
-                    mxShowHint(formatMxTime(mxSeekTarget) + " / " + formatMxTime(dur <= 0 ? 0 : dur));
-                } else if (mxGestureMode == 2) {
-                    float b = Math.max(0f, Math.min(1f, mxStartBrightness - dy / (h * 0.6f)));
-                    try {
-                        if (getContext() instanceof Activity) {
-                            WindowManager.LayoutParams lp = ((Activity) getContext()).getWindow().getAttributes();
-                            lp.screenBrightness = b;
-                            ((Activity) getContext()).getWindow().setAttributes(lp);
-                        }
-                    } catch (Throwable ignore) {}
-                    mxShowHint("亮度 " + Math.round(b * 100) + "%");
-                } else if (mxGestureMode == 3) {
-                    float frac = -dy / (h * 0.6f);
-                    int v = (int) Math.round(mxStartVolume + frac * mxMaxVolume);
-                    v = Math.max(0, Math.min(mxMaxVolume, v));
-                    AudioManager am = (AudioManager) org.telegram.messenger.ApplicationLoader.applicationContext.getSystemService(Context.AUDIO_SERVICE);
-                    if (am != null) {
-                        try { am.setStreamVolume(AudioManager.STREAM_MUSIC, v, 0); } catch (Throwable ignore) {}
-                    }
-                    mxShowHint("音量 " + Math.round(v * 100f / Math.max(1, mxMaxVolume)) + "%");
-                }
-                return true;
-            }
-            if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
-                mxCancelLongPress();
-                if (mxGestureMode == 1) {
-                    long dur = parent.videoPlayer.getDuration();
-                    long max = dur <= 0 ? Long.MAX_VALUE : dur;
-                    long target = Math.max(0, Math.min(max, mxSeekTarget));
-                    mxStartPos = target;
-                    parent.videoPlayer.seekTo(target);
-                }
-                boolean wasLongPress = mxLongPressActive;
-                if (mxLongPressActive) {
-                    mxLongPressActive = false;
-                    parent.videoPlayer.setSpeed(mxSavedSpeed);
-                }
-                if (!wasLongPress && mxGestureMode == 0 && !mxConsumed && action == MotionEvent.ACTION_UP) {
-                    if (mxSecondTap) {
-                        mxSecondTap = false;
-                        if (parent.videoPlayer.isPlaying()) {
-                            parent.videoPlayer.pause();
-                            mxShowHint("已暂停");
-                        } else {
-                            parent.videoPlayer.play();
-                            mxShowHint("播放");
-                        }
-                    } else {
-                        mxPendingTap = true;
-                        mxLastTapTime = System.currentTimeMillis();
-                        mxLastTapX = x;
-                        mxLastTapY = y;
-                        mxTapRunnable = () -> {
-                            if (mxPendingTap) {
-                                mxPendingTap = false;
-                                if (currentBlock != null) {
-                                    parent.openPhoto(currentBlock, adapter);
-                                }
-                            }
-                        };
-                        AndroidUtilities.runOnUIThread(mxTapRunnable, ViewConfiguration.getDoubleTapTimeout());
-                    }
-                }
-                mxTouchActive = false;
-                mxGestureMode = 0;
-                mxConsumed = false;
-                mxScheduleHideHint();
-                return true;
-            }
-            return true;
-        }
-
-        private String formatMxTime(long ms) {
-            if (ms < 0) ms = 0;
-            long totalSec = ms / 1000;
-            long h = totalSec / 3600;
-            long m = (totalSec % 3600) / 60;
-            long sec = totalSec % 60;
-            if (h > 0) return String.format(java.util.Locale.US, "%02d:%02d:%02d", h, m, sec);
-            return String.format(java.util.Locale.US, "%02d:%02d", m, sec);
-        }
-
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (mxHandleTouch(event)) {
-                return true;
-            }
             // TODO: pass pinchToZoomHelper in IArticleViewer
 //            if (pinchToZoomHelper.checkPinchToZoom(event, this, imageView, aspectRationContainer, textureView, null)) {
 //                return true;
@@ -16128,7 +15897,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
     public class Sheet implements BaseFragment.AttachedSheet, BottomSheetTabsOverlay.Sheet {
         public final boolean halfSize() {
-            return true;
+            return !fullScreenSheet;
         }
 
         public final AnimationNotificationsLocker animationsLock = new AnimationNotificationsLocker();
@@ -16276,6 +16045,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         @Override
         public void dismiss(boolean tabs) {
+            if (fullScreenSheet) {
+                tabs = false;
+            }
             if (dismissing) return;
             dismissing = true;
             dismissingIntoTabs = tabs;

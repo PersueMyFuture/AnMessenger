@@ -1765,10 +1765,6 @@ public class ChatActivity extends BaseFragment implements
                 serviceSelectable = isServiceMessageSelectable(messageObject);
                 showMenu = messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL || actionCell.getMessageObject().type == MessageObject.TYPE_SUGGEST_PHOTO || actionCell.getMessageObject().isWallpaperAction() || actionCell.getMessageObject().type == MessageObject.TYPE_GIFT_STARS;
             }
-            if (serviceSelectable && !actionBar.isActionModeShowed() && !isReport()) {
-                startMultiselect(position);
-                return true;
-            }
             if (!actionBar.isActionModeShowed() && (!isReport() || showMenu)) {
                 result = createMenu(view, false, true, x, y, true, true);
             } else {
@@ -39307,7 +39303,8 @@ public class ChatActivity extends BaseFragment implements
                         MessageObject actionMessage = cell.getMessageObject();
                         int position = chatListView.getChildAdapterPosition(cell);
                         if (isServiceMessageSelectable(actionMessage)) {
-                            if (position != RecyclerView.NO_POSITION && !actionBar.isActionModeShowed()) {
+                            if (position != RecyclerView.NO_POSITION && !actionBar.isActionModeShowed() && !isReport()) {
+                                createMenu(cell, false, false, x, y, true, true);
                                 startMultiselect(position);
                                 return true;
                             }

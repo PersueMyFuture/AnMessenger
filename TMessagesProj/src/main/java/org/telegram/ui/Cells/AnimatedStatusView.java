@@ -10,7 +10,6 @@ import android.view.View;
 import androidx.annotation.NonNull;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.MediaDataController;
@@ -120,7 +119,7 @@ public class AnimatedStatusView extends View {
     }
 
     public void animateChange(ReactionsLayoutInBubble.VisibleReaction react) {
-        if (react == null || OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+        if (react == null) {
             detach();
             return;
         }

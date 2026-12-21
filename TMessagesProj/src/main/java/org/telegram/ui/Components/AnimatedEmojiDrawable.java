@@ -38,7 +38,6 @@ import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
-import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.SvgHelper;
 import org.telegram.messenger.UserConfig;
@@ -613,9 +612,6 @@ public class AnimatedEmojiDrawable extends Drawable {
         if (cacheType == CACHE_TYPE_ALERT_PREVIEW_LARGE_140 || cacheType == CACHE_TYPE_ALERT_PREVIEW_LARGE_50) {
             onlyStaticPreview = false;
         }
-        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
-            onlyStaticPreview = true;
-        }
         String filter = sizedp + "_" + sizedp;
         if (cacheType == CACHE_TYPE_RENDERING_VIDEO) {
             filter += "_d_nostream";
@@ -702,7 +698,7 @@ public class AnimatedEmojiDrawable extends Drawable {
             imageReceiver.setLayerNum(6656);
         }
         imageReceiver.setAspectFit(true);
-        if (cacheType == CACHE_TYPE_RENDERING_VIDEO || cacheType == CACHE_TYPE_NOANIMATE_FOLDER || cacheType == CACHE_TYPE_SAVED_REACTION || cacheType == STANDARD_LOTTIE_FRAME || cacheType == CACHE_TYPE_TAB_STRIP || cacheType == CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP || cacheType == CACHE_TYPE_TOGGLEABLE_EDIT && disabledToggleableAnimations || OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+        if (cacheType == CACHE_TYPE_RENDERING_VIDEO || cacheType == CACHE_TYPE_NOANIMATE_FOLDER || cacheType == CACHE_TYPE_SAVED_REACTION || cacheType == STANDARD_LOTTIE_FRAME || cacheType == CACHE_TYPE_TAB_STRIP || cacheType == CACHE_TYPE_ALERT_PREVIEW_TAB_STRIP || cacheType == CACHE_TYPE_TOGGLEABLE_EDIT && disabledToggleableAnimations) {
             imageReceiver.setAllowStartAnimation(false);
             imageReceiver.setAllowStartLottieAnimation(false);
             imageReceiver.setAutoRepeat(0);
@@ -723,29 +719,8 @@ public class AnimatedEmojiDrawable extends Drawable {
         invalidate();
     }
 
-    public static void freezeAllAnimationsAndClearCache() {
-        if (globalEmojiCache != null) {
-            for (int i = 0; i < globalEmojiCache.size(); i++) {
-                LongSparseArray<AnimatedEmojiDrawable> cache = globalEmojiCache.valueAt(i);
-                if (cache == null) continue;
-                for (int j = 0; j < cache.size(); j++) {
-                    AnimatedEmojiDrawable drawable = cache.valueAt(j);
-                    if (drawable == null || drawable.imageReceiver == null) continue;
-                    drawable.imageReceiver.setAllowStartAnimation(false);
-                    drawable.imageReceiver.setAllowStartLottieAnimation(false);
-                    drawable.imageReceiver.setAutoRepeat(0);
-                    drawable.imageReceiver.stopAnimation();
-                }
-            }
-            globalEmojiCache.clear();
-        }
-    }
-
     private static boolean disabledToggleableAnimations;
     public static void toggleAnimations(int currentAccount, boolean enabled) {
-        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
-            enabled = false;
-        }
         if (disabledToggleableAnimations == (!enabled)) return;
         disabledToggleableAnimations = !enabled;
         if (globalEmojiCache == null) return;
@@ -1206,9 +1181,6 @@ public class AnimatedEmojiDrawable extends Drawable {
         }
 
         public void play() {
-            if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
-                return;
-            }
             if (getDrawable() instanceof AnimatedEmojiDrawable) {
                 AnimatedEmojiDrawable drawable = (AnimatedEmojiDrawable) getDrawable();
                 ImageReceiver imageReceiver = drawable.getImageReceiver();

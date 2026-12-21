@@ -5,7 +5,6 @@ import android.graphics.Rect;
 import android.view.View;
 
 import org.telegram.messenger.AndroidUtilities;
-import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LiteMode;
@@ -69,12 +68,6 @@ public class AnimatedEmojiEffect {
     long lastGenerateTime;
 
     public void draw(Canvas canvas) {
-        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
-            if (parentView != null) {
-                parentView.invalidate();
-            }
-            return;
-        }
         if (!longAnimation) {
             if (firsDraw) {
                 for (int i = 0; i < 7; i++) {
@@ -125,15 +118,12 @@ public class AnimatedEmojiEffect {
     }
 
     public boolean isDone() {
-        return OtherFeatures.isFreezeAnimatedEmojiEnabled() || System.currentTimeMillis() - startTime > 2500;
+        return System.currentTimeMillis() - startTime > 2500;
     }
 
     public void setView(View view) {
         animatedEmojiDrawable.addView(view);
         parentView = view;
-        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
-            return;
-        }
         if (effectImageReceiver != null && showGeneric) {
             effectImageReceiver.onAttachedToWindow();
             TLRPC.Document document = animatedEmojiDrawable.getDocument();

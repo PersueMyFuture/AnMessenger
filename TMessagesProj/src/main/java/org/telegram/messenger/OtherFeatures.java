@@ -53,7 +53,6 @@ public class OtherFeatures {
     public static final String KEY_ONLINE_DOT = "other_online_dot";
     public static final String KEY_HIDE_REACTIONS = "other_hide_reactions";
     public static final String KEY_ALWAYS_SHOW_PAGEDOWN = "other_always_show_pagedown";
-    public static final String KEY_FREEZE_ANIMATED_EMOJI = "other_freeze_animated_emoji";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -592,14 +591,6 @@ public class OtherFeatures {
 
     public static void setAlwaysShowPagedownEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_ALWAYS_SHOW_PAGEDOWN, value).apply();
-    }
-
-    public static boolean isFreezeAnimatedEmojiEnabled() {
-        return prefs().getBoolean(KEY_FREEZE_ANIMATED_EMOJI, false);
-    }
-
-    public static void setFreezeAnimatedEmojiEnabled(boolean value) {
-        prefs().edit().putBoolean(KEY_FREEZE_ANIMATED_EMOJI, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

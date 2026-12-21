@@ -1312,7 +1312,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
 
             if (currentChildView != null && (!interceptedByChild || suppressPressAfterChildConsumed)) {
-                gestureDetector.setIsLongpressEnabled(currentChildView instanceof org.telegram.ui.Cells.ChatActionCell);
+                gestureDetector.setIsLongpressEnabled(!interceptedByChild && (onItemLongClickListener != null || onItemLongClickListenerExtended != null));
                 try {
                     gestureDetector.onTouchEvent(event);
                 } catch (Exception e) {

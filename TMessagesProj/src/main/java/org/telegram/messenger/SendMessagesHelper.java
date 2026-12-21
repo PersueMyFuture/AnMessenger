@@ -2250,6 +2250,23 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
         int video_timestamp,
         long payStars,
         long monoForumPeerId,
+        MessageSuggestionParams suggestionParams
+    ) {
+        return sendMessage(messages, peer, forwardFromMyName, hideCaption, notify, scheduleDate, scheduleRepeatPeriod, replyToTopMsg, video_timestamp, payStars, monoForumPeerId, suggestionParams, null);
+    }
+
+    public int sendMessage(
+        ArrayList<MessageObject> messages,
+        final long peer,
+        boolean forwardFromMyName,
+        boolean hideCaption,
+        boolean notify,
+        int scheduleDate,
+        int scheduleRepeatPeriod,
+        MessageObject replyToTopMsg,
+        int video_timestamp,
+        long payStars,
+        long monoForumPeerId,
         MessageSuggestionParams suggestionParams,
         final Runnable onForwarded
     ) {

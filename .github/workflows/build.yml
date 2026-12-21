@@ -370,7 +370,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: build
-    if: ${{ always() }}
+    if: ${{ success() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -403,6 +403,14 @@ jobs:
           mkdir -p release-assets
           ls -lh release-assets/ || true
           echo "APK count: $(find release-assets -name '*.apk' | wc -l)"
+
+      - name: Verify all APKs were built
+        run: |
+          COUNT=$(find release-assets -name '*.apk' | wc -l)
+          if [ "$COUNT" -lt 3 ]; then
+            echo "Expected 3 APKs, got $COUNT"
+            exit 1
+          fi
 
       - name: Generate release body
         env:

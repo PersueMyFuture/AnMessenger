@@ -6,6 +6,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.graphics.Canvas;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -15,6 +16,7 @@ import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
 import org.telegram.ui.LaunchActivity;
+import org.telegram.ui.ActionBar.Theme;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -46,6 +48,8 @@ public class OtherFeatures {
     public static final String KEY_DISABLE_UNARCHIVE_SWIPE = "other_disable_unarchive_swipe";
     public static final String KEY_READ_TIME = "other_read_time";
     public static final String KEY_DND_LAST_NOTIFIED_STATE = "other_dnd_last_notified_state";
+    public static final String KEY_BUBBLE_AVATARS = "other_bubble_avatars";
+    public static final String KEY_ONLINE_DOT = "other_online_dot";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -544,5 +548,31 @@ public class OtherFeatures {
             manager.notify(DND_SUMMARY_ID, builder.build());
         } catch (Throwable ignore) {
         }
+    }
+
+    public static boolean isBubbleAvatarsEnabled() {
+        return prefs().getBoolean(KEY_BUBBLE_AVATARS, true);
+    }
+
+    public static void setBubbleAvatarsEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_BUBBLE_AVATARS, value).apply();
+    }
+
+    public static boolean isOnlineDotEnabled() {
+        return prefs().getBoolean(KEY_ONLINE_DOT, true);
+    }
+
+    public static void setOnlineDotEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_ONLINE_DOT, value).apply();
+    }
+
+    public static void drawOnlineDot(Canvas canvas, float cx, float cy) {
+        if (canvas == null) return;
+        final android.graphics.Paint paint = Theme.dialogs_onlineCirclePaint;
+        paint.setStyle(android.graphics.Paint.Style.FILL);
+        paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        canvas.drawCircle(cx, cy, AndroidUtilities.dp(6.8f), paint);
+        paint.setColor(Theme.getColor(Theme.key_chats_onlineCircle));
+        canvas.drawCircle(cx, cy, AndroidUtilities.dp(4.8f), paint);
     }
 }

@@ -6474,7 +6474,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             hasNewLineForTime = false;
             flipImage = false;
             isThreadPost = isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
-            isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge);
+            isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge || org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled());
             boolean drawAvatar = needDrawAvatar();
             if ((messageObject.customAvatarDrawable != null || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) && !isCompactIn()) {
                 isAvatarVisible = true;
@@ -12359,6 +12359,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         int currentSize = getMeasuredHeight() + (getMeasuredWidth() << 16);
         if (lastSize != currentSize || !wasLayout || forcedLayout) {
             layoutWidth = getMeasuredWidth();
+            if (isAvatarVisible && currentMessageObject != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
+                layoutWidth -= dp(54);
+            }
             layoutHeight = getMeasuredHeight() - substractBackgroundHeight - getPaddingTop() - getPaddingBottom() - additionalPaddingHeight;
             if (timeTextWidth < 0) {
                 timeTextWidth = dp(10);
@@ -12439,7 +12442,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             }
 
             if (isAvatarVisible) {
-                avatarImage.setImageCoords(dp(currentMessageObject.isRepostPreview ? 15 : 6), avatarImage.getImageY(), dp(currentMessageObject.isRepostPreview ? 36 : 42), dp(currentMessageObject.isRepostPreview ? 36 : 42));
+                int avatarSize = dp(currentMessageObject.isRepostPreview ? 36 : 42);
+                int avatarX = (currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) ? layoutWidth + dp(6) : dp(currentMessageObject.isRepostPreview ? 15 : 6);
+                avatarImage.setImageCoords(avatarX, avatarImage.getImageY(), avatarSize, avatarSize);
             }
 
             if (currentMessageObject.type == MessageObject.TYPE_EXTENDED_MEDIA_PREVIEW && currentUnlockString != null) {
@@ -18055,7 +18060,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentBackgroundShadowDrawable = currentBackgroundDrawable.getShadowDrawable();
             }
 
-            backgroundDrawableLeft = dp(isSideMenuEnabled && !isCompactLayout() ? ChatActivity.SIDE_MENU_WIDTH : (isChat || currentMessageObject != null && (currentMessageObject.isRepostPreview || currentMessageObject.forceAvatar || currentMessageObject.messageOwner.guestchat_via_from != null) || currentMessageObject.getDialogId() == UserObject.VERIFY) && isAvatarVisible ? 48 : 0) + dp(!mediaBackground ? 3 : 9) + getCompactInShift();
+            backgroundDrawableLeft = dp(isSideMenuEnabled && !isCompactLayout() ? ChatActivity.SIDE_MENU_WIDTH : isAvatarVisible && currentMessageObject != null && !currentMessageObject.isOutOwner() ? 48 : 0) + dp(!mediaBackground ? 3 : 9) + getCompactInShift();
             backgroundDrawableRight = backgroundWidth - (mediaBackground ? 0 : dp(3));
             if (currentMessagesGroup != null && !currentMessagesGroup.isDocuments) {
                 if (!currentPosition.edge) {
@@ -24514,6 +24519,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private boolean needDrawAvatarIgnoringCompact() {
         return (
+            (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && !isSavedPreviewChat && !isCompactIn() && currentMessageObject != null && !currentMessageObject.isRepostPreview && !currentMessageObject.isSponsored() && (currentMessageObject.isOutOwner() || !isChat)) ||
             isChat && !isSavedPreviewChat && (!isThreadPost || isForum) && (
                 currentMessageObject != null && !currentMessageObject.isOutOwner() && currentMessageObject.needDrawAvatar()
             ) ||

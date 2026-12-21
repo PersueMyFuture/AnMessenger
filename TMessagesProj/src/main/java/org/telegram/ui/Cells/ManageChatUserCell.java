@@ -101,6 +101,12 @@ public class ManageChatUserCell extends FrameLayout implements Theme.Colorable {
                 } else {
                     super.onDraw(canvas);
                 }
+                if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled() && currentObject instanceof org.telegram.tgnet.TLRPC.User) {
+                    org.telegram.tgnet.TLRPC.User dotUser = (org.telegram.tgnet.TLRPC.User) currentObject;
+                    if (dotUser.status instanceof org.telegram.tgnet.TLRPC.TL_userStatusOnline) {
+                        org.telegram.messenger.OtherFeatures.drawOnlineDot(canvas, getMeasuredWidth() - AndroidUtilities.dp(8), getMeasuredHeight() - AndroidUtilities.dp(8));
+                    }
+                }
             }
         };
         avatarImageView.setRoundRadius(AndroidUtilities.dp(23));

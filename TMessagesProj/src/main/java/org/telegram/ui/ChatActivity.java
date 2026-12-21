@@ -6595,6 +6595,14 @@ public class ChatActivity extends BaseFragment implements
                             canvas.translate(dp(24) * getSideMenuAlpha(), 0f);
                         }
                         imageReceiver.draw(canvas);
+                        if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled()) {
+                            final org.telegram.tgnet.TLRPC.User dotUser = MessagesController.getInstance(currentAccount).getUser(message.getFromChatId());
+                            if (dotUser != null && dotUser.status instanceof org.telegram.tgnet.TLRPC.TL_userStatusOnline) {
+                                org.telegram.messenger.OtherFeatures.drawOnlineDot(canvas,
+                                        imageReceiver.getImageX() + imageReceiver.getImageWidth() * 0.78f,
+                                        imageReceiver.getImageY() + imageReceiver.getImageHeight() * 0.78f);
+                            }
+                        }
                         canvas.restore();
 
                         if (!replaceAnimation && child.getTranslationY() != 0) {

@@ -24534,7 +24534,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private boolean needDrawAvatarIgnoringCompact() {
         return (
-            (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && !isSavedPreviewChat && !isCompactIn() && currentMessageObject != null && !currentMessageObject.isRepostPreview && !currentMessageObject.isSponsored() && (currentMessageObject.isOutOwner() || !isChat)) ||
+            (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && !isSavedPreviewChat && !isCompactIn() && currentMessageObject != null && !currentMessageObject.isRepostPreview && !currentMessageObject.isSponsored() && (currentMessageObject.isOutOwner() || !isChat || currentMessageObject.isFromChannel())) ||
             isChat && !isSavedPreviewChat && (!isThreadPost || isForum) && (
                 currentMessageObject != null && !currentMessageObject.isOutOwner() && currentMessageObject.needDrawAvatar()
             ) ||

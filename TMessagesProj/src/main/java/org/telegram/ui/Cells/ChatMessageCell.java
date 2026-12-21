@@ -15837,8 +15837,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             if (rt > 0) {
                 java.util.Calendar cal = java.util.Calendar.getInstance();
                 cal.setTimeInMillis(rt);
-                String rtStr = String.format(java.util.Locale.US, " · 已读 %02d:%02d", cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE));
-                currentTimeString = TextUtils.concat(currentTimeString == null ? "" : currentTimeString, rtStr);
+                String rtStr = String.format(java.util.Locale.US, "已读 %02d:%02d · ", cal.get(java.util.Calendar.HOUR_OF_DAY), cal.get(java.util.Calendar.MINUTE));
+                currentTimeString = TextUtils.concat(rtStr, currentTimeString == null ? "" : currentTimeString);
             }
         }
         timeTextWidth = timeWidth = (int) Math.ceil(Theme.chat_timePaint.measureText(currentTimeString, 0, currentTimeString == null ? 0 : currentTimeString.length()));

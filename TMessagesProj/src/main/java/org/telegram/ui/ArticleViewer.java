@@ -8029,7 +8029,11 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     if (calcHeight) {
 
                     } else if (isGif) {
-                        if (videoState != null && videoState.lastFrameBitmap != null) {
+                        imageView.setAllowStartAnimation(!isLocalFullTextVideo());
+                        if (isLocalFullTextVideo()) {
+                            imageView.setStrippedLocation(null);
+                            imageView.setImage(null, null, ImageLocation.getForDocument(thumb, currentDocument), "80_80_b", 0, null, adapter != null ? adapter.currentPage : null, 1);
+                        } else if (videoState != null && videoState.lastFrameBitmap != null) {
                             imageView.setStrippedLocation(null);
                             imageView.setImageBitmap(videoState.lastFrameBitmap);
                         } else {
@@ -8127,6 +8131,12 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 //            }
         }
 
+        private boolean isLocalFullTextVideo() {
+            return isGif && adapter != null && adapter.currentPage != null
+                    && adapter.currentPage.cached_page != null
+                    && adapter.currentPage.cached_page.local != null;
+        }
+
         private int getIconForCurrentState() {
             if (buttonState == 0) {
                 return MediaActionDrawable.ICON_DOWNLOAD;
@@ -8148,6 +8158,13 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             boolean fileExists = path.exists() || path2.exists();
             if (TextUtils.isEmpty(fileName)) {
                 radialProgress.setIcon(MediaActionDrawable.ICON_NONE, false, false);
+                return;
+            }
+            if (isLocalFullTextVideo()) {
+                DownloadController.getInstance(currentAccount).removeLoadingFileObserver(this);
+                buttonState = 3;
+                radialProgress.setIcon(getIconForCurrentState(), false, animated);
+                invalidate();
                 return;
             }
             if (fileExists) {
@@ -8213,8 +8230,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 buttonState = -1;
                 radialProgress.setIcon(getIconForCurrentState(), false, animated);
             } else if (buttonState == 3) {
-                // TODO
-//                openPhoto(currentBlock, adapter);
+                if (isLocalFullTextVideo()) {
+                    parent.openPhoto(currentBlock, adapter);
+                }
             }
         }
 
@@ -8335,6 +8353,12 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         @Override
         public void onSuccessDownload(String fileName) {
             radialProgress.setProgress(1, true);
+            if (isLocalFullTextVideo()) {
+                buttonState = 3;
+                radialProgress.setIcon(getIconForCurrentState(), false, true);
+                invalidate();
+                return;
+            }
             if (isGif) {
                 buttonState = 2;
                 didPressedButton(true);
@@ -14624,8 +14648,21 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         }
     }
 
+    public interface LocalMediaOpener {
+        boolean openLocalMedia(TL_iv.PageBlock block, WebpageAdapter adapter);
+    }
+
+    private LocalMediaOpener localMediaOpener;
+
+    public void setLocalMediaOpener(LocalMediaOpener opener) {
+        localMediaOpener = opener;
+    }
+
     @Override
     public boolean openPhoto(TL_iv.PageBlock block, WebpageAdapter adapter) {
+        if (localMediaOpener != null && localMediaOpener.openLocalMedia(block, adapter)) {
+            return true;
+        }
         if (parentFragment == null || parentFragment.getParentActivity() == null) {
             return false;
         }

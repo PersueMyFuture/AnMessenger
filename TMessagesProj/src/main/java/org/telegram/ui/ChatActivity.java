@@ -48434,50 +48434,58 @@ public class ChatActivity extends BaseFragment implements
         if (getParentActivity() == null || messageObject == null || text == null) return;
         final String source = messageTextToMarkdown(text);
         final ArrayList<MessageObject> mediaCopy = mediaMessages == null ? null : new ArrayList<>(mediaMessages);
-        new Thread(() -> {
-            final ArrayList<TL_iv.PageBlock> textBlocks = new ArrayList<>();
-            String parsedTitle = null;
-            try {
-                parsedTitle = MarkdownParser.parse(source, textBlocks);
-            } catch (Throwable t) {
-                FileLog.e(t);
+        final ArrayList<TL_iv.PageBlock> textBlocks = new ArrayList<>();
+        String parsedTitle = null;
+        try {
+            parsedTitle = MarkdownParser.parse(source, textBlocks);
+        } catch (Throwable t) {
+            FileLog.e(t);
+        }
+        final String title = parsedTitle;
+        TLRPC.TL_webPage webpage = new TLRPC.TL_webPage();
+        webpage.url = "";
+        webpage.display_url = "";
+        webpage.title = TextUtils.isEmpty(title) ? "全文" : title;
+        webpage.flags |= TLObject.FLAG_2;
+        webpage.flags |= TLObject.FLAG_10;
+        TL_iv.TL_page page = new TL_iv.TL_page();
+        page.url = "";
+        ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
+        appendMessageMediaBlocks(blocks, page, mediaCopy);
+        if (textBlocks.isEmpty() && !TextUtils.isEmpty(source)) {
+            TL_iv.pageBlockParagraph fallback = new TL_iv.pageBlockParagraph();
+            TL_iv.textPlain plain = new TL_iv.textPlain();
+            plain.text = source;
+            fallback.text = plain;
+            textBlocks.add(fallback);
+        }
+        blocks.addAll(textBlocks);
+        page.blocks = blocks;
+        page.local = new File("");
+        webpage.cached_page = page;
+        ArticleViewer viewer = createArticleViewer(false);
+        viewer.setLocalMediaOpener((block, adapter) -> {
+            if (!(block instanceof TL_iv.pageBlockVideo) || mediaCopy == null) {
+                return false;
             }
-            final String title = parsedTitle;
-            AndroidUtilities.runOnUIThread(() -> {
-                if (getParentActivity() == null) return;
-                TLRPC.TL_webPage webpage = new TLRPC.TL_webPage();
-                webpage.url = "";
-                webpage.display_url = "";
-                webpage.title = TextUtils.isEmpty(title) ? "全文" : title;
-                webpage.flags |= TLObject.FLAG_2;
-                webpage.flags |= TLObject.FLAG_10;
-                TL_iv.TL_page page = new TL_iv.TL_page();
-                page.url = "";
-                ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
-                appendMessageMediaBlocks(blocks, page, mediaCopy);
-                if (textBlocks.isEmpty() && !TextUtils.isEmpty(source)) {
-                    TL_iv.pageBlockParagraph fallback = new TL_iv.pageBlockParagraph();
-                    TL_iv.textPlain plain = new TL_iv.textPlain();
-                    plain.text = source;
-                    fallback.text = plain;
-                    textBlocks.add(fallback);
+            final long videoId = ((TL_iv.pageBlockVideo) block).video_id;
+            for (int i = 0; i < mediaCopy.size(); i++) {
+                MessageObject m = mediaCopy.get(i);
+                if (m != null && m.getDocument() != null && m.getDocument().id == videoId) {
+                    return openPhotoViewerForMessage(null, m);
                 }
-                blocks.addAll(textBlocks);
-                page.blocks = blocks;
-                page.local = new File("");
-                webpage.cached_page = page;
-                ArticleViewer viewer = createArticleViewer(false);
-                if (viewer.open(messageObject, webpage)) {
-                    View bar = createFullTextFloatingBar(viewer, messageObject, text);
-                    viewer.setFloatingView(bar);
-                    bar.post(() -> {
-                        if (bar.getParent() instanceof ViewGroup) {
-                            ((ViewGroup) bar.getParent()).bringChildToFront(bar);
-                        }
-                    });
+            }
+            return false;
+        });
+        if (viewer.open(messageObject, webpage)) {
+            View bar = createFullTextFloatingBar(viewer, messageObject, text);
+            viewer.setFloatingView(bar);
+            bar.post(() -> {
+                if (bar.getParent() instanceof ViewGroup) {
+                    ((ViewGroup) bar.getParent()).bringChildToFront(bar);
                 }
             });
-        }).start();
+        }
     }
 
     public void openForwardForMessage(MessageObject messageObject) {

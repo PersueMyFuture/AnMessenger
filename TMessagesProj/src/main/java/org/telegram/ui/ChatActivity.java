@@ -48349,7 +48349,7 @@ public class ChatActivity extends BaseFragment implements
             } else if (media.document != null) {
                 TLRPC.Document doc = media.document;
                 if (!seenDocs.add(doc.id)) continue;
-                if (MessageObject.isVideoDocument(doc) || MessageObject.isGifDocument(doc)) {
+                if (MessageObject.isVideoDocument(doc)) {
                     page.documents.add(doc);
                     TL_iv.pageBlockVideo block = new TL_iv.pageBlockVideo();
                     block.video_id = doc.id;

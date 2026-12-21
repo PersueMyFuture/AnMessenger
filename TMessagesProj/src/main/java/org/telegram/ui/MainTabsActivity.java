@@ -336,6 +336,14 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkReplacedFragments(false);
 
         showAccountChangeHint();
+        GithubUpdateHelper.UpdateInfo cachedUpdate = GithubUpdateHelper.getPending();
+        if (cachedUpdate != null) {
+            pendingUpdateInfo = cachedUpdate;
+            if (githubUpdateBanner != null) {
+                githubUpdateBanner.setText("发现新版本 " + cachedUpdate.tag + " · 点击更新");
+                githubUpdateBanner.setVisibility(View.VISIBLE);
+            }
+        }
         GithubUpdateHelper.checkDaily(this, info -> {
             pendingUpdateInfo = info;
             if (githubUpdateBanner != null) {

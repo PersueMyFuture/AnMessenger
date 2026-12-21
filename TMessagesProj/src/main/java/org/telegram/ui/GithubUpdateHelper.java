@@ -311,6 +311,37 @@ public class GithubUpdateHelper {
         }
     }
 
+    public static void savePending(UpdateInfo info) {
+        if (info == null || info.tag == null) return;
+        prefs().edit()
+                .putString("pending_tag", info.tag)
+                .putString("pending_asset_name", info.assetName == null ? "" : info.assetName)
+                .putString("pending_asset_url", info.assetUrl == null ? "" : info.assetUrl)
+                .putString("pending_body", info.body == null ? "" : info.body)
+                .apply();
+    }
+
+    public static void clearPending() {
+        prefs().edit().remove("pending_tag").remove("pending_asset_name")
+                .remove("pending_asset_url").remove("pending_body").apply();
+    }
+
+    public static UpdateInfo getPending() {
+        SharedPreferences p = prefs();
+        String tag = p.getString("pending_tag", "");
+        if (TextUtils.isEmpty(tag)) return null;
+        UpdateInfo info = new UpdateInfo();
+        info.tag = tag;
+        info.assetName = p.getString("pending_asset_name", "");
+        info.assetUrl = p.getString("pending_asset_url", "");
+        info.body = p.getString("pending_body", "");
+        if (!isNewer(info)) {
+            clearPending();
+            return null;
+        }
+        return info;
+    }
+
     public static void checkDaily(BaseFragment fragment, UpdateCallback onNewVersion) {
         SharedPreferences p = prefs();
         long now = System.currentTimeMillis();
@@ -322,9 +353,11 @@ public class GithubUpdateHelper {
             if (info == null) return;
             boolean newer = isNewer(info);
             AndroidUtilities.runOnUIThread(() -> {
-                if (newer && onNewVersion != null) {
-                    p.edit().putString("pending_tag", info.tag).apply();
-                    onNewVersion.onUpdate(info);
+                if (newer) {
+                    savePending(info);
+                    if (onNewVersion != null) onNewVersion.onUpdate(info);
+                } else {
+                    clearPending();
                 }
             });
         }).start();

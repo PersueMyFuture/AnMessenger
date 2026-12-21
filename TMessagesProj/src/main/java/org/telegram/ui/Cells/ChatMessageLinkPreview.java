@@ -985,10 +985,20 @@ class ChatMessageLinkPreview {
                     } else if (cell.buttonPressed != 0) {
                         cell.buttonPressed = 0;
                         cell.playSoundEffect(SoundEffectConstants.CLICK);
-                        if (cell.drawVideoImageButton || cell.buttonState == -1 && cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_VIDEO || cell.currentMessageObject.sponsoredMedia != null) {
-                            cell.didClickedImage();
+                        Runnable action = () -> {
+                            if (cell.drawVideoImageButton || cell.buttonState == -1 && cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_VIDEO || cell.currentMessageObject.sponsoredMedia != null) {
+                                cell.didClickedImage();
+                            } else {
+                                cell.didPressButton(true, false);
+                            }
+                            cell.invalidate();
+                        };
+                        if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()
+                                && cell.currentMessageObject != null
+                                && (!TextUtils.isEmpty(cell.currentMessageObject.messageText) || !TextUtils.isEmpty(cell.currentMessageObject.caption))) {
+                            cell.scheduleLinkPreviewTap(action);
                         } else {
-                            cell.didPressButton(true, false);
+                            action.run();
                         }
                         cell.invalidate();
                     } else if (cell.miniButtonPressed != 0) {

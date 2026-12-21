@@ -31,6 +31,7 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.ShareBroadcastReceiver;
 import org.telegram.messenger.UserConfig;
@@ -364,6 +365,10 @@ public class Browser {
     }
 
     public static void openUrl(final Context context, Uri uri, boolean _allowCustom, boolean tryTelegraph, boolean forceNotInternalForApps, Progress inCaseLoading, String browser, boolean allowIntent, boolean allowInAppBrowser, boolean forceRequest, boolean keepWebAuthTokens) {
+        openUrl(context, uri, _allowCustom, tryTelegraph, forceNotInternalForApps, inCaseLoading, browser, allowIntent, allowInAppBrowser, forceRequest, keepWebAuthTokens, false);
+    }
+
+    public static void openUrl(final Context context, Uri uri, boolean _allowCustom, boolean tryTelegraph, boolean forceNotInternalForApps, Progress inCaseLoading, String browser, boolean allowIntent, boolean allowInAppBrowser, boolean forceRequest, boolean keepWebAuthTokens, boolean skipExternalConfirm) {
         if (context == null || uri == null) {
             return;
         }
@@ -416,7 +421,7 @@ public class Browser {
                         }
                         FeedReports.instantViewAnswered(finalUri.toString(), ok); // News's open_iv of this link: a fallback is external
                         if (!ok) {
-                            openUrl(context, finalUri, allowCustom, false);
+                            openUrl(context, finalUri, allowCustom, false, false, null, null, false, true, false, false, skipExternalConfirm);
                         }
                     }));
                     if (inCaseLoading != null) {
@@ -459,9 +464,12 @@ public class Browser {
             if (allowCustom && !(uri != null && MessagesController.getInstance(currentAccount).isWebBrowserOpenInApp(uri.toString())) && MessagesController.getInstance(currentAccount).isWebBrowserUseCustomTabs() && !internalUri && !scheme.equals("tel") && !isTonsite(uri.toString())) {
                 if (forceBrowser[0] || !openInExternalApp(context, uri.toString(), false) || !hasAppToOpen(context, uri.toString())) {
                     if (MessagesController.getInstance(currentAccount).config.authDomains.get().contains(host)) {
-                        Intent intent = new Intent(Intent.ACTION_VIEW, uri);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        ApplicationLoader.applicationContext.startActivity(intent);
+                        final Uri authUri = uri;
+                        launchWithExternalConfirm(context, authUri.toString(), skipExternalConfirm, () -> {
+                            Intent intent = new Intent(Intent.ACTION_VIEW, authUri);
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            ApplicationLoader.applicationContext.startActivity(intent);
+                        });
                         return;
                     }
 
@@ -478,9 +486,12 @@ public class Browser {
                     builder.setShowTitle(true);
                     builder.setActionButton(BitmapFactory.decodeResource(context.getResources(), R.drawable.msg_filled_shareout), LocaleController.getString(R.string.ShareFile), PendingIntent.getBroadcast(ApplicationLoader.applicationContext, 0, share, PendingIntent.FLAG_MUTABLE ), true);
 
-                    CustomTabsIntent intent = builder.build();
-                    intent.setUseNewTask();
-                    intent.launchUrl(context, uri);
+                    final Uri customTabsUri = uri;
+                    launchWithExternalConfirm(context, customTabsUri.toString(), skipExternalConfirm, () -> {
+                        CustomTabsIntent intent = builder.build();
+                        intent.setUseNewTask();
+                        intent.launchUrl(context, customTabsUri);
+                    });
                     return;
                 }
             }
@@ -514,7 +525,7 @@ public class Browser {
                         openInTelegramBrowser(context, uri.toString(), inCaseLoading);
                     }
                 } else {
-                    openInExternalBrowser(context, uri.toString(), allowIntent, browserPackage);
+                    openInExternalBrowser(context, uri.toString(), allowIntent, browserPackage, skipExternalConfirm);
                 }
             }
         } catch (Exception e) {
@@ -574,11 +585,43 @@ public class Browser {
         return true;
     }
 
+    private static void launchWithExternalConfirm(Context context, String url, boolean skipConfirm, Runnable launch) {
+        if (launch == null) {
+            return;
+        }
+        if (skipConfirm || !OtherFeatures.isConfirmOpenLinkEnabled() || url == null) {
+            launch.run();
+            return;
+        }
+        Activity activity = AndroidUtilities.findActivity(context);
+        if (activity == null || activity.isFinishing()) {
+            activity = LaunchActivity.instance;
+        }
+        if (activity == null || activity.isFinishing()) {
+            launch.run();
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        builder.setTitle(LocaleController.getString(R.string.OpenUrlTitle));
+        builder.setMessage(formatUrlForDisplay(url, true));
+        builder.setPositiveButton(LocaleController.getString(R.string.Open), (dialog, which) -> launch.run());
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.show();
+    }
+
     public static boolean openInExternalBrowser(Context context, String url, boolean allowIntent) {
         return openInExternalBrowser(context, url, allowIntent, null);
     }
     public static boolean openInExternalBrowser(Context context, String url, boolean allowIntent, String browser) {
+        return openInExternalBrowser(context, url, allowIntent, browser, false);
+    }
+
+    public static boolean openInExternalBrowser(Context context, String url, boolean allowIntent, String browser, boolean skipConfirm) {
         if (url == null) return false;
+        if (!skipConfirm && OtherFeatures.isConfirmOpenLinkEnabled()) {
+            launchWithExternalConfirm(context, url, false, () -> openInExternalBrowser(context, url, allowIntent, browser, true));
+            return true;
+        }
         FeedReports.pendingLink.opened(url); // a chat's open_link, sent at the open
         try {
             Uri uri = Uri.parse(url);

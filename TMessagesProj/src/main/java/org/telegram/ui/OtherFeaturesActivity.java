@@ -84,6 +84,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_HIDE_REACTIONS = 26;
     private static final int ID_ALWAYS_SHOW_PAGEDOWN = 27;
     private static final int ID_ONLINE_DOT = 28;
+    private static final int ID_CONFIRM_OPEN_LINK = 30;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -189,6 +190,9 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_ALWAYS_SHOW_PAGEDOWN) {
                 OtherFeatures.setAlwaysShowPagedownEnabled(!OtherFeatures.isAlwaysShowPagedownEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isAlwaysShowPagedownEnabled());
+            } else if (item.id == ID_CONFIRM_OPEN_LINK) {
+                OtherFeatures.setConfirmOpenLinkEnabled(!OtherFeatures.isConfirmOpenLinkEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isConfirmOpenLinkEnabled());
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -312,6 +316,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ONLINE_DOT, "头像显示在线状态", "开启后在群员列表和消息气泡头像右下角显示绿色在线圆点。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_REACTIONS, "隐藏消息回应", "隐藏消息气泡下方的回应数统计和回应按钮。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ALWAYS_SHOW_PAGEDOWN, "始终显示跳转最新消息按钮", "开启后聊天页右下角始终显示跳转到最新消息的悬浮按钮，不再仅在离开底部时出现。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CONFIRM_OPEN_LINK, "打开链接时确认", "开启后，跳转到外部浏览器的链接会先弹窗确认并显示目标地址；站内链接和内置浏览器不受影响。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
@@ -430,6 +435,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHideReactionsEnabled();
                 } else if (item.id == ID_ALWAYS_SHOW_PAGEDOWN) {
                     checked = OtherFeatures.isAlwaysShowPagedownEnabled();
+                } else if (item.id == ID_CONFIRM_OPEN_LINK) {
+                    checked = OtherFeatures.isConfirmOpenLinkEnabled();
                 } else {
                     return;
                 }

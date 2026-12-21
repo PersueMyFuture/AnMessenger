@@ -53,6 +53,7 @@ public class OtherFeatures {
     public static final String KEY_ONLINE_DOT = "other_online_dot";
     public static final String KEY_HIDE_REACTIONS = "other_hide_reactions";
     public static final String KEY_ALWAYS_SHOW_PAGEDOWN = "other_always_show_pagedown";
+    public static final String KEY_CONFIRM_OPEN_LINK = "other_confirm_open_link";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -591,6 +592,14 @@ public class OtherFeatures {
 
     public static void setAlwaysShowPagedownEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_ALWAYS_SHOW_PAGEDOWN, value).apply();
+    }
+
+    public static boolean isConfirmOpenLinkEnabled() {
+        return prefs().getBoolean(KEY_CONFIRM_OPEN_LINK, false);
+    }
+
+    public static void setConfirmOpenLinkEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_CONFIRM_OPEN_LINK, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

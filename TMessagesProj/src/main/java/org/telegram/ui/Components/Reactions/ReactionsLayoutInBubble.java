@@ -27,6 +27,7 @@ import androidx.core.graphics.ColorUtils;
 import org.telegram.ui.recyclerview.ChatListItemAnimator;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.Emoji;
@@ -1369,6 +1370,9 @@ public class ReactionsLayoutInBubble {
         }
 
         public void startAnimation() {
+            if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+                return;
+            }
             ImageReceiver imageReceiver;
             if (animatedEmojiDrawable != null && animatedEmojiDrawable.getImageReceiver() != null) {
                 imageReceiver = animatedEmojiDrawable.getImageReceiver();
@@ -1412,6 +1416,7 @@ public class ReactionsLayoutInBubble {
         public AnimatedEmojiDrawable previewAnimatedEmojiDrawable;
 
         public void attachPreview(View view) {
+            if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) return;
             if (previewImageReceiver != null || previewAnimatedEmojiDrawable != null) return;
             View parent = parentView != null && parentView.getParent() instanceof View ? (View) parentView.getParent() : parentView;
             if (reaction != null) {

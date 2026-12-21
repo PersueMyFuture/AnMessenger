@@ -14,6 +14,7 @@ import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.ImageLocation;
@@ -97,6 +98,12 @@ public class AvailableReactionCell extends FrameLayout {
         textView.setText(Emoji.replaceEmoji(react.title, textView.getPaint().getFontMetricsInt(), false));
         SvgHelper.SvgDrawable svgThumb = DocumentObject.getSvgThumb(react.static_icon, Theme.key_windowBackgroundGray, 1.0f);
         imageView.setImage(ImageLocation.getForDocument(react.activate_animation), ReactionsUtils.ACTIVATE_ANIMATION_FILTER, "tgs", svgThumb, react);
+        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+            imageView.getImageReceiver().setAllowStartAnimation(false);
+            imageView.getImageReceiver().setAllowStartLottieAnimation(false);
+            imageView.getImageReceiver().setAutoRepeat(0);
+            imageView.getImageReceiver().stopAnimation();
+        }
 
         locked = canLock && react.premium && !UserConfig.getInstance(currentAccount).isPremium();
         if (locked) {

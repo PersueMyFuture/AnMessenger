@@ -34,6 +34,7 @@ import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCheckCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Cells.TextSettingsCell;
+import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.ListView.AdapterWithDiffUtils;
@@ -84,6 +85,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_HIDE_REACTIONS = 26;
     private static final int ID_ALWAYS_SHOW_PAGEDOWN = 27;
     private static final int ID_ONLINE_DOT = 28;
+    private static final int ID_FREEZE_EMOJI = 29;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -192,6 +194,11 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
+            } else if (item.id == ID_FREEZE_EMOJI) {
+                OtherFeatures.setFreezeAnimatedEmojiEnabled(!OtherFeatures.isFreezeAnimatedEmojiEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isFreezeAnimatedEmojiEnabled());
+                AnimatedEmojiDrawable.freezeAllAnimationsAndClearCache();
+                if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_READ_TIME) {
                 OtherFeatures.setReadTimeEnabled(!OtherFeatures.isReadTimeEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isReadTimeEnabled());
@@ -312,6 +319,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ONLINE_DOT, "头像显示在线状态", "开启后在群员列表和消息气泡头像右下角显示绿色在线圆点。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_REACTIONS, "隐藏消息回应", "隐藏消息气泡下方的回应数统计和回应按钮。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ALWAYS_SHOW_PAGEDOWN, "始终显示跳转最新消息按钮", "开启后聊天页右下角始终显示跳转到最新消息的悬浮按钮，不再仅在离开底部时出现。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_FREEZE_EMOJI, "冻结所有动态 emoji 特效", "开启后所有动态 emoji 只显示静态预览，不再播放表情动画、互动特效、回应特效或 emoji 状态动画；关闭后恢复。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
@@ -430,6 +438,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHideReactionsEnabled();
                 } else if (item.id == ID_ALWAYS_SHOW_PAGEDOWN) {
                     checked = OtherFeatures.isAlwaysShowPagedownEnabled();
+                } else if (item.id == ID_FREEZE_EMOJI) {
+                    checked = OtherFeatures.isFreezeAnimatedEmojiEnabled();
                 } else {
                     return;
                 }

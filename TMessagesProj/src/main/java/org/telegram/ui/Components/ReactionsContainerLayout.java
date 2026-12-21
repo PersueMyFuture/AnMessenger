@@ -49,6 +49,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DocumentObject;
@@ -1859,6 +1860,10 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         Runnable playRunnable = new Runnable() {
             @Override
             public void run() {
+                if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+                    waitingAnimation = false;
+                    return;
+                }
                 if (enterImageView.getImageReceiver().getLottieAnimation() != null && !enterImageView.getImageReceiver().getLottieAnimation().isRunning() && !enterImageView.getImageReceiver().getLottieAnimation().isGeneratingCache()) {
                     enterImageView.getImageReceiver().getLottieAnimation().start();
                 }
@@ -1902,7 +1907,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                 @Override
                 protected void dispatchDraw(Canvas canvas) {
                     super.dispatchDraw(canvas);
-                    if (imageReceiver.getLottieAnimation() != null && !waitingAnimation) {
+                    if (!OtherFeatures.isFreezeAnimatedEmojiEnabled() && imageReceiver.getLottieAnimation() != null && !waitingAnimation) {
                         imageReceiver.getLottieAnimation().start();
                     }
                     if (shouldSwitchToLoopView && !switchedToLoopView && imageReceiver.getLottieAnimation() != null && imageReceiver.getLottieAnimation().isLastFrame() && loopImageView.imageReceiver.getLottieAnimation() != null && loopImageView.imageReceiver.getLottieAnimation().hasBitmap()) {
@@ -1996,7 +2001,7 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
                 @Override
                 protected void onDraw(Canvas canvas) {
                     ImageReceiver imageReceiver = animatedEmojiDrawable != null ? animatedEmojiDrawable.getImageReceiver() : this.imageReceiver;
-                    if (imageReceiver != null && imageReceiver.getLottieAnimation() != null) {
+                    if (!OtherFeatures.isFreezeAnimatedEmojiEnabled() && imageReceiver != null && imageReceiver.getLottieAnimation() != null) {
                         imageReceiver.getLottieAnimation().start();
                     }
                     super.onDraw(canvas);
@@ -2342,6 +2347,9 @@ public class ReactionsContainerLayout extends FrameLayout implements Notificatio
         }
 
         public void checkPlayLoopImage() {
+            if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+                return;
+            }
             ImageReceiver imageReceiver = loopImageView.animatedEmojiDrawable != null ? loopImageView.animatedEmojiDrawable.getImageReceiver() : loopImageView.imageReceiver;
             if (imageReceiver != null && imageReceiver.getLottieAnimation() != null) {
                 if (reactionsWindow != null || pressed || !allReactionsIsDefault) {

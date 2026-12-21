@@ -12,6 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.EmojiData;
@@ -424,6 +425,9 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
     }
 
     public boolean onTapItem(ChatMessageCell view, ChatActivity chatActivity, boolean userTapped) {
+        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+            return false;
+        }
         if (chatActivity.isSecretChat() || view.getMessageObject() == null || view.getMessageObject().getId() < 0) {
             return false;
         }
@@ -482,6 +486,9 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
     }
 
     public boolean showAnimationForActionCell(ChatActionCell view, TLRPC.Document document, TLRPC.VideoSize videoSize) {
+        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+            return false;
+        }
         if (drawingObjects.size() > 12) {
             return false;
         }
@@ -548,6 +555,9 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
     }
 
     public void preloadAnimation(ChatMessageCell cell) {
+        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+            return;
+        }
         MessageObject messageObject = cell.getMessageObject();
         if (messageObject.isPremiumSticker()) {
             return;
@@ -616,6 +626,9 @@ public class EmojiAnimationsOverlay implements NotificationCenter.NotificationCe
     }
 
     public boolean createDrawingObject(String emoji, int viewId, TLRPC.Document viewDocument, @Nullable MessageObject messageObject, int animation, boolean sendTap, boolean sendSeen, float imageW, float imageH, boolean isOutOwner) {
+        if (OtherFeatures.isFreezeAnimatedEmojiEnabled()) {
+            return false;
+        }
         boolean isPremiumSticker = messageObject != null && messageObject.isPremiumSticker();
         boolean isMessageEffect = messageObject != null && messageObject.getEffect() != null;
         if (isMessageEffect || isPremiumSticker || supportedEmoji.contains(emoji)) {

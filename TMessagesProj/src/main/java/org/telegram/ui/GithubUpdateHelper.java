@@ -124,7 +124,7 @@ public class GithubUpdateHelper {
     }
 
     private static UpdateInfo fetchFromAtom(String pkg) {
-        String[] prefixes = {"https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
+        String[] prefixes = {"https://ghproxy.homeboyc.cn/", "https://github.akams.cn/", "https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
         String path = "https://github.com/PersueMyFuture/AnMessenger/releases.atom";
         for (String prefix : prefixes) {
             try {
@@ -309,7 +309,9 @@ public class GithubUpdateHelper {
                     "",
                     "https://gh-proxy.com/",
                     "https://ghfast.top/",
+                    "https://ghproxy.homeboyc.cn/",
                     "https://ghproxy.net/",
+                    "https://github.akams.cn/",
                     "https://gh.chjina.com/"
             };
             synchronized (GithubUpdateHelper.class) {

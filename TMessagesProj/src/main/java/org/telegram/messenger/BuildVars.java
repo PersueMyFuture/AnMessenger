@@ -46,6 +46,11 @@ public class BuildVars {
     public static boolean SUPPORTS_PASSKEYS = true;
     public static boolean SUPPORTS_FPNV = true;
 
+    public static boolean isTeleDebugApp() {
+        return ApplicationLoader.applicationContext != null
+                && "org.telegram.messenger.debug".equals(ApplicationLoader.applicationContext.getPackageName());
+    }
+
     static {
         if (ApplicationLoader.applicationContext != null) {
             SharedPreferences sharedPreferences = ApplicationLoader.applicationContext.getSharedPreferences("systemConfig", Context.MODE_PRIVATE);

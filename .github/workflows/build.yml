@@ -252,6 +252,34 @@ jobs:
           echo "=== git diff ==="
           git diff --stat && git diff
 
+      - name: Configure Gradle Maven mirrors
+        shell: bash
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/ci-maven-mirrors.gradle <<'EOF'
+          def mirror = new URI('https://maven.aliyun.com/repository/public')
+          def fix = { repos ->
+              repos.all { repo ->
+                  if (repo instanceof org.gradle.api.artifacts.repositories.MavenArtifactRepository) {
+                      def u = repo.url.toString()
+                      if (u.startsWith('https://repo.maven.apache.org/maven2') || u.startsWith('https://repo1.maven.org/maven2')) {
+                          repo.url = mirror
+                      }
+                  }
+              }
+          }
+          gradle.settingsEvaluated { settings ->
+              fix(settings.pluginManagement.repositories)
+              fix(settings.dependencyResolutionManagement.repositories)
+          }
+          gradle.beforeProject { project ->
+              fix(project.buildscript.repositories)
+              fix(project.repositories)
+          }
+          EOF
+          echo "=== Gradle Maven mirror ==="
+          cat ~/.gradle/init.d/ci-maven-mirrors.gradle
+
       - name: Build ${{ matrix.variant }} APK (${{ matrix.package }}, arm64-v8a)
         shell: bash
         run: |

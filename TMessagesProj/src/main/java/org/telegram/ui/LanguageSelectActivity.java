@@ -542,14 +542,14 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
 
             for (int a = 0, N = unofficialLanguages.size(); a < N; a++) {
                 LocaleController.LocaleInfo c = unofficialLanguages.get(a);
-                if (c.name.toLowerCase().startsWith(query) || c.nameEnglish.toLowerCase().startsWith(query)) {
+                if (c.name.toLowerCase().startsWith(query) || c.nameEnglish.toLowerCase().startsWith(query) || (c.shortName != null && c.shortName.toLowerCase().startsWith(query))) {
                     resultArray.add(c);
                 }
             }
 
             for (int a = 0, N = sortedLanguages.size(); a < N; a++) {
                 LocaleController.LocaleInfo c = sortedLanguages.get(a);
-                if (c.name.toLowerCase().startsWith(query) || c.nameEnglish.toLowerCase().startsWith(query)) {
+                if (c.name.toLowerCase().startsWith(query) || c.nameEnglish.toLowerCase().startsWith(query) || (c.shortName != null && c.shortName.toLowerCase().startsWith(query))) {
                     resultArray.add(c);
                 }
             }
@@ -713,10 +713,11 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                         last = position == sortedLanguages.size() - 1;
                     }
                     if (localeInfo != null) {
+                        String code = localeInfo.shortName != null ? localeInfo.shortName : "";
                         if (localeInfo.isLocal()) {
-                            textSettingsCell.setTextAndValueAndCheck(String.format("%1$s (%2$s)", localeInfo.name, LocaleController.getString(R.string.LanguageCustom)), localeInfo.nameEnglish, false, false, !last);
+                            textSettingsCell.setTextAndValueAndCheck(String.format("%1$s (%2$s, %3$s)", localeInfo.name, LocaleController.getString(R.string.LanguageCustom), code), localeInfo.nameEnglish, false, false, !last);
                         } else {
-                            textSettingsCell.setTextAndValueAndCheck(localeInfo.name, localeInfo.nameEnglish, false, false, !last);
+                            textSettingsCell.setTextAndValueAndCheck(String.format("%1$s (%2$s)", localeInfo.name, code), localeInfo.nameEnglish, false, false, !last);
                         }
                     }
                     textSettingsCell.setChecked(localeInfo == LocaleController.getInstance().getCurrentLocaleInfo());

@@ -48381,7 +48381,10 @@ public class ChatActivity extends BaseFragment implements
         };
         Runnable[] actions = {
                 () -> openForwardForMessage(messageObject),
-                () -> AndroidUtilities.addToClipboard(text),
+                () -> {
+                    AndroidUtilities.addToClipboard(text);
+                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制到剪贴板").show();
+                },
                 () -> saveMessageToSaved(messageObject),
                 () -> translateMessageObject(messageObject),
                 () -> showReminderPicker(messageObject)

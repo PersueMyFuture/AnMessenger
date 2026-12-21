@@ -2875,6 +2875,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     boolean touchedByCaption;
     private Runnable pendingLinkPreviewTapRunnable;
     private long suppressLinkPreviewTapUntil;
+    private boolean linkPreviewTouchConsumed;
+
+    public boolean isLinkPreviewTouchConsumed() {
+        return linkPreviewTouchConsumed;
+    }
 
     public void scheduleLinkPreviewTap(Runnable action) {
         if (pendingLinkPreviewTapRunnable != null) {
@@ -2888,7 +2893,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             pendingLinkPreviewTapRunnable = null;
             action.run();
         };
-        postDelayed(pendingLinkPreviewTapRunnable, 260);
+        postDelayed(pendingLinkPreviewTapRunnable, ViewConfiguration.getDoubleTapTimeout());
     }
 
     public void cancelPendingLinkPreviewTap() {
@@ -2914,7 +2919,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (currentMessageObject.type != MessageObject.TYPE_TEXT && currentMessageObject.type != MessageObject.TYPE_STORY_MENTION || !hasLinkPreview) {
             return false;
         }
-        return ensureLinkPreview().checkMotionEvent(event);
+        boolean result = ensureLinkPreview().checkMotionEvent(event);
+        if (result && event.getAction() == MotionEvent.ACTION_DOWN) {
+            linkPreviewTouchConsumed = true;
+        }
+        return result;
     }
 
     private boolean pressedEffect = false;
@@ -4403,6 +4412,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     @Override
     public boolean onTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) lastTouchDownTime = event.getDownTime();
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            linkPreviewTouchConsumed = false;
+        }
 
         if (event.getActionMasked() == MotionEvent.ACTION_UP && reminderLabelRight > reminderLabelLeft
                 && event.getX() >= reminderLabelLeft && event.getX() <= reminderLabelRight

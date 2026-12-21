@@ -1138,6 +1138,11 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
                 @Override
                 public boolean onSingleTapConfirmed(MotionEvent e) {
+                    if (suppressPressAfterChildConsumed) {
+                        suppressPressAfterChildConsumed = false;
+                        doubleTapView = null;
+                        return true;
+                    }
                     if (doubleTapView != null && onItemClickListenerExtended != null) {
                         if (onItemClickListenerExtended.hasDoubleTap(doubleTapView, currentChildPosition)) {
                             onPressItem(doubleTapView, e);
@@ -1150,6 +1155,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
 
                 @Override
                 public boolean onDoubleTap(MotionEvent e) {
+                    suppressPressAfterChildConsumed = false;
                     if (doubleTapView != null && onItemClickListenerExtended != null && onItemClickListenerExtended.hasDoubleTap(doubleTapView, currentChildPosition)) {
                         onItemClickListenerExtended.onDoubleTap(doubleTapView, currentChildPosition, e.getX(), e.getY());
                         doubleTapView = null;
@@ -1248,6 +1254,8 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             gestureDetector.setIsLongpressEnabled(false);
         }
 
+        private boolean suppressPressAfterChildConsumed;
+
         @Override
         public boolean onInterceptTouchEvent(RecyclerView view, MotionEvent event) {
             int action = event.getActionMasked();
@@ -1257,6 +1265,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 float ex = event.getX();
                 float ey = event.getY();
                 longPressCalled = false;
+                suppressPressAfterChildConsumed = false;
                 ItemAnimator animator = getItemAnimator();
                 if ((allowItemsInteractionDuringAnimation || animator == null || !animator.isRunning()) && allowSelectChildAtPosition(ex, ey)) {
                     View v = findChildViewUnder(ex, ey);
@@ -1291,12 +1300,18 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     MotionEvent childEvent = MotionEvent.obtain(0, 0, event.getActionMasked(), event.getX() - currentChildView.getLeft(), event.getY() - currentChildView.getTop(), 0);
                     if (currentChildView.onTouchEvent(childEvent)) {
                         interceptedByChild = true;
+                        if (currentChildView instanceof org.telegram.ui.Cells.ChatMessageCell) {
+                            org.telegram.ui.Cells.ChatMessageCell cell = (org.telegram.ui.Cells.ChatMessageCell) currentChildView;
+                            if (cell.isLinkPreviewTouchConsumed() && onItemClickListenerExtended != null && onItemClickListenerExtended.hasDoubleTap(currentChildView, currentChildPosition)) {
+                                suppressPressAfterChildConsumed = true;
+                            }
+                        }
                     }
                     childEvent.recycle();
                 }
             }
 
-            if (currentChildView != null && !interceptedByChild) {
+            if (currentChildView != null && (!interceptedByChild || suppressPressAfterChildConsumed)) {
                 gestureDetector.setIsLongpressEnabled(currentChildView instanceof org.telegram.ui.Cells.ChatActionCell);
                 try {
                     gestureDetector.onTouchEvent(event);

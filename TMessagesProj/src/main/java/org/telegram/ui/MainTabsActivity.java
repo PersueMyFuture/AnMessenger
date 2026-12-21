@@ -155,6 +155,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private View fadeView;
     private TextView githubUpdateBanner;
     private GithubUpdateHelper.UpdateInfo pendingUpdateInfo;
+    public static MainTabsActivity activeInstance;
 
     public MainTabsActivity() {
         super();
@@ -335,22 +336,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkOptionalTabs();
         checkReplacedFragments(false);
 
+        activeInstance = this;
         showAccountChangeHint();
         GithubUpdateHelper.UpdateInfo cachedUpdate = GithubUpdateHelper.getPending();
         if (cachedUpdate != null) {
-            pendingUpdateInfo = cachedUpdate;
-            if (githubUpdateBanner != null) {
-                githubUpdateBanner.setText("发现新版本 " + cachedUpdate.tag + " · 点击更新");
-                githubUpdateBanner.setVisibility(View.VISIBLE);
-            }
+            showUpdateBanner(cachedUpdate);
         }
-        GithubUpdateHelper.checkDaily(this, info -> {
-            pendingUpdateInfo = info;
-            if (githubUpdateBanner != null) {
-                githubUpdateBanner.setText("发现新版本 " + info.tag + " · 点击更新");
-                githubUpdateBanner.setVisibility(View.VISIBLE);
-            }
-        });
+        GithubUpdateHelper.checkDaily(this, info -> showUpdateBanner(info));
+    }
+
+    public void showUpdateBanner(GithubUpdateHelper.UpdateInfo info) {
+        if (info == null) return;
+        pendingUpdateInfo = info;
+        if (githubUpdateBanner != null) {
+            githubUpdateBanner.setText("发现新版本 " + info.tag + " · 点击更新");
+            githubUpdateBanner.setVisibility(View.VISIBLE);
+        }
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (activeInstance == this) activeInstance = null;
     }
 
     private void checkContactsTabBadge() {

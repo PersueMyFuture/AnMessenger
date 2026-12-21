@@ -784,6 +784,10 @@ public class DebugSettingsActivity extends UniversalFragment {
                     BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "已是最新版本：" + info.tag).show();
                     return;
                 }
+                GithubUpdateHelper.savePending(info);
+                if (MainTabsActivity.activeInstance != null) {
+                    MainTabsActivity.activeInstance.showUpdateBanner(info);
+                }
                 GithubUpdateHelper.showUpdateDialog(DebugSettingsActivity.this, info);
             });
         }).start();

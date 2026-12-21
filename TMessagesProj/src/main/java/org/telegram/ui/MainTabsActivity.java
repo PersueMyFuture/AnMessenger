@@ -350,7 +350,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         pendingUpdateInfo = info;
         if (githubUpdateBanner != null) {
             githubUpdateBanner.setText("发现新版本 " + info.tag + " · 点击更新");
-            githubUpdateBanner.setVisibility(View.VISIBLE);
+            if (githubUpdateBanner.getVisibility() != View.VISIBLE) {
+                githubUpdateBanner.setVisibility(View.VISIBLE);
+                if (contentView != null) {
+                    contentView.requestApplyInsets();
+                }
+            }
         }
     }
 
@@ -1058,6 +1063,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             int bottomMargin = isUpdateLayoutVisible ? (navigationBarHeight + updateLayoutHeight) : 0;
             if (tabletLayout) {
                 bottomMargin = Math.max(bottomMargin, navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS));
+            }
+            if (githubUpdateBanner != null && githubUpdateBanner.getVisibility() == View.VISIBLE) {
+                bottomMargin += dp(70) + dp(48);
             }
             lp = (ViewGroup.MarginLayoutParams) viewPager.getLayoutParams();
             if (lp.bottomMargin != bottomMargin || lp.leftMargin != systemInsets.left || lp.rightMargin != systemInsets.right) {

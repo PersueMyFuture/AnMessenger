@@ -1059,6 +1059,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
+        if (githubUpdateBanner != null) {
+            final ViewGroup.MarginLayoutParams bannerLp = (ViewGroup.MarginLayoutParams) githubUpdateBanner.getLayoutParams();
+            final int bannerMargin = navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
+            if (bannerLp.bottomMargin != bannerMargin || bannerLp.leftMargin != systemInsets.left || bannerLp.rightMargin != systemInsets.right) {
+                bannerLp.leftMargin = systemInsets.left;
+                bannerLp.rightMargin = systemInsets.right;
+                bannerLp.bottomMargin = bannerMargin;
+                githubUpdateBanner.setLayoutParams(bannerLp);
+            }
+        }
 
         final WindowInsetsCompat consumed = isUpdateLayoutVisible ?
             insets.inset(0, 0, 0, navigationBarHeight) : insets;

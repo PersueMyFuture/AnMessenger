@@ -47613,6 +47613,18 @@ public class ChatActivity extends BaseFragment implements
                     icons.add(R.drawable.menu_gift);
                 }
             }
+            if (isServiceMessageSelectable(selectedObject)) {
+                if (!noforwardsOrPaidMedia && !TextUtils.isEmpty(selectedObject.messageText)) {
+                    items.add(LocaleController.getString(R.string.Copy));
+                    options.add(OPTION_COPY);
+                    icons.add(R.drawable.msg_copy);
+                }
+                if (chatMode != MODE_SCHEDULED && !isQuickRepliesOrWelcomeMessagesMode() && !noforwards && !selectedObject.isSponsored() && selectedObject.getId() > 0 && selectedObject.type != MessageObject.TYPE_PHONE_CALL) {
+                    items.add(LocaleController.getString(R.string.Forward));
+                    options.add(OPTION_FORWARD);
+                    icons.add(R.drawable.msg_forward);
+                }
+            }
             if (message.canDeleteMessage(chatMode == MODE_SCHEDULED, currentChat) && (threadMessageObjects == null || !threadMessageObjects.contains(message)) && !(message != null && message.messageOwner != null && message.messageOwner.action instanceof TLRPC.TL_messageActionTopicCreate)) {
                 items.add(LocaleController.getString(chatMode == MODE_SAVED && threadMessageId != getUserConfig().getClientUserId() ? R.string.Remove : R.string.Delete));
                 options.add(OPTION_DELETE);

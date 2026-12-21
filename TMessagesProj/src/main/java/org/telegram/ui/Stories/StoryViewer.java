@@ -1313,6 +1313,10 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     if (heightWithKeyboard > (int) (16f * width / 9f)) {
                         viewPagerHeight = (int) (16f * width / 9f);
                         storiesViewPager.getLayoutParams().width = LayoutParams.MATCH_PARENT;
+                    } else if (width > heightWithKeyboard) {
+                        // 横屏预览时铺满屏幕，不再按 9:16 居中显示导致左右黑边
+                        viewPagerHeight = heightWithKeyboard;
+                        storiesViewPager.getLayoutParams().width = LayoutParams.MATCH_PARENT;
                     } else {
                         viewPagerHeight = heightWithKeyboard;
                         width = storiesViewPager.getLayoutParams().width = (int) (heightWithKeyboard / 16f * 9f);

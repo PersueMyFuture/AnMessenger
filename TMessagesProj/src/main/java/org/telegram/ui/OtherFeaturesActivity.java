@@ -83,6 +83,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_DOUBLE_TAP_TEXT = 25;
     private static final int ID_ONLINE_DOT = 25;
     private static final int ID_HIDE_REACTIONS = 26;
+    private static final int ID_ALWAYS_SHOW_PAGEDOWN = 27;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -185,6 +186,9 @@ public class OtherFeaturesActivity extends BaseFragment {
                 OtherFeatures.setHideReactionsEnabled(!OtherFeatures.isHideReactionsEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isHideReactionsEnabled());
                 if (getParentActivity() != null) getParentActivity().recreate();
+            } else if (item.id == ID_ALWAYS_SHOW_PAGEDOWN) {
+                OtherFeatures.setAlwaysShowPagedownEnabled(!OtherFeatures.isAlwaysShowPagedownEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isAlwaysShowPagedownEnabled());
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -307,6 +311,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_BUBBLE_AVATARS, "消息气泡显示头像", "开启后所有聊天的消息气泡旁都显示头像，对方在左、自己在右（类似微信）；关闭恢复默认。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ONLINE_DOT, "头像显示在线状态", "开启后在群员列表和消息气泡头像右下角显示绿色在线圆点。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_REACTIONS, "隐藏消息回应", "隐藏消息气泡下方的回应数统计和回应按钮。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ALWAYS_SHOW_PAGEDOWN, "始终显示跳转最新消息按钮", "开启后聊天页右下角始终显示跳转到最新消息的悬浮按钮，不再仅在离开底部时出现。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));

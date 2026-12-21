@@ -347,8 +347,16 @@ public class TranslateController extends BaseController {
     }
 
     public static String currentLanguage() {
-        String lang = LocaleController.getInstance().getCurrentLocaleInfo().pluralLangCode;
+        LocaleController.LocaleInfo info = LocaleController.getInstance().getCurrentLocaleInfo();
+        String lang = info != null ? info.pluralLangCode : null;
         if (lang != null) {
+            String lower = lang.replace('_', '-').toLowerCase(Locale.US);
+            if (lower.equals("zh") || lower.startsWith("zh-")) {
+                if (lower.contains("hant") || lower.contains("tw") || lower.contains("hk") || lower.contains("mo")) {
+                    return "zh-tw";
+                }
+                return "zh-cn";
+            }
             lang = lang.split("_")[0];
         }
         return lang;
@@ -1129,7 +1137,6 @@ public class TranslateController extends BaseController {
         }
 
         final String detectedLang = messageObject.messageOwner.originalLanguage;
-        final boolean traditionalZh = "zh".equals(detectedLang) && containsTraditionalChinese(messageObject.messageText);
         final boolean isUnknown = isTranslatable(messageObject) && (
             detectedLang == null ||
             UNKNOWN_LANGUAGE.equals(detectedLang)
@@ -1148,7 +1155,7 @@ public class TranslateController extends BaseController {
         }
 
         if (!isUnknown) {
-            detectedDialogLanguage.put(dialogId, traditionalZh ? "zh-hant" : messageObject.messageOwner.originalLanguage);
+            detectedDialogLanguage.put(dialogId, normalizeChineseLanguage(detectedLang, messageObject.messageText));
         }
 
         final int translatableCount = translatableMessages.certainlyTranslatable.size();

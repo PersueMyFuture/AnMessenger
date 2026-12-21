@@ -2011,6 +2011,18 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
 
     public static String getToLanguage() {
         String lang = MessagesController.getGlobalMainSettings().getString("translate_to_language", null);
+        if (!TextUtils.isEmpty(lang)) {
+            String normalized = lang.replace('_', '-').toLowerCase(Locale.US);
+            if (normalized.equals("zh") || normalized.equals("zh-hans") || normalized.equals("zh-cn")) {
+                normalized = "zh-cn";
+            } else if (normalized.equals("zh-hant") || normalized.equals("zh-tw") || normalized.equals("zh-hk") || normalized.equals("zh-mo")) {
+                normalized = "zh-tw";
+            }
+            if (!normalized.equals(lang)) {
+                lang = normalized;
+                MessagesController.getGlobalMainSettings().edit().putString("translate_to_language", lang).apply();
+            }
+        }
         if (TextUtils.isEmpty(lang)) {
             String cur = TranslateController.currentLanguage();
             if (cur != null) {

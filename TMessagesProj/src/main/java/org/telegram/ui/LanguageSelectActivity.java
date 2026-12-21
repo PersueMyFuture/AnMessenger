@@ -798,8 +798,8 @@ public class LanguageSelectActivity extends BaseFragment implements Notification
                         String tip = LocaleController.getString(R.string.TranslateMessagesInfo1);
                         String lang = LocaleController.getInstance().getCurrentLocale().getLanguage();
                         String extra = lang != null && lang.toLowerCase().startsWith("zh")
-                                ? "支持繁体中文消息自动识别并翻译为简体中文。"
-                                : "Traditional Chinese messages are automatically detected and translated into Simplified Chinese.";
+                                ? "支持繁体中文消息自动识别并翻译为简体中文。同时支持简体中文消息翻译为繁体中文。\n其中中文(zh)同时包含简体(zh-cn)和繁体(zh-tw)，如有必要请勿在不要翻译列表中勾选中文(zh)，并单选简体中文(zh-cn)或繁体中文(zh-tw)。"
+                                : "Traditional Chinese messages are automatically detected and translated into Simplified Chinese. Simplified Chinese messages can also be translated into Traditional Chinese.\nChinese (zh) includes both Simplified (zh-cn) and Traditional (zh-tw). If necessary, do not check Chinese (zh) in the Do Not Translate list; select only Simplified Chinese (zh-cn) or Traditional Chinese (zh-tw).";
                         infoCell.setText(tip + "\n\n" + extra);
                         infoCell.setTopPadding(11);
                         infoCell.setBottomPadding(16);

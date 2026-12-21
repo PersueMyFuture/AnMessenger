@@ -48384,7 +48384,7 @@ public class ChatActivity extends BaseFragment implements
                 () -> AndroidUtilities.addToClipboard(text),
                 () -> saveMessageToSaved(messageObject),
                 () -> translateMessageObject(messageObject),
-                () -> { dismiss.run(); showReminderPicker(messageObject); }
+                () -> showReminderPicker(messageObject)
         };
         String[] labels = {"转发", "复制", "收藏", "翻译", "定时提醒"};
         for (int i = 0; i < labels.length; i++) {

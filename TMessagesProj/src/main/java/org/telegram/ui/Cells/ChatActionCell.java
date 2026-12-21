@@ -105,6 +105,7 @@ import org.telegram.tgnet.tl.TL_wallet;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
+import org.telegram.ui.Components.CheckBoxBase;
 import org.telegram.ui.AvatarSpan;
 import org.telegram.ui.ChannelAdminLogActivity;
 import org.telegram.ui.ChatBackgroundDrawable;
@@ -182,6 +183,48 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
         monthsToEmoticon.put(6, 3 + "\u20E3");
         monthsToEmoticon.put(12, 4 + "\u20E3");
         monthsToEmoticon.put(24, 5 + "\u20E3");
+    }
+
+    private CheckBoxBase checkBox;
+    private boolean checkBoxVisible;
+
+    public void setCheckBoxVisible(boolean visible, boolean animated) {
+        if (visible && checkBox == null) {
+            checkBox = new CheckBoxBase(this, 21, null);
+        }
+        if (checkBoxVisible != visible) {
+            checkBoxVisible = visible;
+            if (checkBox != null) {
+                if (visible) {
+                    checkBox.onAttachedToWindow();
+                } else {
+                    checkBox.onDetachedFromWindow();
+                }
+            }
+            invalidate();
+        }
+    }
+
+    public boolean isCheckBoxVisible() {
+        return checkBoxVisible;
+    }
+
+    public void setChecked(boolean checked, boolean animated) {
+        if (checkBox != null) {
+            checkBox.setChecked(checked, animated);
+        }
+    }
+
+    public void drawCheckBox(Canvas canvas) {
+        if (checkBox == null || !checkBoxVisible) return;
+        int size = dp(21);
+        int x = getWidth() - dp(30) - size;
+        int y = Math.max(dp(4), (getHeight() - size) / 2);
+        checkBox.setBounds(0, 0, size, size);
+        canvas.save();
+        canvas.translate(x, y);
+        checkBox.draw(canvas);
+        canvas.restore();
     }
 
     private int backgroundRectHeight;

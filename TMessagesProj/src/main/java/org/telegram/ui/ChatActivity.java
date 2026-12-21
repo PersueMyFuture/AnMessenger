@@ -1802,6 +1802,13 @@ public class ChatActivity extends BaseFragment implements
         return chatListView;
     }
 
+    private boolean isServiceMessageSelectable(MessageObject message) {
+        return message != null && message.messageOwner instanceof TLRPC.TL_messageService
+                && !message.isDateObject && message.getId() != 0 && message.messageOwner.action != null
+                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty)
+                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionHistoryClear);
+    }
+
     private void startMultiselect(int position) {
         if (isInsideContainer) {
             return;
@@ -1835,14 +1842,14 @@ public class ChatActivity extends BaseFragment implements
                     if (!selected && selectedMessagesIds[0].indexOfKey(messageObject.getId()) < 0 && selectedMessagesIds[1].indexOfKey(messageObject.getId()) < 0) {
                         return;
                     }
-                    if (messageObject.contentType == 0) {
+                    if (messageObject.contentType == 0 || isServiceMessageSelectable(messageObject)) {
                         if (selected && selectedMessagesIds[0].size() + selectedMessagesIds[1].size() >= 100) {
                             limitReached = true;
                         } else {
                             limitReached = false;
                         }
                         RecyclerView.ViewHolder holder = chatListView.findViewHolderForAdapterPosition(position);
-                        if (holder != null && holder.itemView instanceof ChatMessageCell) {
+                        if (holder != null && (holder.itemView instanceof ChatMessageCell || holder.itemView instanceof ChatActionCell)) {
                             processRowSelect(holder.itemView, false, x, y);
                         } else {
                             addToSelectedMessages(messageObject, false);
@@ -1858,7 +1865,7 @@ public class ChatActivity extends BaseFragment implements
                 int i = position - chatAdapter.messagesStartRow;
                 if (i >= 0 && i < messages.size()) {
                     MessageObject messageObject = messages.get(i);
-                    if (messageObject.contentType == 0) {
+                    if (messageObject.contentType == 0 || isServiceMessageSelectable(messageObject)) {
                         if (!unselect && alreadySelectedMessagesIds.get(messageObject.getId(), null) == null) {
                             return true;
                         }
@@ -6309,6 +6316,8 @@ public class ChatActivity extends BaseFragment implements
 
                 if (cell != null) {
                     cell.drawCheckBox(canvas);
+                } else if (actionCell != null) {
+                    actionCell.drawCheckBox(canvas);
                 }
 
                 if (child.getTranslationY() != 0) {
@@ -20426,7 +20435,7 @@ public class ChatActivity extends BaseFragment implements
             if (selectedMessagesIds[index].indexOfKey(messageObject.getId()) >= 0) {
                 selectedMessagesIds[index].remove(messageObject.getId());
                 if (!isReport()) {
-                    if ((messageObject.type == MessageObject.TYPE_TEXT || messageObject.isAnimatedEmoji() || messageObject.caption != null) && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards)) {
+                    if ((messageObject.type == MessageObject.TYPE_TEXT || messageObject.isAnimatedEmoji() || messageObject.caption != null || isServiceMessageSelectable(messageObject)) && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards)) {
                         selectedMessagesCanCopyIds[index].remove(messageObject.getId());
                     }
                     if (!messageObject.isAnimatedEmoji() && (messageObject.isSticker() || messageObject.isAnimatedSticker()) && MessageObject.isStickerHasSet(messageObject.getDocument())) {
@@ -20463,7 +20472,7 @@ public class ChatActivity extends BaseFragment implements
                 }
                 selectedMessagesIds[index].put(messageObject.getId(), messageObject);
                 if (!isReport()) {
-                    if ((messageObject.type == MessageObject.TYPE_TEXT || messageObject.isAnimatedEmoji() || messageObject.caption != null) && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards)) {
+                    if ((messageObject.type == MessageObject.TYPE_TEXT || messageObject.isAnimatedEmoji() || messageObject.caption != null || isServiceMessageSelectable(messageObject)) && !(messageObject.messageOwner != null && messageObject.messageOwner.noforwards)) {
                         selectedMessagesCanCopyIds[index].put(messageObject.getId(), messageObject);
                     }
                     if (!messageObject.isAnimatedEmoji() && (messageObject.isSticker() || messageObject.isAnimatedSticker()) && MessageObject.isStickerHasSet(messageObject.getDocument())) {
@@ -20736,8 +20745,11 @@ public class ChatActivity extends BaseFragment implements
         if (message != null && message.isAnyGift()) {
             return;
         }
-        if (type < 2 || type == 20 || type == MessageObject.TYPE_SUGGEST_PHOTO || message != null && (message.type == MessageObject.TYPE_JOINED_CHANNEL || message.type == MessageObject.TYPE_GIFT_STARS) || (message != null && message.isWallpaperAction())) {
-            return;
+        boolean serviceSelectable = isServiceMessageSelectable(message);
+        if (!serviceSelectable) {
+            if (type < 2 || type == 20 || type == MessageObject.TYPE_SUGGEST_PHOTO || message != null && (message.type == MessageObject.TYPE_JOINED_CHANNEL || message.type == MessageObject.TYPE_GIFT_STARS) || (message != null && message.isWallpaperAction())) {
+                return;
+            }
         }
         if (message != null && (message.isSponsored() || message.isEphemeral())) {
             return;
@@ -35173,6 +35185,8 @@ public class ChatActivity extends BaseFragment implements
                     CharSequence caption = Emoji.replaceEmoji(textWithEntities.text, Theme.chat_msgTextPaint.getFontMetricsInt(), false);
                     caption = MessageObject.replaceAnimatedEmoji(caption, textWithEntities.entities, Theme.chat_msgTextPaint.getFontMetricsInt(), false);
                     AndroidUtilities.addToClipboard(caption);
+                } else if (isServiceMessageSelectable(selectedObject) && !TextUtils.isEmpty(selectedObject.messageText)) {
+                    AndroidUtilities.addToClipboard(selectedObject.messageText);
                 } else {
                     CharSequence caption = getMessageCaption(selectedObject, selectedObjectGroup);
                     if (caption != null) {
@@ -36748,6 +36762,15 @@ public class ChatActivity extends BaseFragment implements
                     cell.setMessageObject(cell.getMessageObject());
                 }
                 cell.setSpoilersSuppressed(chatListView.getScrollState() != RecyclerView.SCROLL_STATE_IDLE);
+                MessageObject actionMessage = cell.getMessageObject();
+                boolean actionSelectable = actionBar != null && actionBar.isActionModeShowed() && isServiceMessageSelectable(actionMessage)
+                        && !(threadMessageObjects != null && threadMessageObjects.contains(actionMessage) && !isThreadChat());
+                cell.setCheckBoxVisible(actionSelectable, true);
+                if (actionSelectable) {
+                    int aidx = actionMessage.getDialogId() == dialog_id ? 0 : 1;
+                    boolean actionSelected = selectedMessagesIds[aidx].indexOfKey(actionMessage.getId()) >= 0;
+                    cell.setChecked(actionSelected, true);
+                }
             }
         }
         if (lastVisibleItem != RecyclerView.NO_POSITION) {
@@ -39168,7 +39191,12 @@ public class ChatActivity extends BaseFragment implements
                         if (inPreviewMode) {
                             return false;
                         }
-                        return createMenu(cell, false, false, x, y, true);
+                        boolean result = createMenu(cell, false, false, x, y, true);
+                        int position = chatListView.getChildAdapterPosition(cell);
+                        if (position != RecyclerView.NO_POSITION) {
+                            startMultiselect(position);
+                        }
+                        return result;
                     }
 
                     @Override
@@ -47865,6 +47893,11 @@ public class ChatActivity extends BaseFragment implements
                         options.add(OPTION_GIFT_ONCHAIN_OFFER_DECLINE);
                         icons.add(R.drawable.msg_cancel);
                     }
+                }
+                if (isServiceMessageSelectable(selectedObject) && !noforwardsOrPaidMedia) {
+                    items.add(LocaleController.getString(R.string.Copy));
+                    options.add(OPTION_COPY);
+                    icons.add(R.drawable.msg_copy);
                 }
                 final boolean canForward = !selectedObject.isSponsored()
                     && !isQuickRepliesOrWelcomeMessagesMode()

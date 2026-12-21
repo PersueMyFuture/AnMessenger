@@ -484,7 +484,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         githubUpdateBanner.setOnClickListener(v -> {
             if (pendingUpdateInfo != null) GithubUpdateHelper.showUpdateDialog(MainTabsActivity.this, pendingUpdateInfo);
         });
-        contentView.addView(githubUpdateBanner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, 78));
+        contentView.addView(githubUpdateBanner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, 78 + 70));
 
         updateLayout = ApplicationLoader.applicationLoaderInstance.takeUpdateLayout(getParentActivity(), updateLayoutWrapper);
         if (updateLayout != null) {
@@ -1071,7 +1071,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
         if (githubUpdateBanner != null) {
             final ViewGroup.MarginLayoutParams bannerLp = (ViewGroup.MarginLayoutParams) githubUpdateBanner.getLayoutParams();
-            final int bannerMargin = navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
+            final int bannerMargin = navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS) + dp(70);
             if (bannerLp.bottomMargin != bannerMargin || bannerLp.leftMargin != systemInsets.left || bannerLp.rightMargin != systemInsets.right) {
                 bannerLp.leftMargin = systemInsets.left;
                 bannerLp.rightMargin = systemInsets.right;

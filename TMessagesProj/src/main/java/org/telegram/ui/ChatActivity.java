@@ -1755,11 +1755,17 @@ public class ChatActivity extends BaseFragment implements
             wasManualScroll = true;
             boolean result = true;
             boolean showMenu = true;
+            boolean serviceSelectable = false;
             if (view instanceof ChatActionCell) {
                 ChatActionCell actionCell = (ChatActionCell) view;
                 MessageObject messageObject = actionCell.getMessageObject();
                 if (messageObject == null) return false;
+                serviceSelectable = isServiceMessageSelectable(messageObject);
                 showMenu = messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL || actionCell.getMessageObject().type == MessageObject.TYPE_SUGGEST_PHOTO || actionCell.getMessageObject().isWallpaperAction() || actionCell.getMessageObject().type == MessageObject.TYPE_GIFT_STARS;
+            }
+            if (serviceSelectable && !actionBar.isActionModeShowed() && !isReport()) {
+                startMultiselect(position);
+                return true;
             }
             if (!actionBar.isActionModeShowed() && (!isReport() || showMenu)) {
                 result = createMenu(view, false, true, x, y, true, true);
@@ -1773,7 +1779,7 @@ public class ChatActivity extends BaseFragment implements
             if (view instanceof ChatMessageCell && (((ChatMessageCell) view).getMessageObject() != null && ((ChatMessageCell) view).getMessageObject().type != MessageObject.TYPE_JOINED_CHANNEL)) {
                 startMultiselect(position);
                 result = true;
-            } else if (view instanceof ChatActionCell && isServiceMessageSelectable(((ChatActionCell) view).getMessageObject())) {
+            } else if (serviceSelectable) {
                 startMultiselect(position);
                 result = true;
             }
@@ -39235,12 +39241,16 @@ public class ChatActivity extends BaseFragment implements
                         if (inPreviewMode) {
                             return false;
                         }
-                        boolean result = createMenu(cell, false, false, x, y, true, true);
+                        MessageObject actionMessage = cell.getMessageObject();
                         int position = chatListView.getChildAdapterPosition(cell);
-                        if (position != RecyclerView.NO_POSITION) {
-                            startMultiselect(position);
+                        if (isServiceMessageSelectable(actionMessage)) {
+                            if (position != RecyclerView.NO_POSITION && !actionBar.isActionModeShowed()) {
+                                startMultiselect(position);
+                                return true;
+                            }
+                            return false;
                         }
-                        return result;
+                        return createMenu(cell, false, false, x, y, true, true);
                     }
 
                     @Override

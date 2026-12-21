@@ -12285,6 +12285,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
         additionalPaddingHeight = Math.max(0, resultHeight - normHeight);
 
+        if (isAvatarVisible && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && !isCompactIn() && !isSavedPreviewChat) {
+            // 气泡头像高度 42dp，且顶部距消息底部 44dp，保证消息行高不小于头像高度避免上下遮挡
+            resultHeight = Math.max(resultHeight, dp(44));
+        }
+
         setMeasuredDimension(
             isWidthAdaptive() ? getBoundsRight() - getBoundsLeft() : MeasureSpec.getSize(widthMeasureSpec),
             resultHeight

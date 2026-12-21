@@ -2046,12 +2046,7 @@ public class ChatActivity extends BaseFragment implements
                 if (!textIsEmpty(fullText)) {
                     final MessageObject targetMessage = messageObject;
                     final CharSequence finalText = fullText;
-                    presentFragment(new FullTextFragment(finalText,
-                            () -> openForwardForMessage(targetMessage),
-                            () -> AndroidUtilities.addToClipboard(finalText),
-                            () -> saveMessageToSaved(targetMessage),
-                            () -> translateMessageObject(targetMessage),
-                            () -> showReminderPicker(targetMessage)));
+                    openMessageMarkdownReader(targetMessage, finalText);
                     return;
                 }
             }
@@ -48211,6 +48206,144 @@ public class ChatActivity extends BaseFragment implements
                     ? "免打扰期间本聊天仍会通知 · 点此移出白名单"
                     : "免打扰期间本聊天不静音 · 点此移出白名单");
         }
+    }
+
+    private static String messageTextToMarkdown(CharSequence text) {
+        if (text == null) return "";
+        if (!(text instanceof Spanned)) return text.toString();
+        Spanned spanned = (Spanned) text;
+        int n = spanned.length();
+        if (n == 0) return "";
+        Object[] spans = spanned.getSpans(0, n, Object.class);
+        java.util.ArrayList<String[]> all = new java.util.ArrayList<>();
+        for (Object span : spans) {
+            int st = spanned.getSpanStart(span);
+            int en = spanned.getSpanEnd(span);
+            if (st < 0 || en <= st || st > n || en > n) continue;
+            String open = null, close = null;
+            if (span instanceof android.text.style.StyleSpan) {
+                int style = ((android.text.style.StyleSpan) span).getStyle();
+                if (style == Typeface.BOLD) { open = "**"; close = "**"; }
+                else if (style == Typeface.ITALIC) { open = "_"; close = "_"; }
+                else if (style == Typeface.BOLD_ITALIC) { open = "***"; close = "***"; }
+            } else if (span instanceof android.text.style.TypefaceSpan) {
+                String family = ((android.text.style.TypefaceSpan) span).getFamily();
+                if ("monospace".equals(family)) { open = "`"; close = "`"; }
+            } else if (span instanceof android.text.style.StrikethroughSpan) {
+                open = "~~"; close = "~~";
+            } else if (span instanceof android.text.style.URLSpan) {
+                open = "["; close = "](" + ((android.text.style.URLSpan) span).getURL() + ")";
+            } else if (span instanceof org.telegram.ui.Components.TextStyleSpan) {
+                org.telegram.ui.Components.TextStyleSpan.TextStyleRun run = ((org.telegram.ui.Components.TextStyleSpan) span).getTextStyleRun();
+                if (run != null) {
+                    int f = run.flags;
+                    if ((f & org.telegram.ui.Components.TextStyleSpan.FLAG_STYLE_SPOILER) != 0) {
+                        continue;
+                    }
+                    StringBuilder o = new StringBuilder();
+                    StringBuilder c = new StringBuilder();
+                    if ((f & org.telegram.ui.Components.TextStyleSpan.FLAG_STYLE_BOLD) != 0) { o.append("**"); c.insert(0, "**"); }
+                    if ((f & org.telegram.ui.Components.TextStyleSpan.FLAG_STYLE_ITALIC) != 0) { o.append("_"); c.insert(0, "_"); }
+                    if ((f & (org.telegram.ui.Components.TextStyleSpan.FLAG_STYLE_MONO | org.telegram.ui.Components.TextStyleSpan.FLAG_STYLE_CODE)) != 0) { o.append("`"); c.insert(0, "`"); }
+                    if ((f & org.telegram.ui.Components.TextStyleSpan.FLAG_STYLE_STRIKE) != 0) { o.append("~~"); c.insert(0, "~~"); }
+                    if (o.length() > 0) { open = o.toString(); close = c.toString(); }
+                }
+            }
+            if (open != null) {
+                all.add(new String[]{String.valueOf(st), "0", open, String.valueOf(en)});
+                all.add(new String[]{String.valueOf(en), "1", close, String.valueOf(st)});
+            }
+        }
+        if (all.isEmpty()) return spanned.toString();
+        java.util.Collections.sort(all, (a, b) -> {
+            int pa = Integer.parseInt(a[0]), pb = Integer.parseInt(b[0]);
+            if (pa != pb) return pa - pb;
+            int ta = Integer.parseInt(a[1]), tb = Integer.parseInt(b[1]);
+            if (ta != tb) return ta - tb;
+            int ea = Integer.parseInt(a[3]), eb = Integer.parseInt(b[3]);
+            return ta == 0 ? eb - ea : ea - eb;
+        });
+        StringBuilder out = new StringBuilder(n + all.size() * 4);
+        int idx = 0;
+        for (int i = 0; i <= n; i++) {
+            while (idx < all.size() && Integer.parseInt(all.get(idx)[0]) == i) {
+                out.append(all.get(idx)[2]);
+                idx++;
+            }
+            if (i < n) out.append(spanned.charAt(i));
+        }
+        return out.toString();
+    }
+
+    private View createFullTextFloatingBar(ArticleViewer viewer, MessageObject messageObject, CharSequence text) {
+        Context context = getContext();
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
+        bar.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(24), Theme.getColor(Theme.key_windowBackgroundWhite)));
+        bar.setElevation(AndroidUtilities.dp(6));
+        Runnable dismiss = () -> {
+            if (viewer != null && viewer.sheet != null) {
+                viewer.sheet.dismiss(true);
+            }
+        };
+        Runnable[] actions = {
+                () -> { dismiss.run(); openForwardForMessage(messageObject); },
+                () -> AndroidUtilities.addToClipboard(text),
+                () -> saveMessageToSaved(messageObject),
+                () -> { dismiss.run(); translateMessageObject(messageObject); },
+                () -> { dismiss.run(); showReminderPicker(messageObject); }
+        };
+        String[] labels = {"转发", "复制", "收藏", "翻译", "定时提醒"};
+        for (int i = 0; i < labels.length; i++) {
+            final int actionIndex = i;
+            TextView btn = new TextView(context);
+            btn.setText(labels[i]);
+            btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+            btn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+            btn.setGravity(Gravity.CENTER);
+            btn.setSingleLine(true);
+            btn.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(12), AndroidUtilities.dp(4), AndroidUtilities.dp(12));
+            btn.setOnClickListener(v -> {
+                Runnable action = actions[actionIndex];
+                if (action != null) action.run();
+            });
+            bar.addView(btn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return bar;
+    }
+
+    private void openMessageMarkdownReader(MessageObject messageObject, CharSequence text) {
+        if (getParentActivity() == null || messageObject == null || text == null) return;
+        final String source = messageTextToMarkdown(text);
+        new Thread(() -> {
+            final ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
+            String parsedTitle = null;
+            try {
+                parsedTitle = MarkdownParser.parse(source, blocks);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            final String title = parsedTitle;
+            AndroidUtilities.runOnUIThread(() -> {
+                if (getParentActivity() == null) return;
+                TLRPC.TL_webPage webpage = new TLRPC.TL_webPage();
+                webpage.url = "";
+                webpage.display_url = "";
+                webpage.title = TextUtils.isEmpty(title) ? "全文" : title;
+                webpage.flags |= TLObject.FLAG_2;
+                webpage.flags |= TLObject.FLAG_10;
+                TL_iv.TL_page page = new TL_iv.TL_page();
+                page.url = "";
+                page.blocks = blocks;
+                webpage.cached_page = page;
+                ArticleViewer viewer = createArticleViewer(false);
+                if (viewer.open(messageObject, webpage)) {
+                    viewer.setFloatingView(createFullTextFloatingBar(viewer, messageObject, text));
+                }
+            });
+        }).start();
     }
 
     public void openForwardForMessage(MessageObject messageObject) {

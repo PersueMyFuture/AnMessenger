@@ -302,6 +302,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
     private WindowManager.LayoutParams windowLayoutParams;
     private WindowView windowView;
+    private View floatingView;
     private FrameLayout containerView;
     private WebActionBar actionBar;
     private AddressBarList addressBarList;
@@ -5523,6 +5524,21 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         close(false, true);
     }
 
+    public void setFloatingView(View view) {
+        if (floatingView != null && floatingView != view) {
+            AndroidUtilities.removeFromParent(floatingView);
+        }
+        floatingView = view;
+        if (view == null) return;
+        AndroidUtilities.removeFromParent(view);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.BOTTOM;
+        lp.leftMargin = dp(12);
+        lp.rightMargin = dp(12);
+        lp.bottomMargin = AndroidUtilities.navigationBarHeight + dp(14);
+        windowView.addView(view, lp);
+    }
+
     public boolean open(MessageObject messageObject) {
         return open(messageObject, null, null, null, null);
     }
@@ -5546,6 +5562,10 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     private boolean open(final MessageObject messageObject, TLRPC.WebPage webpage, String url, String webUrl, Browser.Progress progress) {
         if (parentActivity == null || sheet == null && isVisible && !collapsed) {
             return false;
+        }
+        if (floatingView != null) {
+            AndroidUtilities.removeFromParent(floatingView);
+            floatingView = null;
         }
 
         if (parentFragment != null && parentFragment.getParentLayout() instanceof ActionBarLayout) {

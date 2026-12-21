@@ -5244,6 +5244,73 @@ public class Theme {
         });
     }
 
+    private static final String THEME_USAGE_ORDER_KEY = "themeUsageOrder";
+
+    public static void recordThemeUsage(ThemeInfo themeInfo) {
+        if (themeInfo == null) {
+            return;
+        }
+        try {
+            SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+            String key = themeInfo.getKey();
+            JSONArray result = new JSONArray();
+            result.put(key);
+            String saved = themeConfig.getString(THEME_USAGE_ORDER_KEY, null);
+            if (saved != null) {
+                JSONArray old = new JSONArray(saved);
+                for (int a = 0; a < old.length(); a++) {
+                    String k = old.optString(a);
+                    if (!TextUtils.isEmpty(k) && !key.equals(k)) {
+                        result.put(k);
+                    }
+                }
+            }
+            themeConfig.edit().putString(THEME_USAGE_ORDER_KEY, result.toString()).apply();
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    public static void sortThemesByUsage(ArrayList<ThemeInfo> list) {
+        if (list == null || list.size() < 2) {
+            return;
+        }
+        try {
+            SharedPreferences themeConfig = ApplicationLoader.applicationContext.getSharedPreferences("themeconfig", Activity.MODE_PRIVATE);
+            String saved = themeConfig.getString(THEME_USAGE_ORDER_KEY, null);
+            if (saved == null) {
+                return;
+            }
+            JSONArray order = new JSONArray(saved);
+            final HashMap<String, Integer> usageIndex = new HashMap<>();
+            for (int a = 0; a < order.length(); a++) {
+                String k = order.optString(a);
+                if (!TextUtils.isEmpty(k) && !usageIndex.containsKey(k)) {
+                    usageIndex.put(k, a);
+                }
+            }
+            if (usageIndex.isEmpty()) {
+                return;
+            }
+            Collections.sort(list, (o1, o2) -> {
+                Integer i1 = usageIndex.get(o1.getKey());
+                Integer i2 = usageIndex.get(o2.getKey());
+                if (i1 == null && i2 == null) {
+                    return 0;
+                }
+                if (i1 == null) {
+                    return 1;
+                }
+                if (i2 == null) {
+                    return -1;
+                }
+                return Integer.compare(i1, i2);
+            });
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
     public static void applyThemeTemporary(ThemeInfo themeInfo, boolean accent) {
         previousTheme = getCurrentTheme();
         hasPreviousTheme = true;

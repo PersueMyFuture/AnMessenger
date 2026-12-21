@@ -81,9 +81,9 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_STREAM_ALL_VIDEO = 23;
     private static final int ID_BUBBLE_AVATARS = 24;
     private static final int ID_DOUBLE_TAP_TEXT = 25;
-    private static final int ID_ONLINE_DOT = 25;
     private static final int ID_HIDE_REACTIONS = 26;
     private static final int ID_ALWAYS_SHOW_PAGEDOWN = 27;
+    private static final int ID_ONLINE_DOT = 28;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -426,6 +426,10 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isBubbleAvatarsEnabled();
                 } else if (item.id == ID_ONLINE_DOT) {
                     checked = OtherFeatures.isOnlineDotEnabled();
+                } else if (item.id == ID_HIDE_REACTIONS) {
+                    checked = OtherFeatures.isHideReactionsEnabled();
+                } else if (item.id == ID_ALWAYS_SHOW_PAGEDOWN) {
+                    checked = OtherFeatures.isAlwaysShowPagedownEnabled();
                 } else {
                     return;
                 }

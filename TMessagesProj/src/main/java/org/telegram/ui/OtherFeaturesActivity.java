@@ -171,11 +171,9 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_BUBBLE_AVATARS) {
                 OtherFeatures.setBubbleAvatarsEnabled(!OtherFeatures.isBubbleAvatarsEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isBubbleAvatarsEnabled());
-                if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_ONLINE_DOT) {
                 OtherFeatures.setOnlineDotEnabled(!OtherFeatures.isOnlineDotEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isOnlineDotEnabled());
-                if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -404,6 +402,10 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHashtagSearchInChat();
                 } else if (item.id == ID_READ_TIME) {
                     checked = OtherFeatures.isReadTimeEnabled();
+                } else if (item.id == ID_BUBBLE_AVATARS) {
+                    checked = OtherFeatures.isBubbleAvatarsEnabled();
+                } else if (item.id == ID_ONLINE_DOT) {
+                    checked = OtherFeatures.isOnlineDotEnabled();
                 } else {
                     return;
                 }

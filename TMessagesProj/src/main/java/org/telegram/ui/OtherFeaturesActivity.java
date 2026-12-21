@@ -82,6 +82,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_BUBBLE_AVATARS = 24;
     private static final int ID_DOUBLE_TAP_TEXT = 25;
     private static final int ID_ONLINE_DOT = 25;
+    private static final int ID_HIDE_REACTIONS = 26;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -179,6 +180,10 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_ONLINE_DOT) {
                 OtherFeatures.setOnlineDotEnabled(!OtherFeatures.isOnlineDotEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isOnlineDotEnabled());
+                if (getParentActivity() != null) getParentActivity().recreate();
+            } else if (item.id == ID_HIDE_REACTIONS) {
+                OtherFeatures.setHideReactionsEnabled(!OtherFeatures.isHideReactionsEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isHideReactionsEnabled());
                 if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
@@ -301,6 +306,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_DOUBLE_TAP_TEXT, "双击消息查看全文", "开启后双击带文字的消息进入全屏文本页（类似微信），取代默认的双击回应。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_BUBBLE_AVATARS, "消息气泡显示头像", "开启后所有聊天的消息气泡旁都显示头像，对方在左、自己在右（类似微信）；关闭恢复默认。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ONLINE_DOT, "头像显示在线状态", "开启后在群员列表和消息气泡头像右下角显示绿色在线圆点。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_REACTIONS, "隐藏消息回应", "隐藏消息气泡下方的回应数统计和回应按钮。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));

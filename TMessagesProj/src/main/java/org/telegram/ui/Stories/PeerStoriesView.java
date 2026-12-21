@@ -457,6 +457,7 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
             }
         };
         this.imageReceiver.setCrossfadeWithOldImage(false);
+        this.imageReceiver.setAspectFit(true);
         this.imageReceiver.setAllowLoadingOnAttachedOnly(true);
         this.imageReceiver.ignoreNotifications = true;
         this.imageReceiver.setFileLoadingPriority(FileLoader.PRIORITY_LOW);
@@ -598,11 +599,16 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                         }
                         imageReceiver.setImageCoords(0, 0, getMeasuredWidth(), getMeasuredHeight() + 1);
                         imageReceiver.draw(canvas);
+                        float videoDx = (getMeasuredWidth() - playerSharedScope.renderView.getMeasuredWidth()) / 2f;
+                        float videoDy = (getMeasuredHeight() - playerSharedScope.renderView.getMeasuredHeight()) / 2f;
+                        playerSharedScope.renderView.setTranslationX(videoDx);
+                        playerSharedScope.renderView.setTranslationY(videoDy);
                         if (isActive) {
                             if (storyViewer.USE_SURFACE_VIEW && playerSharedScope.player != null && playerSharedScope.player.paused && playerSharedScope.player.playerStubBitmap != null && playerSharedScope.player.stubAvailable) {
-                                float sx = getMeasuredWidth() / (float) playerSharedScope.player.playerStubBitmap.getWidth();
-                                float sy = getMeasuredHeight() / (float) playerSharedScope.player.playerStubBitmap.getHeight();
+                                float sx = playerSharedScope.renderView.getMeasuredWidth() / (float) playerSharedScope.player.playerStubBitmap.getWidth();
+                                float sy = playerSharedScope.renderView.getMeasuredHeight() / (float) playerSharedScope.player.playerStubBitmap.getHeight();
                                 canvas.save();
+                                canvas.translate(videoDx, videoDy);
                                 canvas.scale(sx, sy);
                                 canvas.drawBitmap(playerSharedScope.player.playerStubBitmap, 0, 0, playerSharedScope.player.playerStubPaint);
                                 canvas.restore();
@@ -612,7 +618,10 @@ public class PeerStoriesView extends SizeNotifierFrameLayout implements Notifica
                                     && blurredBackgroundSourceRenderNodeWithSaturation.isRecordingCanvas(canvas);
 
                                 if (!storyViewer.USE_SURFACE_VIEW || allowDrawSurface && storyViewer.isShown() && !isInSourceRecording) {
+                                    canvas.save();
+                                    canvas.translate(videoDx, videoDy);
                                     playerSharedScope.renderView.draw(canvas);
+                                    canvas.restore();
                                 }
                             }
                         }

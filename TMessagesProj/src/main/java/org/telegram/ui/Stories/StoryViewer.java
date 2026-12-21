@@ -1504,6 +1504,7 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                 @Override
                 public void requestPlayer(TL_stories.StoryItem storyItem, long dialogId, int storyId, boolean rtmp_stream, TLRPC.InputGroupCall call, PeerStoriesView.VideoPlayerSharedScope scope) {
                     switchToLive(true, true);
+                    aspectRatioFrameLayout.setAspectRatio(0, 0);
 //                    call = new TLRPC.TL_inputGroupCall();
 //                    call.access_hash = -1333869356067995675L;
 //                    call.id = -226646545204766746L;
@@ -1586,6 +1587,20 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                     boolean sameUri = TextUtils.equals(lastUri == null ? null : lastUri.toString(), uri == null ? null : uri.toString());
                     if (!sameUri || playerHolder == null) {
+                        float videoAspectRatio = 0;
+                        if (document != null && document.attributes != null) {
+                            for (int i = 0; i < document.attributes.size(); i++) {
+                                TLRPC.DocumentAttribute attribute = document.attributes.get(i);
+                                if (attribute instanceof TLRPC.TL_documentAttributeVideo) {
+                                    TLRPC.TL_documentAttributeVideo videoAttribute = (TLRPC.TL_documentAttributeVideo) attribute;
+                                    if (videoAttribute.w > 0 && videoAttribute.h > 0) {
+                                        videoAspectRatio = videoAttribute.w / (float) videoAttribute.h;
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                        aspectRatioFrameLayout.setAspectRatio(videoAspectRatio, 0);
                         lastUri = uri;
                         if (liveView != null) {
                             liveView.setScope(0, null);
@@ -3368,6 +3383,18 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
         @Override
         public boolean needRepeat() {
             return isCaptionPartVisible;
+        }
+
+        @Override
+        protected void onVideoSizeChanged(int width, int height, int unappliedRotationDegrees, float pixelWidthHeightRatio) {
+            if (width > 0 && height > 0) {
+                float ratio = (width * pixelWidthHeightRatio) / (float) height;
+                if (unappliedRotationDegrees == 90 || unappliedRotationDegrees == 270) {
+                    ratio = 1f / ratio;
+                }
+                final float finalRatio = ratio;
+                AndroidUtilities.runOnUIThread(() -> aspectRatioFrameLayout.setAspectRatio(finalRatio, unappliedRotationDegrees));
+            }
         }
 
         @Override

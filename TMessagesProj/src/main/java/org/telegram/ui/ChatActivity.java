@@ -11702,6 +11702,10 @@ public class ChatActivity extends BaseFragment implements
                 - chatInputViewsContainer.getInputBubbleHeight()
                 - getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
                 - dp(ChatInputViewsContainer.INPUT_BUBBLE_BOTTOM + 4);
+            if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
+                // 滑动消息时我方头像吸附在输入框上方，跳转到最新消息的悬浮按钮上移避让
+                baseTranslationY2 -= dp(52);
+            }
             sideControlsButtonsLayout.setTranslationY(baseTranslationY2);
         }
 

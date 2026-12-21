@@ -544,6 +544,8 @@ public class ChatActivity extends BaseFragment implements
     private ChatNotificationsPopupWrapper chatNotificationsPopupWrapper;
     // private ChatActivitySideControlsButtonsLayout topButtonsLayout;
     private ChatActivitySideControlsButtonsLayout sideControlsButtonsLayout;
+    private boolean ownAvatarDockedAtInput;
+    private boolean ownAvatarDockedInDrawPass;
     private boolean pagedownButtonShowedByScroll;
     private int reactionsMentionCount;
     private int pollVotesMentionCount;
@@ -6224,6 +6226,16 @@ public class ChatActivity extends BaseFragment implements
             }
 
             @Override
+            protected void dispatchDraw(Canvas canvas) {
+                ownAvatarDockedInDrawPass = false;
+                super.dispatchDraw(canvas);
+                if (ownAvatarDockedAtInput != ownAvatarDockedInDrawPass) {
+                    ownAvatarDockedAtInput = ownAvatarDockedInDrawPass;
+                    updatePagedownButtonsPosition();
+                }
+            }
+
+            @Override
             public boolean drawChild(Canvas canvas, View child, long drawingTime) {
                 if (isSkeletonVisible()) {
                     invalidated = false;
@@ -6481,6 +6493,7 @@ public class ChatActivity extends BaseFragment implements
                             y += child.getHeight();
                         }
                         int maxY = chatListView.getMeasuredHeight() - chatListView.getPaddingBottom();
+                        boolean avatarClampedToMaxY = false;
                         boolean canUpdateTx = false;
                         if (mcell instanceof ChatMessageCell) {
                             final ChatMessageCell cmcell = (ChatMessageCell) mcell;
@@ -6498,11 +6511,13 @@ public class ChatActivity extends BaseFragment implements
                             } else {
                                 if (y > maxY) {
                                     y = maxY;
+                                    avatarClampedToMaxY = true;
                                 }
                             }
                         } else {
                             if (y > maxY) {
                                 y = maxY;
+                                avatarClampedToMaxY = true;
                             }
                         }
 
@@ -6609,6 +6624,9 @@ public class ChatActivity extends BaseFragment implements
                             if (y > cellBottom) {
                                 y = cellBottom;
                             }
+                        }
+                        if (avatarClampedToMaxY && y == maxY && message != null && message.isOutOwner()) {
+                            ownAvatarDockedInDrawPass = true;
                         }
                         canvas.save();
                         if (tx != 0) {
@@ -11702,7 +11720,7 @@ public class ChatActivity extends BaseFragment implements
                 - chatInputViewsContainer.getInputBubbleHeight()
                 - getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
                 - dp(ChatInputViewsContainer.INPUT_BUBBLE_BOTTOM + 4);
-            if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
+            if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && ownAvatarDockedAtInput) {
                 // 滑动消息时我方头像吸附在输入框上方，跳转到最新消息的悬浮按钮上移避让
                 baseTranslationY2 -= dp(52);
             }

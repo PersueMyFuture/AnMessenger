@@ -1042,12 +1042,12 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
                     break;
             }
             String verName;
-            if (pInfo.versionName != null && pInfo.versionName.contains("-build")) {
+            if (pInfo.versionName != null && (pInfo.versionName.contains("#") || pInfo.versionName.contains("-build"))) {
                 verName = "v" + pInfo.versionName;
             } else {
                 verName = "v" + pInfo.versionName + "-build" + BuildVars.BUILD_NUMBER + (BuildVars.BUILD_TIME != null && !BuildVars.BUILD_TIME.isEmpty() ? "(" + BuildVars.BUILD_TIME + ")" : "");
             }
-            return "Telegram for Android\n" + verName + "\n" + abi;
+            return getString(R.string.AppName) + " for Android\n" + verName + "\n" + abi;
         } catch (Exception e) {
             FileLog.e(e);
         }

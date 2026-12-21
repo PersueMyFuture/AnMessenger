@@ -18,7 +18,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, subprocess, datetime, collections
-          repo = "PersueMyFuture/TelegramWeb"
+          repo = "PersueMyFuture/AnMessenger"
           def gh(*a):
               r = subprocess.run(["gh","api",*a], capture_output=True, text=True)
               if r.returncode:

@@ -148,11 +148,14 @@ jobs:
           import pathlib
           import re
           import datetime
+          import subprocess
 
           # 0) 注入构建号与构建时间（北京时间）
           bv = pathlib.Path("TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java")
           src = bv.read_text()
-          bt = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime("%Y/%m/%d %H:%M")
+          now = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+          bt = now.strftime("%Y/%m/%d %H:%M")
+          bt_short = now.strftime("%y%m%d&%H%M")
           src, n1 = re.subn(r'public static String BUILD_NUMBER = "[^"]*";', f'public static String BUILD_NUMBER = "{os.environ.get("RUN_NUMBER", "0")}";', src)
           src, n2 = re.subn(r'public static String BUILD_TIME = "[^"]*";', f'public static String BUILD_TIME = "{bt}";', src)
           if n1 != 1 or n2 != 1:
@@ -166,7 +169,9 @@ jobs:
           if not m:
               raise SystemExit("gradle.properties 中未找到 APP_VERSION_NAME")
           base_name = m.group(1).strip()
-          pt = re.sub(r'^APP_VERSION_NAME=.*$', f'APP_VERSION_NAME={base_name}-build{os.environ.get("RUN_NUMBER", "0")}({bt})', pt, count=1, flags=re.M)
+          commit_sha = subprocess.check_output(["git", "rev-parse", "--short", "HEAD"], text=True).strip()
+          version_name = f'{base_name}-{commit_sha}#{os.environ.get("RUN_NUMBER", "0")}-{bt_short}'
+          pt = re.sub(r'^APP_VERSION_NAME=.*$', f'APP_VERSION_NAME={version_name}', pt, count=1, flags=re.M)
           props.write_text(pt)
 
           pkg = os.environ["PKG"]
@@ -388,7 +393,7 @@ jobs:
           {
             echo "**构建形态：** 无混淆 · ABI：arm64-v8a · 签名 = 仓库 release.keystore"
             echo ""
-            echo "**上游 commit：** [$COMMIT_SHA](https://github.com/PersueMyFuture/TelegramWeb/commit/$COMMIT_SHA) · 上游版本 $VERSION_NAME ($VERSION_CODE)"
+            echo "**上游 commit：** [$COMMIT_SHA](https://github.com/PersueMyFuture/AnMessenger/commit/$COMMIT_SHA) · 上游版本 $VERSION_NAME ($VERSION_CODE)"
             echo ""
             echo "| 文件 | 包名 | 说明 |"
             echo "| --- | --- | --- |"
@@ -426,7 +431,7 @@ jobs:
         run: |
           python3 - <<'PY2'
           import base64, json, os, time, urllib.request, urllib.error
-          repo = os.environ.get("GITHUB_REPOSITORY", "PersueMyFuture/TelegramWeb")
+          repo = os.environ.get("GITHUB_REPOSITORY", "PersueMyFuture/AnMessenger")
           tag = "Telegram-%s-%s" % (os.environ["VERSION_NAME"], os.environ["GITHUB_RUN_NUMBER"])
           base = "https://github.com/%s/releases/download/%s/" % (repo, tag)
           ver = tag.rsplit("-", 1)[0]

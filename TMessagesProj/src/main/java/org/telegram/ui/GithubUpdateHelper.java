@@ -2,7 +2,14 @@ package org.telegram.ui;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
 import android.text.TextUtils;
+import android.text.method.LinkMovementMethod;
+import android.util.TypedValue;
+import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
@@ -14,7 +21,12 @@ import org.telegram.messenger.FileLog;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
+
+import io.noties.markwon.Markwon;
+import io.noties.markwon.ext.strikethrough.StrikethroughPlugin;
+import io.noties.markwon.ext.tables.TablePlugin;
 
 import java.io.BufferedReader;
 import java.io.InputStream;
@@ -110,7 +122,7 @@ public class GithubUpdateHelper {
 
     private static UpdateInfo fetchFromAtom(String pkg) {
         String[] prefixes = {"https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
-        String path = "https://github.com/PersueMyFuture/TelegramWeb/releases.atom";
+        String path = "https://github.com/PersueMyFuture/AnMessenger/releases.atom";
         for (String prefix : prefixes) {
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(prefix + path).openConnection();
@@ -133,7 +145,7 @@ public class GithubUpdateHelper {
                     UpdateInfo info = new UpdateInfo();
                     info.tag = t;
                     info.assetName = assetNameForPackage(pkg, t);
-                    info.assetUrl = "https://github.com/PersueMyFuture/TelegramWeb/releases/download/" + t + "/" + info.assetName;
+                    info.assetUrl = "https://github.com/PersueMyFuture/AnMessenger/releases/download/" + t + "/" + info.assetName;
                     Matcher cm = Pattern.compile("<content[^>]*>([\\s\\S]*?)</content>").matcher(entry);
                     if (cm.find()) info.body = stripHtml(cm.group(1));
                     best = info;
@@ -148,7 +160,7 @@ public class GithubUpdateHelper {
 
     private static UpdateInfo fetchFromJsDelivr(String pkg) {
         try {
-            HttpURLConnection conn = (HttpURLConnection) new URL("https://cdn.jsdelivr.net/gh/PersueMyFuture/TelegramWeb@release-info/release.json").openConnection();
+            HttpURLConnection conn = (HttpURLConnection) new URL("https://cdn.jsdelivr.net/gh/PersueMyFuture/AnMessenger@release-info/release.json").openConnection();
             conn.setConnectTimeout(3500);
             conn.setReadTimeout(3500);
             conn.setInstanceFollowRedirects(true);
@@ -177,7 +189,7 @@ public class GithubUpdateHelper {
 
     private static UpdateInfo fetchFromApi(String pkg) {
         try {
-            URL url = new URL("https://api.github.com/repos/PersueMyFuture/TelegramWeb/releases?per_page=20");
+            URL url = new URL("https://api.github.com/repos/PersueMyFuture/AnMessenger/releases?per_page=20");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(4000);
             conn.setReadTimeout(5000);
@@ -231,14 +243,57 @@ public class GithubUpdateHelper {
         showUpdateDialog(fragment.getParentActivity(), info);
     }
 
+    private static String getCurrentVersionName(Context context) {
+        try {
+            PackageInfo pInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            if (pInfo != null && !TextUtils.isEmpty(pInfo.versionName)) {
+                return pInfo.versionName;
+            }
+        } catch (Throwable ignore) {}
+        return BuildVars.BUILD_VERSION_STRING + " (#" + BuildVars.BUILD_NUMBER + ")";
+    }
+
     public static void showUpdateDialog(Context context, UpdateInfo info) {
         if (context == null || info == null) return;
-        String curVer = BuildVars.BUILD_VERSION_STRING + " (#" + BuildVars.BUILD_NUMBER + ")";
+        String curVer = getCurrentVersionName(context);
         String body = TextUtils.isEmpty(info.body) ? "暂无说明" : info.body;
-        String msg = "当前版本：" + curVer + "\n新版本：" + info.tag + "\n\n新版特性：\n" + body;
+
+        LinearLayout content = new LinearLayout(context);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = AndroidUtilities.dp(24);
+        content.setPadding(pad, AndroidUtilities.dp(8), pad, 0);
+
+        TextView header = new TextView(context);
+        header.setText("当前版本：" + curVer + "\n新版本：" + info.tag + "\n\n新版特性：");
+        header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        header.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        header.setLineSpacing(0, 1.15f);
+        content.addView(header);
+
+        TextView bodyView = new TextView(context);
+        bodyView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        bodyView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        bodyView.setLinkTextColor(Theme.getColor(Theme.key_dialogTextLink));
+        bodyView.setLineSpacing(0, 1.15f);
+        bodyView.setMovementMethod(LinkMovementMethod.getInstance());
+        try {
+            Markwon markwon = Markwon.builder(context)
+                    .usePlugin(StrikethroughPlugin.create())
+                    .usePlugin(TablePlugin.create(context))
+                    .build();
+            markwon.setMarkdown(bodyView, body);
+        } catch (Throwable e) {
+            FileLog.e(e);
+            bodyView.setText(body);
+        }
+        content.addView(bodyView, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+        ScrollView scrollView = new ScrollView(context);
+        scrollView.addView(content, new ScrollView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         new AlertDialog.Builder(context)
                 .setTitle("发现新版本")
-                .setMessage(msg)
+                .setView(scrollView)
                 .setPositiveButton("更新", (di, wi) -> startDownload(context, info.assetUrl))
                 .setNegativeButton("取消", null)
                 .show();

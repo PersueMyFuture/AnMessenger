@@ -209,7 +209,7 @@ public class OtherFeaturesActivity extends BaseFragment {
                 ((TextCheckCell) view).setChecked(OtherFeatures.isRemindersEnabled());
             } else if (item.id == ID_GITHUB) {
                 if (getParentActivity() != null) {
-                    Browser.openUrl(getParentActivity(), "https://github.com/PersueMyFuture/TelegramWeb");
+                    Browser.openUrl(getParentActivity(), "https://github.com/PersueMyFuture/AnMessenger");
                 }
             } else if (item.id == ID_LANG) {
                 showLangCodeDialog();
@@ -318,7 +318,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "关于"));
-        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_GITHUB, "GitHub 源码", "PersueMyFuture/TelegramWeb"));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_GITHUB, "GitHub 源码", "PersueMyFuture/AnMessenger"));
         if (adapter != null) {
             adapter.notifyDataSetChanged();
         }

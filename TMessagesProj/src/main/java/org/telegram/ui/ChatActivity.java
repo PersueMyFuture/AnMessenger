@@ -5795,6 +5795,7 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             protected void dispatchDraw(Canvas canvas) {
+                ownAvatarDockedInDrawPass = false;
                 drawLaterRoundProgressCell = null;
                 invalidated = false;
 
@@ -5820,6 +5821,10 @@ public class ChatActivity extends BaseFragment implements
                     drawChatForegroundElements(canvas);
                 }
                 canvas.restore();
+                if (ownAvatarDockedAtInput != ownAvatarDockedInDrawPass) {
+                    ownAvatarDockedAtInput = ownAvatarDockedInDrawPass;
+                    updatePagedownButtonsPosition();
+                }
             }
 
             protected void drawChatForegroundElements(Canvas canvas, RectF position) {
@@ -6222,16 +6227,6 @@ public class ChatActivity extends BaseFragment implements
                             }
                         }
                     }
-                }
-            }
-
-            @Override
-            protected void dispatchDraw(Canvas canvas) {
-                ownAvatarDockedInDrawPass = false;
-                super.dispatchDraw(canvas);
-                if (ownAvatarDockedAtInput != ownAvatarDockedInDrawPass) {
-                    ownAvatarDockedAtInput = ownAvatarDockedInDrawPass;
-                    updatePagedownButtonsPosition();
                 }
             }
 

@@ -354,12 +354,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
     }
 
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (activeInstance == this) activeInstance = null;
-    }
-
     private void checkContactsTabBadge() {
         if (tabsView == null || tabs[INDEX_CONTACTS] == null) {
             return;
@@ -382,6 +376,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     @Override
     public void onPause() {
         super.onPause();
+        if (activeInstance == this) activeInstance = null;
         if (accountSwitchHint != null) {
             accountSwitchHint.hide();
         }

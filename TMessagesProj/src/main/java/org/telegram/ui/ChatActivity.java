@@ -1773,6 +1773,9 @@ public class ChatActivity extends BaseFragment implements
             if (view instanceof ChatMessageCell && (((ChatMessageCell) view).getMessageObject() != null && ((ChatMessageCell) view).getMessageObject().type != MessageObject.TYPE_JOINED_CHANNEL)) {
                 startMultiselect(position);
                 result = true;
+            } else if (view instanceof ChatActionCell && isServiceMessageSelectable(((ChatActionCell) view).getMessageObject())) {
+                startMultiselect(position);
+                result = true;
             }
             return result;
         }

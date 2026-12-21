@@ -7001,7 +7001,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 boolean measuredReactions = false;
 
                 final boolean isArticle = messageObject.type == MessageObject.TYPE_ARTICLE;
-                int bubbleAvatarReserve = (messageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) ? 51 : 0;
+                int bubbleAvatarReserve = org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() ? 51 : 0;
                 if (AndroidUtilities.isTablet()) {
                     maxWidth = (isArticle ? MessageObject.getTabletChatWidth() : AndroidUtilities.getMinTabletSide()) - dp((isArticle ? 40 : 80) + (isSideMenuEnabled ? ChatActivity.SIDE_MENU_WIDTH : drawAvatar ? 42 : 0) + bubbleAvatarReserve);
                 } else {

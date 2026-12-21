@@ -2044,7 +2044,14 @@ public class ChatActivity extends BaseFragment implements
                     fullText = messageObject.caption;
                 }
                 if (!textIsEmpty(fullText)) {
-                    presentFragment(new FullTextFragment(fullText));
+                    final MessageObject targetMessage = messageObject;
+                    final CharSequence finalText = fullText;
+                    presentFragment(new FullTextFragment(finalText,
+                            () -> openForwardForMessage(targetMessage),
+                            () -> AndroidUtilities.addToClipboard(finalText),
+                            () -> saveMessageToSaved(targetMessage),
+                            () -> translateMessageObject(targetMessage),
+                            () -> showReminderPicker(targetMessage)));
                     return;
                 }
             }
@@ -48204,6 +48211,45 @@ public class ChatActivity extends BaseFragment implements
                     ? "免打扰期间本聊天仍会通知 · 点此移出白名单"
                     : "免打扰期间本聊天不静音 · 点此移出白名单");
         }
+    }
+
+    public void openForwardForMessage(MessageObject messageObject) {
+        if (getMessagesController().isFrozen()) {
+            AccountFrozenAlert.show(currentAccount);
+            return;
+        }
+        forwardingMessage = messageObject;
+        forwardingMessageGroup = null;
+        Bundle args = new Bundle();
+        args.putBoolean("onlySelect", true);
+        args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
+        args.putInt("messagesCount", 1);
+        args.putInt("hasPoll", messageObject.isTodo() ? 3 : messageObject.isPoll() ? (messageObject.isPublicPoll() ? 2 : 1) : 0);
+        if (ChatObject.isMonoForum(currentChat) && ChatObject.canManageMonoForum(currentAccount, currentChat) && currentChat.linked_monoforum_id != 0) {
+            args.putLong("forward_into_channel", -currentChat.linked_monoforum_id);
+        }
+        args.putBoolean("hasInvoice", messageObject.isInvoice());
+        args.putBoolean("canSelectTopics", true);
+        DialogsActivity fragment = new DialogsActivity(args);
+        fragment.setDelegate(this);
+        presentFragment(fragment);
+    }
+
+    private void saveMessageToSaved(MessageObject messageObject) {
+        if (messageObject == null) return;
+        ArrayList<MessageObject> list = new ArrayList<>();
+        list.add(messageObject);
+        SendMessagesHelper.getInstance(currentAccount).sendMessage(list, getUserConfig().getClientUserId(), false, false, true, 0, 0);
+        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "已收藏").show();
+    }
+
+    private void translateMessageObject(MessageObject messageObject) {
+        if (messageObject == null) return;
+        CharSequence text = messageObject.messageText;
+        if (text == null || text.length() == 0) text = messageObject.caption;
+        if (text == null || text.length() == 0) return;
+        ArrayList<TLRPC.MessageEntity> entities = messageObject.messageOwner != null ? messageObject.messageOwner.entities : null;
+        TranslateAlert2.showAlert(getContext(), this, currentAccount, "und", TranslateAlert2.getToLanguage(), text, entities, isPeerNoForwards() || (messageObject.messageOwner != null && messageObject.messageOwner.noforwards), null, null);
     }
 
     private void showReminderPicker(MessageObject message) {

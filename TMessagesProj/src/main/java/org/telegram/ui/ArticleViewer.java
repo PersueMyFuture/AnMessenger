@@ -5615,6 +5615,12 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
         }
         fullScreenSheet = webpage != null && webpage.cached_page != null && webpage.cached_page.local != null;
+        if (pages[0] != null && pages[0].adapter != null) {
+            pages[0].adapter.padding = sheet != null && sheet.halfSize();
+        }
+        if (pages[1] != null && pages[1].adapter != null) {
+            pages[1].adapter.padding = sheet != null && sheet.halfSize();
+        }
 
         final boolean openingAbove = sheet != null && !pagesStack.isEmpty();
 
@@ -6498,7 +6504,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private TL_iv.pageBlockChannel channelBlock;
         private boolean isRtl;
         private int diffScrollX;
-        private final boolean padding;
+        private boolean padding;
 
         public WebpageAdapter(Context ctx, boolean withPadding) {
             context = ctx;

@@ -219,7 +219,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
     public void drawCheckBox(Canvas canvas) {
         if (checkBox == null || !checkBoxVisible) return;
         int size = dp(21);
-        int x = getWidth() - dp(30) - size;
+        int x = dp(8);
         int y = Math.max(dp(4), (getHeight() - size) / 2);
         checkBox.setBounds(0, 0, size, size);
         canvas.save();
@@ -3203,7 +3203,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
             }
             selectionPaint.setColor(Theme.getColor(Theme.key_chat_selectedBackground));
             selectionPaint.setAlpha(0x55);
-            canvas.drawRoundRect(0, 0, getWidth(), getHeight(), dp(6), dp(6), selectionPaint);
+            canvas.drawRect(0, 0, getWidth(), getHeight(), selectionPaint);
         }
         canvas.save();
         canvas.translate(sideMenuWidth / 2f, getPaddingTop());

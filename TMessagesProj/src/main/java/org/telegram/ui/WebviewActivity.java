@@ -135,6 +135,15 @@ public class WebviewActivity extends BaseFragment {
         type = TYPE_STAT;
     }
 
+    private void updateUrlSubtitle(String url) {
+        if (actionBar == null) return;
+        if (type == TYPE_GAME) {
+            actionBar.setSubtitle(TextUtils.isEmpty(url) ? "@" + currentBot : url);
+        } else if (type == TYPE_STAT && !TextUtils.isEmpty(url)) {
+            actionBar.setSubtitle(url);
+        }
+    }
+
     @Override
     public void onFragmentDestroy() {
         super.onFragmentDestroy();
@@ -184,7 +193,7 @@ public class WebviewActivity extends BaseFragment {
             menuItem.addSubItem(open_in, R.drawable.msg_openin, LocaleController.getString(R.string.OpenInExternalApp));
 
             actionBar.setTitle(currentGame);
-            actionBar.setSubtitle("@" + currentBot);
+            actionBar.setSubtitle(TextUtils.isEmpty(currentUrl) ? "@" + currentBot : currentUrl);
 
             progressView = new ContextProgressView(context, 1);
             progressItem.addView(progressView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -282,8 +291,15 @@ public class WebviewActivity extends BaseFragment {
             }
 
             @Override
+            public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+                super.onPageStarted(view, url, favicon);
+                updateUrlSubtitle(url);
+            }
+
+            @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
+                updateUrlSubtitle(url);
                 if (progressView != null && progressView.getVisibility() == View.VISIBLE) {
                     AnimatorSet animatorSet = new AnimatorSet();
                     if (type == TYPE_GAME) {

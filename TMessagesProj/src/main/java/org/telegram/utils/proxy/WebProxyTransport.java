@@ -182,6 +182,12 @@ public final class WebProxyTransport implements ForegroundDetector.Listener {
         }
     }
 
+    public static String getActiveHost() {
+        synchronized (staticLock) {
+            return instance != null ? instance.host : null;
+        }
+    }
+
     public static int startConnectionCheck(String address, String secret, ReadyCallback readyCallback) {
         Address normalized = normalizeAddress(address);
         byte[] secretBytes = decodeSecret(secret);

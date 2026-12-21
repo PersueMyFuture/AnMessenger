@@ -515,6 +515,14 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             }
 
             @Override
+            protected void onURLChanged(String url, boolean first, boolean last) {
+                super.onURLChanged(url, first, last);
+                if (actionBar != null && !TextUtils.isEmpty(url) && !"about:blank".equals(url)) {
+                    actionBar.setSubtitle(url);
+                }
+            }
+
+            @Override
             public void onWebViewDestroyed(MyWebView webView) {
                 if (sensors != null) {
                     sensors.detachWebView(webView);

@@ -1999,6 +1999,21 @@ public class ChatActivity extends BaseFragment implements
             if (isQuickRepliesOrWelcomeMessagesMode()) return false;
             // A double tap over a widget is the widget's (dblclick, docs/sdk-v1.md §5.5): the reaction is outside it.
             if (view instanceof ChatMessageCell && ((ChatMessageCell) view).isWidgetPress()) return false;
+            MessageObject messageObject;
+            if (view instanceof ChatMessageCell) {
+                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
+            } else if (view instanceof ChatActionCell) {
+                messageObject = ((ChatActionCell) view).getMessageObject();
+            } else {
+                return false;
+            }
+            if (messageObject == null) return false;
+            if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()
+                    && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing()
+                    && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored()
+                    && (!textIsEmpty(messageObject.messageText) || !textIsEmpty(messageObject.caption))) {
+                return true;
+            }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
             TLRPC.TL_availableReaction reaction = getMediaDataController().getReactionsMap().get(reactionStringSetting);
             if (reaction == null && (reactionStringSetting == null || !reactionStringSetting.startsWith("animated_"))) {
@@ -2011,15 +2026,7 @@ public class ChatActivity extends BaseFragment implements
             if (!available) {
                 return false;
             }
-            MessageObject messageObject;
-            if (view instanceof ChatMessageCell) {
-                messageObject = ((ChatMessageCell) view).getPrimaryMessageObject();
-            } else if (view instanceof ChatActionCell) {
-                messageObject = ((ChatActionCell) view).getMessageObject();
-            } else {
-                return false;
-            }
-            return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
+            return !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
         }
 
         private boolean textIsEmpty(CharSequence cs) {
@@ -48420,12 +48427,26 @@ public class ChatActivity extends BaseFragment implements
                 page.url = "";
                 ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
                 appendMessageMediaBlocks(blocks, page, mediaCopy);
+                if (textBlocks.isEmpty() && !TextUtils.isEmpty(source)) {
+                    TL_iv.pageBlockParagraph fallback = new TL_iv.pageBlockParagraph();
+                    TL_iv.textPlain plain = new TL_iv.textPlain();
+                    plain.text = source;
+                    fallback.text = plain;
+                    textBlocks.add(fallback);
+                }
                 blocks.addAll(textBlocks);
                 page.blocks = blocks;
+                page.local = new File("");
                 webpage.cached_page = page;
                 ArticleViewer viewer = createArticleViewer(false);
                 if (viewer.open(messageObject, webpage)) {
-                    viewer.setFloatingView(createFullTextFloatingBar(viewer, messageObject, text));
+                    View bar = createFullTextFloatingBar(viewer, messageObject, text);
+                    viewer.setFloatingView(bar);
+                    bar.post(() -> {
+                        if (bar.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) bar.getParent()).bringChildToFront(bar);
+                        }
+                    });
                 }
             });
         }).start();

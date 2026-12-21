@@ -115,9 +115,12 @@ public class GithubUpdateHelper {
     private static String assetNameForPackage(String pkg, String tag) {
         int idx = tag.lastIndexOf('-');
         String ver = idx > 0 ? tag.substring(0, idx) : tag;
-        if (pkg.endsWith(".web")) return ver + "-arm64-web.apk";
-        if (pkg.endsWith(".debug")) return ver + "-arm64-DEBUG-unsigned.apk";
-        return ver + "-arm64.apk";
+        if (ver.startsWith("Telegram-")) {
+            ver = ver.substring("Telegram-".length());
+        }
+        if (pkg.endsWith(".web")) return "AnMessenger-" + ver + "-arm64-web.apk";
+        if (pkg.endsWith(".debug")) return "TeleDebug-" + ver + "-arm64-DEBUG-unsigned.apk";
+        return "AnMessenger-" + ver + "-arm64.apk";
     }
 
     private static UpdateInfo fetchFromAtom(String pkg) {

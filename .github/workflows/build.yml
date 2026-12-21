@@ -318,9 +318,9 @@ jobs:
             exit 1
           fi
           if [ "${{ matrix.label }}" = "beta" ]; then
-            OUT="Telegram-${VER}-arm64${{ matrix.file_suffix }}-unsigned.apk"
+            OUT="TeleDebug-${VER}-arm64${{ matrix.file_suffix }}-unsigned.apk"
           else
-            OUT="Telegram-${VER}-arm64${{ matrix.file_suffix }}.apk"
+            OUT="AnMessenger-${VER}-arm64${{ matrix.file_suffix }}.apk"
           fi
           echo "Copying $APK -> $OUT"
           cp "$APK" "release-assets/${OUT}"
@@ -331,7 +331,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Telegram-${{ steps.version.outputs.name }}-arm64${{ matrix.file_suffix }}
+          name: ${{ matrix.label == 'beta' && 'TeleDebug' || 'AnMessenger' }}-${{ steps.version.outputs.name }}-arm64${{ matrix.file_suffix }}
           path: release-assets/*.apk
           if-no-files-found: error
           retention-days: 7
@@ -366,7 +366,7 @@ jobs:
         continue-on-error: true
         uses: actions/download-artifact@v4
         with:
-          pattern: Telegram-*
+          pattern: '*'
           path: release-assets
           merge-multiple: true
 
@@ -397,9 +397,9 @@ jobs:
             echo ""
             echo "| 文件 | 包名 | 说明 |"
             echo "| --- | --- | --- |"
-            echo "| \`Telegram-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：支持 FCM 消息推送 |"
-            echo "| \`Telegram-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | Telegram Web（standalone 构建） |"
-            echo "| \`Telegram-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | Telegram Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 `apksigner sign` |"
+            echo "| \`AnMessenger-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：支持 FCM 消息推送 |"
+            echo "| \`AnMessenger-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | AnMessenger Web（standalone 构建） |"
+            echo "| \`TeleDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 `apksigner sign`；带 TeleDebug 全局水印 |"
             echo ""
             echo ""
             echo "<details>"
@@ -434,7 +434,7 @@ jobs:
           repo = os.environ.get("GITHUB_REPOSITORY", "PersueMyFuture/AnMessenger")
           tag = "Telegram-%s-%s" % (os.environ["VERSION_NAME"], os.environ["GITHUB_RUN_NUMBER"])
           base = "https://github.com/%s/releases/download/%s/" % (repo, tag)
-          ver = tag.rsplit("-", 1)[0]
+          ver = os.environ["VERSION_NAME"]
           body = ""
           try:
               with open("release-body.md", "r", encoding="utf-8") as f:
@@ -445,9 +445,9 @@ jobs:
               "tag": tag,
               "body": body,
               "assets": {
-                  "release": base + ver + "-arm64.apk",
-                  "web": base + ver + "-arm64-web.apk",
-                  "debug": base + ver + "-arm64-DEBUG-unsigned.apk",
+                  "release": base + "AnMessenger-" + ver + "-arm64.apk",
+                  "web": base + "AnMessenger-" + ver + "-arm64-web.apk",
+                  "debug": base + "TeleDebug-" + ver + "-arm64-DEBUG-unsigned.apk",
               },
           }
           content = base64.b64encode(json.dumps(data, ensure_ascii=False).encode()).decode()

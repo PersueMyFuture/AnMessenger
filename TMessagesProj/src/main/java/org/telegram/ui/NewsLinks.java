@@ -460,7 +460,7 @@ public class NewsLinks {
             options.dontDismiss();
             AlertsCreator.createScheduleDatePickerDialog(fragment.getContext(), null, selfDialogId, entity.date, true, (notify, scheduleDate, scheduleRepeatPeriod) -> {
                 if (notify) {
-                    SendMessagesHelper.getInstance(currentAccount()).sendMessage(messages, selfDialogId, false, false, true, scheduleDate, 0, null, -1, 0, 0, null);
+                    SendMessagesHelper.getInstance(currentAccount()).sendMessage(messages, selfDialogId, false, false, true, scheduleDate, 0, null, -1, 0, 0, null, null);
                     AndroidUtilities.runOnUIThread(() -> {
                         final Bulletin bulletin = BulletinFactory.createForwardedBulletin(fragment.getContext(), fragment, null, 1, selfDialogId, 1,
                             Theme.getColor(Theme.key_undo_background, resourcesProvider), Theme.getColor(Theme.key_undo_infoColor, resourcesProvider),

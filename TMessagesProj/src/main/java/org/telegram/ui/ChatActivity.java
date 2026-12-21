@@ -46513,7 +46513,7 @@ public class ChatActivity extends BaseFragment implements
 
             AlertsCreator.createScheduleDatePickerDialog(getContext(), null, selfDialogId, entity.date, true, (notify, scheduleDate, scheduleRepeatPeriod) -> {
                 if (notify) {
-                    SendMessagesHelper.getInstance(currentAccount).sendMessage(finalArrayList, selfDialogId, false, false, true, scheduleDate, 0, null, -1, 0, 0, null);
+                    SendMessagesHelper.getInstance(currentAccount).sendMessage(finalArrayList, selfDialogId, false, false, true, scheduleDate, 0, null, -1, 0, 0, null, null);
                     AndroidUtilities.runOnUIThread(() -> {
                         final Bulletin bulletin = BulletinFactory.createForwardedBulletin(getContext(),
                                 ChatActivity.this, null, 1, selfDialogId, 1,
@@ -48525,8 +48525,15 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null) return;
         ArrayList<MessageObject> list = new ArrayList<>();
         list.add(messageObject);
-        SendMessagesHelper.getInstance(currentAccount).sendMessage(list, getUserConfig().getClientUserId(), false, false, true, 0, 0);
-        BulletinFactory.of(this).createSimpleBulletin(R.raw.info, "已收藏").show();
+        int result = SendMessagesHelper.getInstance(currentAccount).sendMessage(list, getUserConfig().getClientUserId(), false, false, true, 0, 0, () -> {
+            if (getParentActivity() == null) {
+                return;
+            }
+            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, "已转发到收藏夹").show();
+        });
+        if (result != 0) {
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "收藏失败").show();
+        }
     }
 
     private void translateMessageObject(MessageObject messageObject) {

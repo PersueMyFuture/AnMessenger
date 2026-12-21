@@ -106,11 +106,11 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
             InnerThemeView view = (InnerThemeView) holder.itemView;
             ArrayList<Theme.ThemeInfo> arrayList;
             int p = position;
-            if (position < defaultThemes.size()) {
-                arrayList = defaultThemes;
-            } else {
+            if (position < customThemes.size()) {
                 arrayList = customThemes;
-                p -= defaultThemes.size();
+            } else {
+                arrayList = defaultThemes;
+                p -= customThemes.size();
             }
             view.setTheme(arrayList.get(p), position == getItemCount() - 1, position == 0);
         }
@@ -880,12 +880,13 @@ public class ThemesHorizontalListCell extends RecyclerListView implements Notifi
             return;
         }
         prevThemeInfo = currentType == ThemeActivity.THEME_TYPE_NIGHT ? Theme.getCurrentNightTheme() : Theme.getCurrentTheme();
-        int index = defaultThemes.indexOf(prevThemeInfo);
+        int index = customThemes.indexOf(prevThemeInfo);
         if (index < 0) {
-            index = customThemes.indexOf(prevThemeInfo) + defaultThemes.size();
-            if (index < 0) {
+            int defaultIndex = defaultThemes.indexOf(prevThemeInfo);
+            if (defaultIndex < 0) {
                 return;
             }
+            index = customThemes.size() + defaultIndex;
         }
         if (animated) {
             smoothScrollToPosition(index);

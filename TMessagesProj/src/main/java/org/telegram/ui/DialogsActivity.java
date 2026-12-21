@@ -9004,7 +9004,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateFloatingButtonOffset() {
-        final float top = -navigationBarHeight - additionFloatingButtonOffset - additionalFloatingTranslation;
+        final float top = -navigationBarHeight - additionFloatingButtonOffset - additionalFloatingTranslation - MainTabsActivity.getUpdateBannerOffset();
         final float baseTranslationY = top
             - floatingButtonPanOffset;
 
@@ -14352,8 +14352,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         } else if (communityId != 0) {
             return navigationBarHeight + dp(12 + 48 + 12);
         } else {
-            return navigationBarHeight + additionNavigationBarHeight;
+            return navigationBarHeight + additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset();
         }
+    }
+
+    public void updateForUpdateBanner() {
+        checkUi_chatListViewPaddingsBottom();
+        updateFloatingButtonOffset();
     }
 
     @Override

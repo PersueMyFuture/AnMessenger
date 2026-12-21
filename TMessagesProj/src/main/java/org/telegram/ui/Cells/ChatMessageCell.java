@@ -6474,7 +6474,11 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             hasNewLineForTime = false;
             flipImage = false;
             isThreadPost = isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
-            isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge || org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled());
+            isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge);
+            if (isAvatarVisible && messageObject.isOutOwner() && currentPosition != null && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
+                // 相册等消息组不给右侧气泡头像留位，避免整体平移溢出/多图遮挡
+                isAvatarVisible = false;
+            }
             boolean drawAvatar = needDrawAvatar();
             if ((messageObject.customAvatarDrawable != null || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) && !isCompactIn()) {
                 isAvatarVisible = true;
@@ -12360,7 +12364,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (lastSize != currentSize || !wasLayout || forcedLayout) {
             layoutWidth = getMeasuredWidth();
             if (isAvatarVisible && currentMessageObject != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
-                layoutWidth -= dp(54);
+                layoutWidth -= dp(48) + dp(mediaBackground ? 9 : 3);
             }
             layoutHeight = getMeasuredHeight() - substractBackgroundHeight - getPaddingTop() - getPaddingBottom() - additionalPaddingHeight;
             if (timeTextWidth < 0) {
@@ -12443,7 +12447,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             if (isAvatarVisible) {
                 int avatarSize = dp(currentMessageObject.isRepostPreview ? 36 : 42);
-                int avatarX = (currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) ? layoutWidth + dp(6) : dp(currentMessageObject.isRepostPreview ? 15 : 6);
+                int avatarX;
+                if (currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
+                    avatarX = layoutWidth + dp(mediaBackground ? 9 : 3);
+                } else {
+                    avatarX = dp(currentMessageObject.isRepostPreview ? 15 : 6);
+                }
                 avatarImage.setImageCoords(avatarX, avatarImage.getImageY(), avatarSize, avatarSize);
             }
 

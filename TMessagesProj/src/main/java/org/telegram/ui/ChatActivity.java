@@ -2099,6 +2099,9 @@ public class ChatActivity extends BaseFragment implements
                 }
                 CharSequence fullText = getFullTextForReader(messageObject, mediaMessages);
                 if (!textIsEmpty(fullText) || !mediaMessages.isEmpty() && hasMediaForReader(mediaMessages)) {
+                    if (view instanceof ChatMessageCell) {
+                        ((ChatMessageCell) view).cancelPendingLinkPreviewTap();
+                    }
                     openMessageMarkdownReader(messageObject, fullText == null ? "" : fullText, mediaMessages);
                     return;
                 }

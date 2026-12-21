@@ -2873,6 +2873,31 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     boolean touchedByExpanation;
     boolean touchedByCaption;
+    private Runnable pendingLinkPreviewTapRunnable;
+    private long suppressLinkPreviewTapUntil;
+
+    public void scheduleLinkPreviewTap(Runnable action) {
+        if (pendingLinkPreviewTapRunnable != null) {
+            removeCallbacks(pendingLinkPreviewTapRunnable);
+            pendingLinkPreviewTapRunnable = null;
+        }
+        if (SystemClock.uptimeMillis() < suppressLinkPreviewTapUntil) {
+            return;
+        }
+        pendingLinkPreviewTapRunnable = () -> {
+            pendingLinkPreviewTapRunnable = null;
+            action.run();
+        };
+        postDelayed(pendingLinkPreviewTapRunnable, 260);
+    }
+
+    public void cancelPendingLinkPreviewTap() {
+        if (pendingLinkPreviewTapRunnable != null) {
+            removeCallbacks(pendingLinkPreviewTapRunnable);
+            pendingLinkPreviewTapRunnable = null;
+        }
+        suppressLinkPreviewTapUntil = SystemClock.uptimeMillis() + 450;
+    }
 
     private boolean checkGameMotionEvent(MotionEvent event) {
         if (!hasGamePreview) {

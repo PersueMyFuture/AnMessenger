@@ -811,6 +811,37 @@ class ChatMessageLinkPreview {
         canvas.restoreToCount(restoreCount);
     }
 
+    private void runLinkPreviewTapAction() {
+        if (cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_ROUND) {
+            if (!MediaController.getInstance().isPlayingMessage(cell.currentMessageObject) || MediaController.getInstance().isMessagePaused()) {
+                cell.delegate.needPlayMessage(cell, cell.currentMessageObject, false);
+            } else {
+                MediaController.getInstance().pauseMessage(cell.currentMessageObject);
+            }
+        } else if (cell.drawInstantView || cell.currentMessageObject != null && cell.currentMessageObject.currentEvent != null && cell.currentMessageObject.currentEvent.action instanceof TLRPC.TL_channelAdminLogEventActionEditMessage) {
+            if (cell.delegate != null) {
+                cell.delegate.didPressInstantButton(cell, cell.drawInstantViewType);
+            }
+        } else if (cell.drawPhotoImage && (cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_GIF || cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_VIDEO || authorLayout == null && cell.titleLayout == null && cell.descriptionLayout == null && cell.siteNameLayout == null)) {
+            if (cell.delegate != null) {
+                cell.delegate.didPressImage(cell, cell.lastTouchX, cell.lastTouchY, true);
+            }
+        } else if (cell.currentMessageObject != null && !cell.currentMessageObject.preview) {
+            TLRPC.WebPage webPage = MessageObject.getMedia(cell.currentMessageObject.messageOwner).webpage;
+            if (webPage != null && !TextUtils.isEmpty(webPage.embed_url)/* && TextUtils.isEmpty(WebPlayerView.getYouTubeVideoId(webPage.embed_url))*/) {
+                if (cell.delegate != null) {
+                    cell.delegate.needOpenWebView(cell.currentMessageObject, webPage.embed_url, webPage.site_name, webPage.title, webPage.url, webPage.embed_width, webPage.embed_height);
+                }
+            } else if (webPage != null) {
+                if (cell.delegate != null) {
+                    cell.delegate.didPressWebPage(cell, webPage, webPage.url, MessageObject.getMedia(cell.currentMessageObject.messageOwner).safe);
+                } else {
+                    Browser.openUrl(cell.getContext(), webPage.url);
+                }
+            }
+        }
+    }
+
     boolean checkMotionEvent(MotionEvent event) {
         if (cell.currentMessageObject.type != MessageObject.TYPE_TEXT && cell.currentMessageObject.type != MessageObject.TYPE_STORY_MENTION || !cell.hasLinkPreview) {
             return false;
@@ -926,33 +957,12 @@ class ChatMessageLinkPreview {
                 }
             } else if (event.getAction() == MotionEvent.ACTION_UP) {
                 if (cell.instantPressed) {
-                    if (cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_ROUND) {
-                        if (!MediaController.getInstance().isPlayingMessage(cell.currentMessageObject) || MediaController.getInstance().isMessagePaused()) {
-                            cell.delegate.needPlayMessage(cell, cell.currentMessageObject, false);
-                        } else {
-                            MediaController.getInstance().pauseMessage(cell.currentMessageObject);
-                        }
-                    } else if (cell.drawInstantView || cell.currentMessageObject != null && cell.currentMessageObject.currentEvent != null && cell.currentMessageObject.currentEvent.action instanceof TLRPC.TL_channelAdminLogEventActionEditMessage) {
-                        if (cell.delegate != null) {
-                            cell.delegate.didPressInstantButton(cell, cell.drawInstantViewType);
-                        }
-                    } else if (cell.drawPhotoImage && (cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_GIF || cell.documentAttachType == cell.DOCUMENT_ATTACH_TYPE_VIDEO || authorLayout == null && cell.titleLayout == null && cell.descriptionLayout == null && cell.siteNameLayout == null)) {
-                        if (cell.delegate != null) {
-                            cell.delegate.didPressImage(cell, cell.lastTouchX, cell.lastTouchY, true);
-                        }
-                    } else if (cell.currentMessageObject != null && !cell.currentMessageObject.preview) {
-                        TLRPC.WebPage webPage = MessageObject.getMedia(cell.currentMessageObject.messageOwner).webpage;
-                        if (webPage != null && !TextUtils.isEmpty(webPage.embed_url)/* && TextUtils.isEmpty(WebPlayerView.getYouTubeVideoId(webPage.embed_url))*/) {
-                            if (cell.delegate != null) {
-                                cell.delegate.needOpenWebView(cell.currentMessageObject, webPage.embed_url, webPage.site_name, webPage.title, webPage.url, webPage.embed_width, webPage.embed_height);
-                            }
-                        } else if (webPage != null) {
-                            if (cell.delegate != null) {
-                                cell.delegate.didPressWebPage(cell, webPage, webPage.url, MessageObject.getMedia(cell.currentMessageObject.messageOwner).safe);
-                            } else {
-                                Browser.openUrl(cell.getContext(), webPage.url);
-                            }
-                        }
+                    if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()
+                            && cell.currentMessageObject != null
+                            && (!TextUtils.isEmpty(cell.currentMessageObject.messageText) || !TextUtils.isEmpty(cell.currentMessageObject.caption))) {
+                        cell.scheduleLinkPreviewTap(this::runLinkPreviewTapAction);
+                    } else {
+                        runLinkPreviewTapAction();
                     }
                     cell.playSoundEffect(SoundEffectConstants.CLICK);
                     if (cell.selectorDrawable[0] != null) {

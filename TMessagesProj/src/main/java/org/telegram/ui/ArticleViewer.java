@@ -5537,7 +5537,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         lp.gravity = Gravity.BOTTOM;
         lp.leftMargin = dp(12);
         lp.rightMargin = dp(12);
-        lp.bottomMargin = AndroidUtilities.navigationBarHeight + dp(14);
+        lp.bottomMargin = AndroidUtilities.navigationBarHeight + dp(4);
         ViewGroup host = sheet != null ? sheet.windowView : windowView;
         host.addView(view, lp);
         view.bringToFront();
@@ -5615,6 +5615,22 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
         }
         fullScreenSheet = webpage != null && webpage.cached_page != null && webpage.cached_page.local != null;
+        for (int i = 0; i < pages.length; i++) {
+            PageLayout page = pages[i];
+            if (page == null) {
+                continue;
+            }
+            if (fullScreenSheet) {
+                int top = dp(56) + AndroidUtilities.statusBarHeight;
+                page.listView.setPadding(0, top, 0, AndroidUtilities.navigationBarHeight + dp(80));
+                page.listView.setTopGlowOffset(top);
+            } else if (BOTTOM_ACTION_BAR) {
+                page.listView.setPadding(0, (int) (AndroidUtilities.statusBarHeight * 1.25f), 0, dp(24));
+            } else {
+                page.listView.setPadding(0, dp(56), 0, 0);
+                page.listView.setTopGlowOffset(dp(56));
+            }
+        }
         if (pages[0] != null && pages[0].adapter != null) {
             pages[0].adapter.padding = sheet != null && sheet.halfSize();
         }

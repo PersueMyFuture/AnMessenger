@@ -2046,7 +2046,17 @@ public class ChatActivity extends BaseFragment implements
                 if (!textIsEmpty(fullText)) {
                     final MessageObject targetMessage = messageObject;
                     final CharSequence finalText = fullText;
-                    openMessageMarkdownReader(targetMessage, finalText);
+                    final ArrayList<MessageObject> mediaMessages = new ArrayList<>();
+                    if (view instanceof ChatMessageCell) {
+                        MessageObject.GroupedMessages group = ((ChatMessageCell) view).getCurrentMessagesGroup();
+                        if (group != null && group.messages != null && !group.messages.isEmpty()) {
+                            mediaMessages.addAll(group.messages);
+                        }
+                    }
+                    if (mediaMessages.isEmpty()) {
+                        mediaMessages.add(messageObject);
+                    }
+                    openMessageMarkdownReader(targetMessage, finalText, mediaMessages);
                     return;
                 }
             }
@@ -48314,14 +48324,51 @@ public class ChatActivity extends BaseFragment implements
         return bar;
     }
 
-    private void openMessageMarkdownReader(MessageObject messageObject, CharSequence text) {
+    private static TL_iv.PageCaption emptyPageCaption() {
+        TL_iv.PageCaption caption = new TL_iv.PageCaption();
+        caption.text = new TL_iv.textEmpty();
+        caption.credit = new TL_iv.textEmpty();
+        return caption;
+    }
+
+    private void appendMessageMediaBlocks(ArrayList<TL_iv.PageBlock> out, TL_iv.TL_page page, ArrayList<MessageObject> mediaMessages) {
+        if (mediaMessages == null) return;
+        java.util.HashSet<Long> seenPhotos = new java.util.HashSet<>();
+        java.util.HashSet<Long> seenDocs = new java.util.HashSet<>();
+        for (MessageObject msg : mediaMessages) {
+            if (msg == null || msg.messageOwner == null || msg.messageOwner.media == null) continue;
+            TLRPC.MessageMedia media = msg.messageOwner.media;
+            if (media.photo != null) {
+                TLRPC.Photo photo = media.photo;
+                if (!seenPhotos.add(photo.id)) continue;
+                page.photos.add(photo);
+                TL_iv.pageBlockPhoto block = new TL_iv.pageBlockPhoto();
+                block.photo_id = photo.id;
+                block.caption = emptyPageCaption();
+                out.add(block);
+            } else if (media.document != null) {
+                TLRPC.Document doc = media.document;
+                if (!seenDocs.add(doc.id)) continue;
+                if (MessageObject.isVideoDocument(doc) || MessageObject.isGifDocument(doc)) {
+                    page.documents.add(doc);
+                    TL_iv.pageBlockVideo block = new TL_iv.pageBlockVideo();
+                    block.video_id = doc.id;
+                    block.caption = emptyPageCaption();
+                    out.add(block);
+                }
+            }
+        }
+    }
+
+    private void openMessageMarkdownReader(MessageObject messageObject, CharSequence text, ArrayList<MessageObject> mediaMessages) {
         if (getParentActivity() == null || messageObject == null || text == null) return;
         final String source = messageTextToMarkdown(text);
+        final ArrayList<MessageObject> mediaCopy = mediaMessages == null ? null : new ArrayList<>(mediaMessages);
         new Thread(() -> {
-            final ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
+            final ArrayList<TL_iv.PageBlock> textBlocks = new ArrayList<>();
             String parsedTitle = null;
             try {
-                parsedTitle = MarkdownParser.parse(source, blocks);
+                parsedTitle = MarkdownParser.parse(source, textBlocks);
             } catch (Throwable t) {
                 FileLog.e(t);
             }
@@ -48336,6 +48383,9 @@ public class ChatActivity extends BaseFragment implements
                 webpage.flags |= TLObject.FLAG_10;
                 TL_iv.TL_page page = new TL_iv.TL_page();
                 page.url = "";
+                ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
+                appendMessageMediaBlocks(blocks, page, mediaCopy);
+                blocks.addAll(textBlocks);
                 page.blocks = blocks;
                 webpage.cached_page = page;
                 ArticleViewer viewer = createArticleViewer(false);

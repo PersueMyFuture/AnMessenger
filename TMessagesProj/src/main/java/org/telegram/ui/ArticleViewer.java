@@ -5537,7 +5537,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         lp.gravity = Gravity.BOTTOM;
         lp.leftMargin = dp(12);
         lp.rightMargin = dp(12);
-        lp.bottomMargin = AndroidUtilities.navigationBarHeight + dp(4);
+        lp.bottomMargin = dp(4);
         ViewGroup host = sheet != null ? sheet.windowView : windowView;
         host.addView(view, lp);
         view.bringToFront();

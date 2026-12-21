@@ -18415,6 +18415,12 @@ public class ChatActivity extends BaseFragment implements
 
         // [DICTATION] hidden while dictating (the growing field scrolls the list), without dropping what it returns to
         final boolean dictating = chatActivityEnterView != null && chatActivityEnterView.isDictationListening();
+        boolean alwaysShow = org.telegram.messenger.OtherFeatures.isAlwaysShowPagedownEnabled();
+        if (alwaysShow) {
+            sideControlsButtonsLayout.setButtonExtraAlpha(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, canShowPagedownButton ? 1f : 0.6f);
+        } else {
+            sideControlsButtonsLayout.setButtonExtraAlpha(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, 1f);
+        }
         sideControlsButtonsLayout.showButton(ChatActivitySideControlsButtonsLayout.BUTTON_PAGE_DOWN, show && !dictating, animated);
     }
 

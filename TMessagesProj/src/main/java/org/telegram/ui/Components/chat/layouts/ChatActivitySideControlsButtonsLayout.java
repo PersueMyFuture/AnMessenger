@@ -65,6 +65,7 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
     private final BlurredBackgroundDrawableViewFactory blurredBackgroundDrawableViewFactory;
     private final ButtonHolder[] buttonHolders = new ButtonHolder[BUTTONS_COUNT];
     private final ButtonPendingState[] pendingStates = new ButtonPendingState[BUTTONS_COUNT];
+    private final float[] extraAlpha = new float[] {1f, 1f, 1f, 1f, 1f, 1f, 1f};
 
     private ButtonOnClickListener onClickListener;
     private ButtonOnLongClickListener onLongClickListener;
@@ -135,6 +136,15 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
         }
     }
 
+    public void setButtonExtraAlpha(final int buttonId, float alpha) {
+        if (buttonId < 0 || buttonId >= extraAlpha.length) return;
+        if (extraAlpha[buttonId] == alpha) return;
+        extraAlpha[buttonId] = alpha;
+        if (buttonHolders[buttonId] != null) {
+            checkButtonsPositionsAndVisibility();
+        }
+    }
+
     public boolean isButtonVisible(final int buttonId) {
         final ButtonHolder holder = getButtonHolder(buttonId);
 
@@ -177,7 +187,7 @@ public class ChatActivitySideControlsButtonsLayout extends FrameLayout implement
             final float counterVisibility = holder.counterVisibilityAnimator.getFloatValue();
 
             holder.button.setVisibility(visibility > 0 ? VISIBLE : GONE);
-            holder.button.setAlpha(visibility);
+            holder.button.setAlpha(visibility * extraAlpha[buttonId]);
             holder.button.setScaleX(lerp(0.7f, 1f, visibility));
             holder.button.setScaleY(lerp(0.7f, 1f, visibility));
             if (buttonId != BUTTON_ATTACH) {

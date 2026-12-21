@@ -391,13 +391,13 @@ jobs:
           fi
 
           {
-            echo "**构建形态：** 无混淆 · ABI：arm64-v8a · 签名 = 仓库 release.keystore"
+            echo "**构建形态：** ABI：arm64-v8a · 签名 = 仓库 release.keystore"
             echo ""
             echo "**上游 commit：** [$COMMIT_SHA](https://github.com/PersueMyFuture/AnMessenger/commit/$COMMIT_SHA) · 上游版本 $VERSION_NAME ($VERSION_CODE)"
             echo ""
             echo "| 文件 | 包名 | 说明 |"
             echo "| --- | --- | --- |"
-            echo "| \`Telegram-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：无混淆，支持 FCM 消息推送 |"
+            echo "| \`Telegram-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：支持 FCM 消息推送 |"
             echo "| \`Telegram-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | Telegram Web（standalone 构建） |"
             echo "| \`Telegram-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | Telegram Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 `apksigner sign` |"
             echo ""
@@ -417,7 +417,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: Telegram-${{ steps.version.outputs.name }}-${{ github.run_number }}
-          name: "Telegram ${{ steps.version.outputs.name }} #${{ github.run_number }}"
+          name: "AnMessenger ${{ steps.version.outputs.name }} #${{ github.run_number }}"
           body_path: release-body.md
           files: release-assets/*.apk
           fail_on_unmatched_files: false

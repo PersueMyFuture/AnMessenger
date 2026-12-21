@@ -254,26 +254,66 @@ public class GithubUpdateHelper {
                     "https://ghproxy.net/",
                     "https://gh.chjina.com/"
             };
-            final long[] speeds = new long[mirrors.length];
-            Thread[] threads = new Thread[mirrors.length];
-            for (int i = 0; i < mirrors.length; i++) {
-                final int idx = i;
-                threads[i] = new Thread(() -> speeds[idx] = probeSpeed(mirrors[idx] + githubUrl));
-                threads[i].setDaemon(true);
-                threads[i].start();
+            synchronized (GithubUpdateHelper.class) {
+                final SharedPreferences p = prefs();
+                final long now = System.currentTimeMillis();
+                final long last = p.getLong("download_skip_time", 0L);
+                final java.util.HashSet<Integer> skipped = new java.util.HashSet<>();
+                if (now - last < 120000L) {
+                    String saved = p.getString("download_skip_mirrors", "");
+                    if (!TextUtils.isEmpty(saved)) {
+                        for (String part : saved.split(",")) {
+                            try {
+                                int idx = Integer.parseInt(part.trim());
+                                if (idx >= 0 && idx < mirrors.length) skipped.add(idx);
+                            } catch (Throwable ignore) {}
+                        }
+                    }
+                }
+                java.util.ArrayList<Integer> candidates = new java.util.ArrayList<>();
+                for (int i = 0; i < mirrors.length; i++) {
+                    if (!skipped.contains(i)) candidates.add(i);
+                }
+                if (candidates.isEmpty()) {
+                    skipped.clear();
+                    for (int i = 0; i < mirrors.length; i++) candidates.add(i);
+                }
+                final long[] speeds = new long[mirrors.length];
+                java.util.Arrays.fill(speeds, -1L);
+                Thread[] threads = new Thread[candidates.size()];
+                for (int ti = 0; ti < candidates.size(); ti++) {
+                    final int idx = candidates.get(ti);
+                    threads[ti] = new Thread(() -> speeds[idx] = probeSpeed(mirrors[idx] + githubUrl));
+                    threads[ti].setDaemon(true);
+                    threads[ti].start();
+                }
+                long deadline = System.currentTimeMillis() + 3500;
+                for (Thread t : threads) {
+                    long left = deadline - System.currentTimeMillis();
+                    if (left <= 0) break;
+                    try { t.join(left); } catch (Throwable ignore) {}
+                }
+                int best = candidates.get(0);
+                for (int i = 1; i < candidates.size(); i++) {
+                    int idx = candidates.get(i);
+                    if (speeds[idx] > speeds[best]) best = idx;
+                }
+                skipped.add(best);
+                if (skipped.size() >= mirrors.length) {
+                    skipped.clear();
+                }
+                StringBuilder sb = new StringBuilder();
+                for (Integer idx : skipped) {
+                    if (sb.length() > 0) sb.append(',');
+                    sb.append(idx);
+                }
+                p.edit()
+                        .putLong("download_skip_time", now)
+                        .putString("download_skip_mirrors", sb.toString())
+                        .apply();
+                final String chosen = mirrors[best] + githubUrl;
+                AndroidUtilities.runOnUIThread(() -> Browser.openUrl(context, chosen));
             }
-            long deadline = System.currentTimeMillis() + 3500;
-            for (Thread t : threads) {
-                long left = deadline - System.currentTimeMillis();
-                if (left <= 0) break;
-                try { t.join(left); } catch (Throwable ignore) {}
-            }
-            int best = 0;
-            for (int i = 1; i < speeds.length; i++) {
-                if (speeds[i] > speeds[best]) best = i;
-            }
-            final String chosen = mirrors[best] + githubUrl;
-            AndroidUtilities.runOnUIThread(() -> Browser.openUrl(context, chosen));
         }).start();
     }
 

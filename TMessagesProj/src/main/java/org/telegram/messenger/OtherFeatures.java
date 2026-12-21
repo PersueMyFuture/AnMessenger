@@ -49,6 +49,7 @@ public class OtherFeatures {
     public static final String KEY_READ_TIME = "other_read_time";
     public static final String KEY_DND_LAST_NOTIFIED_STATE = "other_dnd_last_notified_state";
     public static final String KEY_BUBBLE_AVATARS = "other_bubble_avatars";
+    public static final String KEY_DOUBLE_TAP_FULL_TEXT = "other_double_tap_full_text";
     public static final String KEY_ONLINE_DOT = "other_online_dot";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
@@ -548,6 +549,14 @@ public class OtherFeatures {
             manager.notify(DND_SUMMARY_ID, builder.build());
         } catch (Throwable ignore) {
         }
+    }
+
+    public static boolean isDoubleTapFullTextEnabled() {
+        return prefs().getBoolean(KEY_DOUBLE_TAP_FULL_TEXT, false);
+    }
+
+    public static void setDoubleTapFullTextEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_DOUBLE_TAP_FULL_TEXT, value).apply();
     }
 
     public static boolean isBubbleAvatarsEnabled() {

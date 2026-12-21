@@ -2014,6 +2014,14 @@ public class ChatActivity extends BaseFragment implements
             return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
         }
 
+        private boolean textIsEmpty(CharSequence cs) {
+            if (cs == null) return true;
+            for (int i = 0; i < cs.length(); i++) {
+                if (!Character.isWhitespace(cs.charAt(i))) return false;
+            }
+            return true;
+        }
+
         @Override
         public void onDoubleTap(View view, int position, float x, float y) {
             if (getParentActivity() == null || isSecretChat() || isInScheduleMode() || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
@@ -2029,6 +2037,16 @@ public class ChatActivity extends BaseFragment implements
                 }
             } else {
                 return;
+            }
+            if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()) {
+                CharSequence fullText = messageObject.messageText;
+                if (textIsEmpty(fullText)) {
+                    fullText = messageObject.caption;
+                }
+                if (!textIsEmpty(fullText)) {
+                    presentFragment(new FullTextFragment(fullText));
+                    return;
+                }
             }
             if (messageObject.isSecret() || !messageObject.canSetReaction() || messageObject.isExpiredStory() || messageObject.type == MessageObject.TYPE_JOINED_CHANNEL) {
                 return;

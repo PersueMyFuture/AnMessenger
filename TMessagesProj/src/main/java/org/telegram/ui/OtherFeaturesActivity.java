@@ -80,6 +80,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_DOWNLOAD_BUILTIN_PLAYER = 22;
     private static final int ID_STREAM_ALL_VIDEO = 23;
     private static final int ID_BUBBLE_AVATARS = 24;
+    private static final int ID_DOUBLE_TAP_TEXT = 25;
     private static final int ID_ONLINE_DOT = 25;
 
     @Override
@@ -168,12 +169,17 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_STREAM_ALL_VIDEO) {
                 SharedConfig.toggleStreamAllVideo();
                 ((TextCheckCell) view).setChecked(SharedConfig.streamAllVideo);
+            } else if (item.id == ID_DOUBLE_TAP_TEXT) {
+                OtherFeatures.setDoubleTapFullTextEnabled(!OtherFeatures.isDoubleTapFullTextEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isDoubleTapFullTextEnabled());
             } else if (item.id == ID_BUBBLE_AVATARS) {
                 OtherFeatures.setBubbleAvatarsEnabled(!OtherFeatures.isBubbleAvatarsEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isBubbleAvatarsEnabled());
+                if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_ONLINE_DOT) {
                 OtherFeatures.setOnlineDotEnabled(!OtherFeatures.isOnlineDotEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isOnlineDotEnabled());
+                if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -292,6 +298,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_UNARCHIVE_SWIPE, "禁用归档列表滑动取消归档", "开启后在归档聊天列表里左右滑动不会再取消归档，只能通过菜单操作。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAV, "隐藏媒体预览器上下切换按钮", "开启后图片/视频查看器不显示左右切换箭头；视频改为点击右下角进度文字：当前时间为上一个，总时间为下一个。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_DOUBLE_TAP_TEXT, "双击消息查看全文", "开启后双击带文字的消息进入全屏文本页（类似微信），取代默认的双击回应。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_BUBBLE_AVATARS, "消息气泡显示头像", "开启后所有聊天的消息气泡旁都显示头像，对方在左、自己在右（类似微信）；关闭恢复默认。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ONLINE_DOT, "头像显示在线状态", "开启后在群员列表和消息气泡头像右下角显示绿色在线圆点。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
@@ -402,6 +409,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHashtagSearchInChat();
                 } else if (item.id == ID_READ_TIME) {
                     checked = OtherFeatures.isReadTimeEnabled();
+                } else if (item.id == ID_DOUBLE_TAP_TEXT) {
+                    checked = OtherFeatures.isDoubleTapFullTextEnabled();
                 } else if (item.id == ID_BUBBLE_AVATARS) {
                     checked = OtherFeatures.isBubbleAvatarsEnabled();
                 } else if (item.id == ID_ONLINE_DOT) {

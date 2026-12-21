@@ -1762,6 +1762,9 @@ public class ChatActivity extends BaseFragment implements
                 ChatActionCell actionCell = (ChatActionCell) view;
                 MessageObject messageObject = actionCell.getMessageObject();
                 if (messageObject == null) return false;
+                if (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionChatEditPhoto || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto) {
+                    return false;
+                }
                 serviceSelectable = isServiceMessageSelectable(messageObject);
                 showMenu = messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL || actionCell.getMessageObject().type == MessageObject.TYPE_SUGGEST_PHOTO || actionCell.getMessageObject().isWallpaperAction() || actionCell.getMessageObject().type == MessageObject.TYPE_GIFT_STARS;
             }
@@ -1813,7 +1816,9 @@ public class ChatActivity extends BaseFragment implements
         return message != null && message.messageOwner instanceof TLRPC.TL_messageService
                 && !message.isDateObject && message.getId() != 0 && message.messageOwner.action != null
                 && !(message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty)
-                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionHistoryClear);
+                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionHistoryClear)
+                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatEditPhoto)
+                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto);
     }
 
     private void startMultiselect(int position) {
@@ -32873,8 +32878,8 @@ public class ChatActivity extends BaseFragment implements
 
             List<TLRPC.TL_availableReaction> availableReacts = getMediaDataController().getEnabledReactionsList();
             final boolean isEphemeral = message != null && message.isEphemeral();
-            final boolean isReactionsViewAvailable = !isEphemeral && !suggestEdit && !isSecretChat() && !isInScheduleMode() && currentUser == null && primaryMessage.hasReactions() && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat) && !availableReacts.isEmpty() && primaryMessage.messageOwner.reactions.can_see_list && !primaryMessage.isSecretMedia();
-            final boolean isReactionsAvailable;
+            final boolean isReactionsViewAvailable = !OtherFeatures.isHideReactionsEnabled() && !isEphemeral && !suggestEdit && !isSecretChat() && !isInScheduleMode() && currentUser == null && primaryMessage.hasReactions() && (!ChatObject.isChannel(currentChat) || currentChat.megagroup) && !ChatObject.isMonoForum(currentChat) && !availableReacts.isEmpty() && primaryMessage.messageOwner.reactions.can_see_list && !primaryMessage.isSecretMedia();
+            boolean isReactionsAvailable;
             if (suggestEdit || isEphemeral) {
                 isReactionsAvailable = false;
             } else if (message.isForwardedChannelPost()) {
@@ -32907,6 +32912,9 @@ public class ChatActivity extends BaseFragment implements
                         || ChatObject.isMonoForum(currentChat)
                     )
                     && (currentChat == null || ChatObject.isChannelAndNotMegaGroup(currentChat) || ChatObject.canUserDoAction(currentChat, ChatObject.ACTION_SEND_REACTIONS));
+            }
+            if (OtherFeatures.isHideReactionsEnabled() && getDialogId() != getUserConfig().getClientUserId()) {
+                isReactionsAvailable = false;
             }
             final boolean showMessageSeen = !suggestEdit && !isEphemeral && !isReactionsViewAvailable && !isInScheduleMode() && currentChat != null && message.isOutOwner() && message.isSent() && !message.isEditing() && !message.isSending() && !message.isSendError() && !message.isContentUnread() && !message.isUnread() && (ConnectionsManager.getInstance(currentAccount).getCurrentTime() - message.messageOwner.date < getMessagesController().config.chatReadMarkExpirePeriod.get()) && (ChatObject.isMegagroup(currentChat) || !ChatObject.isChannel(currentChat)) && chatInfo != null && chatInfo.participants_count <= getMessagesController().config.chatReadMarkSizeThreshold.get() && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatJoinedByRequest) && chatMode != MODE_SAVED && message.canSetReaction() && !ChatObject.isMonoForum(currentChat);
             final boolean showMessageAuthor = !suggestEdit && !isEphemeral && currentChat != null && !message.isOut() && ChatObject.isMonoForum(currentChat) && ChatObject.canManageMonoForum(currentAccount, currentChat) && -currentChat.linked_monoforum_id == message.getFromChatId();
@@ -39302,6 +39310,9 @@ public class ChatActivity extends BaseFragment implements
                         }
                         MessageObject actionMessage = cell.getMessageObject();
                         int position = chatListView.getChildAdapterPosition(cell);
+                        if (actionMessage == null || actionMessage.messageOwner == null || actionMessage.messageOwner.action instanceof TLRPC.TL_messageActionChatEditPhoto || actionMessage.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto) {
+                            return false;
+                        }
                         if (isServiceMessageSelectable(actionMessage)) {
                             if (position != RecyclerView.NO_POSITION && !actionBar.isActionModeShowed() && !isReport()) {
                                 createMenu(cell, false, false, x, y, true, true);

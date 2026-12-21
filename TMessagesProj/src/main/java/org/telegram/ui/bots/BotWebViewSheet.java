@@ -1798,6 +1798,12 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             options.dismiss();
         }
         final ItemOptions o = options = ItemOptions.makeOptions(windowView, resourcesProvider, fullscreen ? fullscreenButtons : optionsItem, true);
+        BotWebViewContainer.MyWebView webView = webViewContainer == null ? null : webViewContainer.getWebView();
+        String currentUrl = webView != null ? webView.getUrl() : null;
+        if (TextUtils.isEmpty(currentUrl) || "about:blank".equals(currentUrl)) {
+            currentUrl = webViewContainer == null ? null : webViewContainer.getUrlLoaded();
+        }
+        final String externalUrl = currentUrl;
         final BotDownloads botDownloads = BotDownloads.get(getContext(), currentAccount, botId);
         fileItems.clear();
         if (botDownloads.hasFiles()) {
@@ -1825,6 +1831,10 @@ public class BotWebViewSheet extends Dialog implements NotificationCenter.Notifi
             })
             .addIf(onVerifiedAge == null && hasSettings, R.drawable.msg_settings, LocaleController.getString(R.string.BotWebViewSettings), () -> {
                 webViewContainer.onSettingsButtonPressed();
+            })
+            .addIf(onVerifiedAge == null && !TextUtils.isEmpty(externalUrl) && !"about:blank".equals(externalUrl), R.drawable.msg_openin, LocaleController.getString(R.string.OpenInExternalApp), () -> {
+                Browser.openUrlInSystemBrowser(getContext(), externalUrl);
+                dismiss(true);
             })
             .add(R.drawable.msg_retry, LocaleController.getString(R.string.BotWebViewReloadPage), () -> {
                 if (webViewContainer.getWebView() != null) {

@@ -48380,7 +48380,7 @@ public class ChatActivity extends BaseFragment implements
             }
         };
         Runnable[] actions = {
-                () -> { dismiss.run(); openForwardForMessage(messageObject); },
+                () -> openForwardForMessage(messageObject),
                 () -> AndroidUtilities.addToClipboard(text),
                 () -> saveMessageToSaved(messageObject),
                 () -> translateMessageObject(messageObject),

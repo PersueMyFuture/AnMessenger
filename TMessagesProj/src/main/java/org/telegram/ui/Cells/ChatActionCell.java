@@ -187,6 +187,7 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
 
     private CheckBoxBase checkBox;
     private boolean checkBoxVisible;
+    private Paint selectionPaint;
 
     public void setCheckBoxVisible(boolean visible, boolean animated) {
         if (visible && checkBox == null) {
@@ -297,6 +298,14 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
         }
 
         default boolean didLongPress(ChatActionCell cell, float x, float y) {
+            return false;
+        }
+
+        default boolean isActionModeShowed() {
+            return false;
+        }
+
+        default boolean isMessageSelected(MessageObject messageObject) {
             return false;
         }
 
@@ -3188,6 +3197,14 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (delegate != null && currentMessageObject != null && delegate.isActionModeShowed() && delegate.isMessageSelected(currentMessageObject)) {
+            if (selectionPaint == null) {
+                selectionPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            selectionPaint.setColor(Theme.getColor(Theme.key_chat_selectedBackground));
+            selectionPaint.setAlpha(0x55);
+            canvas.drawRoundRect(0, 0, getWidth(), getHeight(), dp(6), dp(6), selectionPaint);
+        }
         canvas.save();
         canvas.translate(sideMenuWidth / 2f, getPaddingTop());
 
@@ -3751,6 +3768,9 @@ public class ChatActionCell extends BaseCell implements DownloadController.FileD
 
         transitionParams.recordDrawingState();
         canvas.restore();
+        if (delegate != null && currentMessageObject != null && delegate.isActionModeShowed()) {
+            drawCheckBox(canvas);
+        }
     }
 
     @Override

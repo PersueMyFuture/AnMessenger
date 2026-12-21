@@ -1762,7 +1762,7 @@ public class ChatActivity extends BaseFragment implements
                 showMenu = messageObject.messageOwner.action instanceof TLRPC.TL_messageActionSetMessagesTTL || actionCell.getMessageObject().type == MessageObject.TYPE_SUGGEST_PHOTO || actionCell.getMessageObject().isWallpaperAction() || actionCell.getMessageObject().type == MessageObject.TYPE_GIFT_STARS;
             }
             if (!actionBar.isActionModeShowed() && (!isReport() || showMenu)) {
-                result = createMenu(view, false, true, x, y, true);
+                result = createMenu(view, false, true, x, y, true, true);
             } else {
                 boolean outside = false;
                 if (view instanceof ChatMessageCell) {
@@ -32655,7 +32655,7 @@ public class ChatActivity extends BaseFragment implements
 
         // an on-chain offer's card has its Decline in this menu: a long press opens it too, not the selection mode
         final boolean onchainOfferCard = message.messageOwner != null && message.messageOwner.action instanceof TLRPC.TL_messageActionStarGiftOnchainOffer;
-        if (single || type < 2 || type == 20 || onchainOfferCard) {
+        if (!(longpress && v instanceof ChatActionCell && isServiceMessageSelectable(message)) && (single || type < 2 || type == 20 || onchainOfferCard)) {
             if (getParentActivity() == null) {
                 return false;
             }
@@ -38944,6 +38944,17 @@ public class ChatActivity extends BaseFragment implements
                 ((ChatActionCell) view).setInvalidateColors(true);
                 ((ChatActionCell) view).setDelegate(new ChatActionCell.ChatActionCellDelegate() {
                     @Override
+                    public boolean isActionModeShowed() {
+                        return actionBar != null && actionBar.isActionModeShowed();
+                    }
+
+                    @Override
+                    public boolean isMessageSelected(MessageObject messageObject) {
+                        if (messageObject == null) return false;
+                        int idx = messageObject.getDialogId() == dialog_id ? 0 : 1;
+                        return selectedMessagesIds[idx].indexOfKey(messageObject.getId()) >= 0;
+                    }
+                    @Override
                     public void didOpenPremiumGift(ChatActionCell cell, TLRPC.TL_premiumGiftOption giftOption, String slug, boolean animateConfetti) {
                         if (slug != null) {
                             initGiftProgressDialog(cell);
@@ -39194,7 +39205,7 @@ public class ChatActivity extends BaseFragment implements
                         if (inPreviewMode) {
                             return false;
                         }
-                        boolean result = createMenu(cell, false, false, x, y, true);
+                        boolean result = createMenu(cell, false, false, x, y, true, true);
                         int position = chatListView.getChildAdapterPosition(cell);
                         if (position != RecyclerView.NO_POSITION) {
                             startMultiselect(position);

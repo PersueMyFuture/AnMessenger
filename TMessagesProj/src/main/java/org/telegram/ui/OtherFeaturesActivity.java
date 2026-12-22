@@ -86,6 +86,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_ONLINE_DOT = 28;
     private static final int ID_CONFIRM_OPEN_LINK = 30;
     private static final int ID_HIDE_PREMIUM_PROFILE = 31;
+    private static final int ID_SEND_ERROR_DIALOG = 32;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -197,6 +198,9 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_HIDE_PREMIUM_PROFILE) {
                 OtherFeatures.setHidePremiumProfileEnabled(!OtherFeatures.isHidePremiumProfileEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isHidePremiumProfileEnabled());
+            } else if (item.id == ID_SEND_ERROR_DIALOG) {
+                OtherFeatures.setSendErrorDialogEnabled(!OtherFeatures.isSendErrorDialogEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isSendErrorDialogEnabled());
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -302,6 +306,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "消息"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_REMIND, "消息定时提醒", "开启后，长按聊天中的消息可在菜单里设置「定时提醒」，到点弹出通知，点击通知跳转到该消息。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_ERROR_DIALOG, "发送失败显示弹窗", "默认关闭。开启后消息发送失败时弹窗显示失败原因，并支持忽略、复制或重发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_AS, "显示切换发言身份按钮", "关闭后输入框左侧不显示发言身份头像。重新进入聊天生效。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HASHTAG, "标签搜索在当前聊天", "点击消息里的 #标签 时，直接在当前聊天的搜索页里查找；关闭后恢复为打开公开帖子搜索。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_READ_TIME, "显示已读时间", "开启后在已发送消息的气泡时间后显示本机收到已读回执的大致时间（服务端不提供精确阅读时间；仅记录开启后收到的回执）。"));
@@ -444,6 +449,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isConfirmOpenLinkEnabled();
                 } else if (item.id == ID_HIDE_PREMIUM_PROFILE) {
                     checked = OtherFeatures.isHidePremiumProfileEnabled();
+                } else if (item.id == ID_SEND_ERROR_DIALOG) {
+                    checked = OtherFeatures.isSendErrorDialogEnabled();
                 } else {
                     return;
                 }

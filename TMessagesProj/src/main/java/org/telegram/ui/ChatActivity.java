@@ -558,6 +558,7 @@ public class ChatActivity extends BaseFragment implements
     private boolean requestClearSearchPages;
     private HashtagHistoryView hashtagHistoryView;
     private AlertDialog scheduleNowDialog;
+    private AlertDialog sendErrorDialog;
 
     private HintView2 savedMessagesHint;
 	private HintView2 savedMessagesSearchHint;
@@ -24039,6 +24040,9 @@ public class ChatActivity extends BaseFragment implements
             if (obj != null) {
                 obj.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
                 updateVisibleRows();
+                if (org.telegram.messenger.OtherFeatures.isSendErrorDialogEnabled()) {
+                    showSendErrorDialog(obj, getSendMessagesHelper().consumeSendErrorReason(msgId));
+                }
             }
         } else if (id == NotificationCenter.groupCallUpdated) {
             Long chatId = (Long) args[0];
@@ -24050,6 +24054,83 @@ public class ChatActivity extends BaseFragment implements
                 checkGroupCallJoin(false);
             }
         }
+    }
+
+    private void showSendErrorDialog(final MessageObject object, String rawReason) {
+        if (getParentActivity() == null || (sendErrorDialog != null && sendErrorDialog.isShowing())) {
+            return;
+        }
+        String reason = formatSendErrorReason(rawReason);
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+        builder.setTitle("发送失败");
+        builder.setMessage("失败原因：" + reason);
+        builder.setPositiveButton("重发", (dialog, which) -> retryFailedMessage(object));
+        builder.setNeutralButton("复制", (dialog, which) -> {
+            AndroidUtilities.addToClipboard("发送失败：" + reason);
+            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制失败原因").show();
+        });
+        builder.setNegativeButton("忽略", null);
+        final AlertDialog dialog = builder.create();
+        dialog.setOnDismissListener(d -> {
+            if (sendErrorDialog == dialog) {
+                sendErrorDialog = null;
+            }
+        });
+        sendErrorDialog = dialog;
+        showDialog(dialog);
+    }
+
+    private void retryFailedMessage(final MessageObject object) {
+        if (object == null || getParentActivity() == null) {
+            return;
+        }
+        AlertsCreator.ensurePaidMessageConfirmation(currentAccount, getDialogId(), 1, payStars -> {
+            if (getSendMessagesHelper().retrySendMessage(object, false, payStars)) {
+                updateVisibleRows();
+                if (chatMode == 0) {
+                    moveScrollToLastMessage(false);
+                }
+            }
+        });
+    }
+
+    private static String formatSendErrorReason(String reason) {
+        if (TextUtils.isEmpty(reason)) {
+            return "未知错误，请检查网络连接后重试";
+        }
+        String r = reason.trim();
+        if (r.startsWith("FLOOD_WAIT_")) {
+            String[] parts = r.split("_");
+            if (parts.length >= 3) {
+                return "操作过于频繁，请稍后重试（等待 " + parts[2] + " 秒）";
+            }
+            return "操作过于频繁，请稍后重试";
+        }
+        if ("CHAT_WRITE_FORBIDDEN".equals(r)) {
+            return "没有权限在此聊天中发送消息";
+        }
+        if ("CHAT_SEND_MEDIA_FORBIDDEN".equals(r)) {
+            return "没有权限在此聊天中发送此类型媒体";
+        }
+        if ("CHAT_SEND_STICKERS_FORBIDDEN".equals(r)) {
+            return "没有权限在此聊天中发送贴纸";
+        }
+        if ("USER_BANNED_IN_CHANNEL".equals(r)) {
+            return "你已被禁止在此频道发言";
+        }
+        if ("PEER_ID_INVALID".equals(r) || "CHAT_ID_INVALID".equals(r)) {
+            return "聊天不存在或已失效";
+        }
+        if ("MESSAGE_TOO_LONG".equals(r)) {
+            return "消息内容过长";
+        }
+        if (r.startsWith("ALLOW_PAYMENT_REQUIRED_")) {
+            return "需要支付后才能发送该消息";
+        }
+        if (r.startsWith("FILE_REFERENCE_")) {
+            return "文件引用已失效，请重新选择文件发送";
+        }
+        return r;
     }
 
     private void didReceivedNotification4(int id, int account, final Object... args) {

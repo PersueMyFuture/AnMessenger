@@ -137,6 +137,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
     public static final int MEDIA_TYPE_RICH = 13;
     private final HashMap<String, ArrayList<DelayedMessage>> delayedMessages = new HashMap<>();
     private final SparseArray<MessageObject> unsentMessages = new SparseArray<>();
+    private final HashMap<Integer, String> sendErrorReasons = new HashMap<>();
     private final SparseArray<TLRPC.Message> sendingMessages = new SparseArray<>();
     private final SparseArray<TLRPC.Message> editingMessages = new SparseArray<>();
     private final SparseArray<TLRPC.Message> uploadMessages = new SparseArray<>();
@@ -938,7 +939,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     obj.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
                     obj.messageOwner.errorAllowedPriceStars = 0;
                     obj.messageOwner.errorNewPriceStars = 0;
-                    getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, obj.getId());
+                    postMessageSendError(obj.getId(), "文件上传或处理失败");
                     processSentMessage(obj.getId());
                     removeFromUploadingMessages(obj.getId(), scheduled);
                 }
@@ -948,7 +949,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 obj.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
                 obj.messageOwner.errorAllowedPriceStars = 0;
                 obj.messageOwner.errorNewPriceStars = 0;
-                getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, obj.getId());
+                postMessageSendError(obj.getId(), "文件上传或处理失败");
                 processSentMessage(obj.getId());
                 removeFromUploadingMessages(obj.getId(), scheduled);
             }
@@ -968,6 +969,22 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             }
         }
         return localInstance;
+    }
+
+    public void postMessageSendError(int msgId, String reason) {
+        if (reason == null || reason.trim().isEmpty()) {
+            reason = "发送失败";
+        }
+        synchronized (sendErrorReasons) {
+            sendErrorReasons.put(msgId, reason);
+        }
+        getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, msgId);
+    }
+
+    public String consumeSendErrorReason(int msgId) {
+        synchronized (sendErrorReasons) {
+            return sendErrorReasons.remove(msgId);
+        }
     }
 
     public SendMessagesHelper(int instance) {
@@ -1731,7 +1748,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
             if (encryptedChat == null) {
                 getMessagesStorage().markMessageAsSendError(messageObject.messageOwner, messageObject.scheduled ? 1 : 0);
                 messageObject.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
-                getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, messageObject.getId());
+                postMessageSendError(messageObject.getId(), "加密聊天不存在或已失效");
                 processSentMessage(messageObject.getId());
                 return false;
             }
@@ -1973,7 +1990,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 getMessagesStorage().markMessageAsSendError(failed, 0);
                 object.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
                 object.forceUpdate = true;
-                getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, oldId);
+                postMessageSendError(oldId, "服务器未返回消息结果");
             } else {
                 getMessagesStorage().updateMessageStateAndId(randomId, dialogId, oldId, oldId,
                         object.messageOwner.date, true, 0, 0);
@@ -2963,7 +2980,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                 }
                                 AndroidUtilities.runOnUIThread(() -> {
                                     newMsgObj1.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
-                                    getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsgObj1.id);
+                                    postMessageSendError(newMsgObj1.id, error != null ? error.text : null);
                                     processSentMessage(newMsgObj1.id);
                                     removeFromSendingMessages(newMsgObj1.id, scheduleDate != 0);
                                 });
@@ -4593,7 +4610,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                     retryMessageObject.messageOwner.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
                     retryMessageObject.messageOwner.errorNewPriceStars = 0;
                     retryMessageObject.messageOwner.errorAllowedPriceStars = 0;
-                    getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, retryMessageObject.getId());
+                    postMessageSendError(retryMessageObject.getId(), "加密聊天不存在或已失效");
                     processSentMessage(retryMessageObject.getId());
                 }
                 return;
@@ -6606,7 +6623,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                 newMsgObj.messageOwner.errorAllowedPriceStars = 0;
                 newMsgObj.messageOwner.errorNewPriceStars = 0;
             }
-            getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsg.id);
+            postMessageSendError(newMsg.id, "发送异常：" + (e.getMessage() != null ? e.getMessage() : e.getClass().getSimpleName()));
             processSentMessage(newMsg.id);
         }
     }
@@ -7846,7 +7863,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                 newMsgObj.send_state = MessageObject.MESSAGE_SEND_STATE_SEND_ERROR;
                                 newMsgObj.errorAllowedPriceStars = 0;
                                 newMsgObj.errorNewPriceStars = 0;
-                                getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsgObj.id);
+                                postMessageSendError(newMsgObj.id, "文件未准备好或上传失败");
                                 processSentMessage(newMsgObj.id);
                                 removeFromSendingMessages(newMsgObj.id, scheduled);
                             }
@@ -8062,7 +8079,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             StarsController.getInstance(currentAccount).showPriceChangedToast(Arrays.asList(msgObj));
                             getMessagesStorage().updateMessageCustomParams(MessageObject.getDialogId(newMsgObj), newMsgObj);
                         }
-                        getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsgObj.id);
+                        postMessageSendError(newMsgObj.id, error != null ? error.text : null);
                         processSentMessage(newMsgObj.id);
                         removeFromSendingMessages(newMsgObj.id, scheduled);
                     }
@@ -8600,7 +8617,7 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                             StarsController.getInstance(currentAccount).showPriceChangedToast(Arrays.asList(msgObj));
                             getMessagesStorage().updateMessageCustomParams(MessageObject.getDialogId(newMsgObj), newMsgObj);
                         }
-                        getNotificationCenter().postNotificationName(NotificationCenter.messageSendError, newMsgObj.id);
+                        postMessageSendError(newMsgObj.id, error != null ? error.text : null);
                         processSentMessage(newMsgObj.id);
                         removeFromSendingMessages(newMsgObj.id, scheduled);
                     }

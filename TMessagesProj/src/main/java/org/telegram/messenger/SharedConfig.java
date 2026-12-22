@@ -318,6 +318,7 @@ public class SharedConfig {
     public static boolean useSystemBoldFont;
     public static int fontSize = 16;
     public static boolean fontSizeIsDefault;
+    public static boolean fontSizeFollowSystem;
     public static int bubbleRadius = 17;
     public static int ivFontSize = 16;
     public static boolean proxyRotationEnabled;
@@ -625,8 +626,13 @@ public class SharedConfig {
             inappCamera = preferences.getBoolean("inappCamera", true);
             hasCameraCache = preferences.contains("cameraCache");
             repeatMode = preferences.getInt("repeatMode", 0);
-            fontSize = preferences.getInt("fons_size", AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16);
-            fontSizeIsDefault = !preferences.contains("fons_size");
+            fontSizeFollowSystem = preferences.getBoolean("fons_size_follow_system", false);
+            if (fontSizeFollowSystem) {
+                fontSize = getSystemFontSize();
+            } else {
+                fontSize = preferences.getInt("fons_size", AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16);
+            }
+            fontSizeIsDefault = !preferences.contains("fons_size") && !fontSizeFollowSystem;
             bubbleRadius = preferences.getInt("bubbleRadius", 17);
             ivFontSize = preferences.getInt("iv_font_size", fontSize);
             allowBigEmoji = preferences.getBoolean("allowBigEmoji", true);
@@ -718,9 +724,22 @@ public class SharedConfig {
         }
     }
 
+    public static int getSystemFontSize() {
+        float scale = 1f;
+        try {
+            scale = ApplicationLoader.applicationContext.getResources().getConfiguration().fontScale;
+        } catch (Exception ignore) {
+        }
+        int base = AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16;
+        return Math.max(12, Math.min(30, Math.round(base * scale)));
+    }
+
     public static void updateTabletConfig() {
-        if (fontSizeIsDefault) {
-            SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+        if (fontSizeFollowSystem) {
+            fontSize = getSystemFontSize();
+            ivFontSize = preferences.getInt("iv_font_size", fontSize);
+        } else if (fontSizeIsDefault) {
             fontSize = preferences.getInt("fons_size", AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16);
             ivFontSize = preferences.getInt("iv_font_size", fontSize);
         }

@@ -155,6 +155,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
     @Keep
     private int backgroundRow;
     private int textSizeHeaderRow;
+    private int fontSizeFollowSystemRow;
     @Keep
     private int textSizeRow;
     private int settingsRow;
@@ -391,6 +392,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             }
         }
 
+        private void updateSizeProgress() {
+            sizeBar.setProgress((SharedConfig.fontSize - startFontSize) / (float) (endFontSize - startFontSize));
+            invalidate();
+        }
+
         @Override
         public void invalidate() {
             super.invalidate();
@@ -603,29 +609,66 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         return false;
     }
 
+    private void setFontSizeFollowSystem(boolean followSystem) {
+        SharedConfig.fontSizeFollowSystem = followSystem;
+        SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+        if (preferences != null) {
+            SharedPreferences.Editor editor = preferences.edit();
+            editor.putBoolean("fons_size_follow_system", followSystem);
+            editor.commit();
+        }
+        if (followSystem) {
+            SharedConfig.fontSize = SharedConfig.getSystemFontSize();
+            SharedConfig.fontSizeIsDefault = false;
+        } else {
+            int defaultSize = AndroidUtilities.isTablet() && !AndroidUtilities.isFold() ? 18 : 16;
+            SharedConfig.fontSize = preferences != null ? preferences.getInt("fons_size", defaultSize) : defaultSize;
+            SharedConfig.fontSizeIsDefault = preferences != null && !preferences.contains("fons_size");
+        }
+        Theme.createCommonMessageResources();
+        updateTextSizePreview();
+        updateMenuItem();
+    }
+
+    private void updateTextSizePreview() {
+        if (listView == null) {
+            return;
+        }
+        RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(textSizeRow);
+        if (holder != null && holder.itemView instanceof TextSizeCell) {
+            TextSizeCell cell = (TextSizeCell) holder.itemView;
+            cell.updateSizeProgress();
+            ChatMessageCell[] cells = cell.messagesCell.getCells();
+            for (int a = 0; a < cells.length; a++) {
+                cells[a].getMessageObject().resetLayout();
+                cells[a].requestLayout();
+            }
+        }
+    }
+
     private boolean setFontSize(int size) {
-        if (size != SharedConfig.fontSize) {
+        boolean followWasOn = SharedConfig.fontSizeFollowSystem;
+        if (size != SharedConfig.fontSize || followWasOn) {
             SharedConfig.fontSize = size;
             SharedConfig.fontSizeIsDefault = false;
+            SharedConfig.fontSizeFollowSystem = false;
             SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
             if (preferences == null) {
                 return false;
             }
             SharedPreferences.Editor editor = preferences.edit();
             editor.putInt("fons_size", SharedConfig.fontSize);
+            editor.putBoolean("fons_size_follow_system", false);
             editor.commit();
-
-            Theme.createCommonMessageResources();
-
-            RecyclerView.ViewHolder holder = listView.findViewHolderForAdapterPosition(textSizeRow);
-            if (holder != null && holder.itemView instanceof TextSizeCell) {
-                TextSizeCell cell = (TextSizeCell) holder.itemView;
-                ChatMessageCell[] cells = cell.messagesCell.getCells();
-                for (int a = 0; a < cells.length; a++) {
-                    cells[a].getMessageObject().resetLayout();
-                    cells[a].requestLayout();
+            if (followWasOn) {
+                RecyclerView.ViewHolder followHolder = listView.findViewHolderForAdapterPosition(fontSizeFollowSystemRow);
+                if (followHolder != null && followHolder.itemView instanceof TextCheckCell) {
+                    ((TextCheckCell) followHolder.itemView).setChecked(false);
                 }
             }
+
+            Theme.createCommonMessageResources();
+            updateTextSizePreview();
             updateMenuItem();
             return true;
         }
@@ -666,6 +709,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         automaticBrightnessRow = -1;
         automaticBrightnessInfoRow = -1;
         textSizeHeaderRow = -1;
+        fontSizeFollowSystemRow = -1;
         themeHeaderRow = -1;
         bubbleRadiusHeaderRow = -1;
         bubbleRadiusRow = -1;
@@ -764,6 +808,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
             lastShadowRow = rowCount++;
         } else if (currentType == THEME_TYPE_BASIC) {
             textSizeHeaderRow = rowCount++;
+            fontSizeFollowSystemRow = rowCount++;
             textSizeRow = rowCount++;
             backgroundRow = rowCount++;
             changeUserColor = rowCount++;
@@ -1131,6 +1176,9 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         }
                         if (changed) {
                             listAdapter.notifyItemChanged(textSizeRow, new Object());
+                            if (fontSizeFollowSystemRow != -1) {
+                                listAdapter.notifyItemChanged(fontSizeFollowSystemRow, new Object());
+                            }
                             listAdapter.notifyItemChanged(bubbleRadiusRow, new Object());
                         }
                         if (themesHorizontalListCell != null) {
@@ -1227,6 +1275,11 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 editor.commit();
                 if (view instanceof TextCheckCell) {
                     ((TextCheckCell) view).setChecked(!animations);
+                }
+            } else if (position == fontSizeFollowSystemRow) {
+                setFontSizeFollowSystem(!SharedConfig.fontSizeFollowSystem);
+                if (view instanceof TextCheckCell) {
+                    ((TextCheckCell) view).setChecked(SharedConfig.fontSizeFollowSystem);
                 }
             } else if (position == backgroundRow) {
                 presentFragment(new WallpapersListActivity(WallpapersListActivity.TYPE_ALL));
@@ -1786,7 +1839,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
         }
         int fontSize = AndroidUtilities.isTablet() ? 18 : 16;
         Theme.ThemeInfo currentTheme = Theme.getCurrentTheme();
-        if (SharedConfig.fontSize != fontSize || SharedConfig.bubbleRadius != 17 || !currentTheme.firstAccentIsDefault || currentTheme.currentAccentId != Theme.DEFALT_THEME_ACCENT_ID || accent != null && accent.overrideWallpaper != null && !Theme.DEFAULT_BACKGROUND_SLUG.equals(accent.overrideWallpaper.slug)) {
+        if (SharedConfig.fontSizeFollowSystem || SharedConfig.fontSize != fontSize || SharedConfig.bubbleRadius != 17 || !currentTheme.firstAccentIsDefault || currentTheme.currentAccentId != Theme.DEFALT_THEME_ACCENT_ID || accent != null && accent.overrideWallpaper != null && !Theme.DEFAULT_BACKGROUND_SLUG.equals(accent.overrideWallpaper.slug)) {
             menuItem.showSubItem(reset_settings);
         } else {
             menuItem.hideSubItem(reset_settings);
@@ -2725,6 +2778,8 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                         textCheckCell.setTextAndValueAndCheck(getString("DirectShare", R.string.DirectShare), getString("DirectShareInfo", R.string.DirectShareInfo), SharedConfig.directShare, false, true);
                     } else if (position == sensitiveContentRow) {
                         textCheckCell.setTextAndValueAndCheck(getString(R.string.ShowSensitiveContent), getString(R.string.ShowSensitiveContentInfo), getMessagesController().showSensitiveContent(), true, true);
+                    } else if (position == fontSizeFollowSystemRow) {
+                        textCheckCell.setTextAndCheck("跟随系统", SharedConfig.fontSizeFollowSystem, true);
                     }
                     break;
                 }
@@ -2866,7 +2921,7 @@ public class ThemeActivity extends BaseFragment implements NotificationCenter.No
                 return TYPE_BRIGHTNESS;
             } else if (position == scheduleLocationRow || position == sendByEnterRow ||
                     position == raiseToSpeakRow || position == raiseToListenRow || position == pauseOnRecordRow ||
-                    position == directShareRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == sensitiveContentRow) {
+                    position == directShareRow || position == pauseOnMediaRow || position == nextMediaTapRow || position == sensitiveContentRow || position == fontSizeFollowSystemRow) {
                 return TYPE_TEXT_CHECK;
             } else if (position == textSizeRow) {
                 return TYPE_TEXT_SIZE;

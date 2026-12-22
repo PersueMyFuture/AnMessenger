@@ -48641,9 +48641,13 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private boolean isMediaMessageForReaderForFullText(MessageObject messageObject) {
-        return messageObject != null && (messageObject.isPhoto() || messageObject.isVideo() || messageObject.isDocument()
+        if (messageObject == null) return false;
+        if (messageObject.messageOwner != null && messageObject.messageOwner.media instanceof TLRPC.TL_messageMediaWebPage) {
+            return false;
+        }
+        return messageObject.isPhoto() || messageObject.isVideo() || messageObject.isDocument()
                 || messageObject.isGif() || messageObject.isVoice() || messageObject.isRoundVideo()
-                || messageObject.isMusic() || messageObject.isSticker());
+                || messageObject.isMusic() || messageObject.isSticker();
     }
 
     private boolean isStaticStickerForFullText(MessageObject messageObject) {
@@ -48659,7 +48663,6 @@ public class ChatActivity extends BaseFragment implements
             if (m == null || m.messageOwner == null || m.messageOwner.media == null) continue;
             TLRPC.MessageMedia media = m.messageOwner.media;
             if (media.photo != null) return true;
-            if (media.webpage != null && media.webpage.photo != null) return true;
             TLRPC.Document document = media.document;
             if (document != null && (MessageObject.isVideoDocument(document) || isStaticStickerForFullText(m))) return true;
         }

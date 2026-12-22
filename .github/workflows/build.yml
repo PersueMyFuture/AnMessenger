@@ -468,6 +468,7 @@ jobs:
         with:
           tag_name: "AnMessenger-${{ steps.version.outputs.name }}-${{ steps.version.outputs.sha }}#${{ github.run_number }}"
           name: "AnMessenger ${{ steps.version.outputs.name }}-${{ steps.version.outputs.sha }}#${{ github.run_number }}"
+          target_commitish: ${{ github.sha }}
           body_path: release-body.md
           files: release-assets/*.apk
           fail_on_unmatched_files: false
@@ -553,3 +554,4 @@ jobs:
                   time.sleep(3)
           print("release.json updated:", tag)
           PY2
+          curl -fsSL --max-time 20 "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release-info/release.json" || true

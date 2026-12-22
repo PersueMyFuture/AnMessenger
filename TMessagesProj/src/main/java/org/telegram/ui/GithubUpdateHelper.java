@@ -157,9 +157,10 @@ public class GithubUpdateHelper {
                 UpdateInfo best = null;
                 while (em.find()) {
                     String entry = em.group(1);
-                    Matcher tm = Pattern.compile("<title>([^<]+)</title>").matcher(entry);
-                    if (!tm.find()) continue;
-                    String t = tm.group(1).trim();
+                    Matcher lm = Pattern.compile("<link[^>]*href=\"([^\"]*/releases/tag/[^\"]+)\"").matcher(entry);
+                    if (!lm.find()) continue;
+                    String href = lm.group(1).replace("&amp;", "&");
+                    String t = android.net.Uri.decode(href.substring(href.indexOf("/releases/tag/") + "/releases/tag/".length()));
                     if (!isUpdateTag(t)) continue;
                     if (best != null && tagNumber(t) <= tagNumber(best.tag)) continue;
                     UpdateInfo info = new UpdateInfo();

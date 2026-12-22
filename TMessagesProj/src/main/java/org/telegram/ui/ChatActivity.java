@@ -2103,6 +2103,22 @@ public class ChatActivity extends BaseFragment implements
                     if (view instanceof ChatMessageCell) {
                         ((ChatMessageCell) view).cancelPendingLinkPreviewTap();
                     }
+                    for (int i = 0; i < mediaMessages.size(); i++) {
+                        MessageObject mediaMessage = mediaMessages.get(i);
+                        if (mediaMessage != null && mediaMessage.hasMediaSpoilers() && !mediaMessage.isMediaSpoilersRevealed && !mediaMessage.isHiddenSensitive()) {
+                            mediaMessage.isSensitiveCached = false;
+                            mediaMessage.isMediaSpoilersRevealed = true;
+                        }
+                    }
+                    for (int i = 0; i < chatListView.getChildCount(); i++) {
+                        View child = chatListView.getChildAt(i);
+                        if (child instanceof ChatMessageCell) {
+                            MessageObject childMessage = ((ChatMessageCell) child).getMessageObject();
+                            if (mediaMessages.contains(childMessage)) {
+                                child.invalidate();
+                            }
+                        }
+                    }
                     openMessageMarkdownReader(messageObject, fullText == null ? "" : fullText, mediaMessages);
                     return;
                 }

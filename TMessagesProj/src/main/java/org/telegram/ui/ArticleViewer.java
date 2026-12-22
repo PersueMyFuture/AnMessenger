@@ -12779,7 +12779,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (currentBlock != null) {
                 final TLRPC.Photo photo = WebPageUtils.getPhotoWithId(currentPage, currentBlock.photo_id);
                 if (photo != null) {
-                    currentPhotoObject = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize());
+                    currentPhotoObject = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize(), false, null, true);
                 } else {
                     currentPhotoObject = null;
                 }
@@ -12932,7 +12932,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     }
                     currentThumbFilter = "80_80_b";
 
-                    autoDownload = (DownloadController.getInstance(parent.getCurrentAccount()).getCurrentDownloadMask() & DownloadController.AUTODOWNLOAD_TYPE_PHOTO) != 0;
+                    boolean localFullTextPage = adapter != null && adapter.currentPage != null && adapter.currentPage.cached_page != null && adapter.currentPage.cached_page.local != null;
+                    autoDownload = localFullTextPage || (DownloadController.getInstance(parent.getCurrentAccount()).getCurrentDownloadMask() & DownloadController.AUTODOWNLOAD_TYPE_PHOTO) != 0;
                     if (calcHeight) {
 
                     } else if (currentPhoto instanceof WebInstantView.WebPhoto) {
@@ -14813,7 +14814,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         public TLRPC.PhotoSize getFileLocation(TLObject media, int[] size) {
             if (media instanceof TLRPC.Photo) {
                 TLRPC.Photo photo = (TLRPC.Photo) media;
-                TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize());
+                TLRPC.PhotoSize sizeFull = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize(), false, null, true);
                 if (sizeFull != null) {
                     size[0] = sizeFull.size;
                     if (size[0] == 0) {

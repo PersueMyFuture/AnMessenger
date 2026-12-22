@@ -500,8 +500,9 @@ jobs:
           assets = {k: base + name for k, name in expected.items() if os.path.exists(os.path.join("release-assets", name))}
           if not assets:
               raise SystemExit("No matching APK found for release.json")
+          legacy_tag = tag.replace("#", "-")
           data = {
-              "tag": tag,
+              "tag": legacy_tag,
               "body": body,
               "assets": assets,
           }

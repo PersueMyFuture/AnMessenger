@@ -5535,9 +5535,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         AndroidUtilities.removeFromParent(view);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.BOTTOM;
-        lp.leftMargin = dp(12);
-        lp.rightMargin = dp(12);
-        lp.bottomMargin = dp(4);
+        lp.leftMargin = 0;
+        lp.rightMargin = 0;
+        lp.bottomMargin = 0;
         ViewGroup host = sheet != null ? sheet.windowView : windowView;
         host.addView(view, lp);
         view.bringToFront();

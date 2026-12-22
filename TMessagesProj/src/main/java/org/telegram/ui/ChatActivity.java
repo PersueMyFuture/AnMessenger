@@ -48371,8 +48371,8 @@ public class ChatActivity extends BaseFragment implements
         LinearLayout bar = new LinearLayout(context);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(4), AndroidUtilities.dp(8), AndroidUtilities.dp(4));
-        bar.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(24), Theme.getColor(Theme.key_windowBackgroundWhite)));
+        bar.setPadding(0, 0, 0, AndroidUtilities.navigationBarHeight);
+        bar.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         bar.setElevation(AndroidUtilities.dp(6));
         Runnable dismiss = () -> {
             if (viewer != null && viewer.sheet != null) {
@@ -48398,12 +48398,12 @@ public class ChatActivity extends BaseFragment implements
             btn.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
             btn.setGravity(Gravity.CENTER);
             btn.setSingleLine(true);
-            btn.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(12), AndroidUtilities.dp(4), AndroidUtilities.dp(12));
+            btn.setPadding(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), 0);
             btn.setOnClickListener(v -> {
                 Runnable action = actions[actionIndex];
                 if (action != null) action.run();
             });
-            bar.addView(btn, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(56), 1f));
         }
         return bar;
     }

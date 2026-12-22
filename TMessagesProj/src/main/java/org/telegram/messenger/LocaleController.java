@@ -1490,7 +1490,7 @@ public class LocaleController {
 
     private String getStringInternal(String key, String fallback, int res) {
         if (res == R.string.AppName || "AppName".equals(key)) {
-            return BuildVars.isTeleDebugApp() ? "TeleDebug" : "AnMessenger";
+            return BuildVars.isAnMessDebugApp() ? "AnMessDebug" : "AnMessenger";
         }
         final String value = getStringV2(key, res, fallback);
         if (value == null) {

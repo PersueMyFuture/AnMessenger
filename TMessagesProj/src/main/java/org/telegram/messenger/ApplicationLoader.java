@@ -312,7 +312,7 @@ public class ApplicationLoader extends Application {
         if (org.telegram.utils.twidget.WidgetEngineService.isEngineProcess()) {
             return;
         }
-        org.telegram.ui.Components.TeleDebugWatermarkView.installIfNeeded(this);
+        org.telegram.ui.Components.AnMessDebugWatermarkView.installIfNeeded(this);
 
         // AndroidUtilities must be initialized before FileLog
         final String helloWorld = AndroidUtilities.getHelloWorld();

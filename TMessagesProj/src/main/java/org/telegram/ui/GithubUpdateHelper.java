@@ -53,16 +53,15 @@ public class GithubUpdateHelper {
     public static int currentRunNumber() {
         try { return Integer.parseInt(BuildVars.BUILD_NUMBER); } catch (Throwable ignore) {}
         try {
-            Matcher m = Pattern.compile("build(\\d+)").matcher(String.valueOf(BuildVars.BUILD_VERSION_STRING));
-            if (m.find()) return Integer.parseInt(m.group(1));
+            Matcher m = Pattern.compile("#(\\d+)|build(\\d+)").matcher(String.valueOf(BuildVars.BUILD_VERSION_STRING));
+            if (m.find()) return Integer.parseInt(m.group(1) != null ? m.group(1) : m.group(2));
         } catch (Throwable ignore) {}
         return -1;
     }
 
     public static boolean isNewer(UpdateInfo info) {
         if (info == null || info.tag == null) return false;
-        int run = -1;
-        try { run = Integer.parseInt(info.tag.substring(info.tag.lastIndexOf('-') + 1)); } catch (Throwable ignore) {}
+        int run = tagNumber(info.tag);
         int cur = currentRunNumber();
         if (run > 0 && cur > 0) return run > cur;
         String stored = prefs().getString("last_tag", "");
@@ -70,7 +69,29 @@ public class GithubUpdateHelper {
     }
 
     private static int tagNumber(String t) {
-        try { return Integer.parseInt(t.substring(t.lastIndexOf('-') + 1)); } catch (Throwable e) { return -1; }
+        try {
+            int hash = t.lastIndexOf('#');
+            if (hash >= 0) return Integer.parseInt(t.substring(hash + 1));
+            return Integer.parseInt(t.substring(t.lastIndexOf('-') + 1));
+        } catch (Throwable e) { return -1; }
+    }
+
+    private static String tagVersion(String tag) {
+        String t = tag;
+        if (t.startsWith("AnMessenger-")) {
+            t = t.substring("AnMessenger-".length());
+        } else if (t.startsWith("Telegram-")) {
+            t = t.substring("Telegram-".length());
+        }
+        int hash = t.lastIndexOf('#');
+        if (hash >= 0) t = t.substring(0, hash);
+        int dash = t.lastIndexOf('-');
+        if (dash > 0) t = t.substring(0, dash);
+        return t;
+    }
+
+    private static boolean isUpdateTag(String t) {
+        return t != null && (t.startsWith("AnMessenger-") || t.startsWith("Telegram-"));
     }
 
     public static UpdateInfo fetchUpdate() {
@@ -113,13 +134,9 @@ public class GithubUpdateHelper {
     }
 
     private static String assetNameForPackage(String pkg, String tag) {
-        int idx = tag.lastIndexOf('-');
-        String ver = idx > 0 ? tag.substring(0, idx) : tag;
-        if (ver.startsWith("Telegram-")) {
-            ver = ver.substring("Telegram-".length());
-        }
+        String ver = tagVersion(tag);
         if (pkg.endsWith(".web")) return "AnMessenger-" + ver + "-arm64-web.apk";
-        if (pkg.endsWith(".debug")) return "TeleDebug-" + ver + "-arm64-DEBUG-unsigned.apk";
+        if (pkg.endsWith(".debug")) return "AnMessDebug-" + ver + "-arm64-DEBUG-unsigned.apk";
         return "AnMessenger-" + ver + "-arm64.apk";
     }
 
@@ -143,7 +160,7 @@ public class GithubUpdateHelper {
                     Matcher tm = Pattern.compile("<title>([^<]+)</title>").matcher(entry);
                     if (!tm.find()) continue;
                     String t = tm.group(1).trim();
-                    if (!t.startsWith("Telegram-")) continue;
+                    if (!isUpdateTag(t)) continue;
                     if (best != null && tagNumber(t) <= tagNumber(best.tag)) continue;
                     UpdateInfo info = new UpdateInfo();
                     info.tag = t;
@@ -152,7 +169,7 @@ public class GithubUpdateHelper {
                     Matcher cm = Pattern.compile("<content[^>]*>([\\s\\S]*?)</content>").matcher(entry);
                     if (cm.find()) entryContent = cm.group(1);
                     if (!entryContent.contains(info.assetName)) continue;
-                    info.assetUrl = "https://github.com/PersueMyFuture/AnMessenger/releases/download/" + t + "/" + info.assetName;
+                    info.assetUrl = "https://github.com/PersueMyFuture/AnMessenger/releases/download/" + android.net.Uri.encode(t) + "/" + info.assetName;
                     if (!entryContent.isEmpty()) info.body = stripHtml(entryContent);
                     best = info;
                 }
@@ -208,7 +225,7 @@ public class GithubUpdateHelper {
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject rel = arr.getJSONObject(i);
                 String t = rel.optString("tag_name");
-                if (!t.startsWith("Telegram-")) continue;
+                if (!isUpdateTag(t)) continue;
                 JSONArray assets = rel.optJSONArray("assets");
                 if (assets == null || assets.length() == 0) continue;
                 for (int j = 0; j < assets.length(); j++) {

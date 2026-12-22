@@ -12,14 +12,18 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
-public class TeleDebugWatermarkView extends View {
+import org.telegram.messenger.BuildVars;
 
-    private static final String TAG = "TeleDebugWatermark";
+public class AnMessDebugWatermarkView extends View {
+
+    private static final String TAG = "AnMessDebugWatermark";
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final String text = "TeleDebug";
+    private final String text;
+    private final String line1 = "AnMessDebug";
+    private final String line2;
 
-    public TeleDebugWatermarkView(Context context) {
+    public AnMessDebugWatermarkView(Context context) {
         super(context);
         setWillNotDraw(false);
         setClickable(false);
@@ -29,6 +33,13 @@ public class TeleDebugWatermarkView extends View {
         paint.setTextSize(context.getResources().getDisplayMetrics().density * 20f);
         paint.setTypeface(Typeface.DEFAULT_BOLD);
         paint.setTextAlign(Paint.Align.CENTER);
+        String version = BuildVars.BUILD_VERSION_STRING;
+        int dash = version.indexOf('-');
+        if (dash > 0) {
+            version = version.substring(0, dash);
+        }
+        line2 = version + "#" + BuildVars.BUILD_NUMBER;
+        text = line1 + "\n" + line2;
     }
 
     @Override
@@ -48,7 +59,8 @@ public class TeleDebugWatermarkView extends View {
         for (float y = -h; y < h * 2f; y += stepY) {
             float offset = (row % 2 == 0) ? 0 : stepX / 2f;
             for (float x = -w + offset; x < w * 2f; x += stepX) {
-                canvas.drawText(text, x, y, paint);
+                canvas.drawText(line1, x, y, paint);
+                canvas.drawText(line2, x, y + d * 26f, paint);
             }
             row++;
         }
@@ -82,7 +94,7 @@ public class TeleDebugWatermarkView extends View {
                     if (group.findViewWithTag(TAG) != null) {
                         return;
                     }
-                    TeleDebugWatermarkView view = new TeleDebugWatermarkView(activity);
+                    AnMessDebugWatermarkView view = new AnMessDebugWatermarkView(activity);
                     view.setTag(TAG);
                     view.setElevation(1000f);
                     FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(

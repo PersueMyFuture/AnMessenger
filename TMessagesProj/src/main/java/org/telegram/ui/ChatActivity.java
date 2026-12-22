@@ -24062,21 +24062,21 @@ public class ChatActivity extends BaseFragment implements
         }
         String reason = formatSendErrorReason(rawReason);
         final String sourceLink = getForwardSourceLink(object);
-        LinearLayout content = new LinearLayout(getParentActivity());
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+        LinearLayout dialogContent = new LinearLayout(getParentActivity());
+        dialogContent.setOrientation(LinearLayout.VERTICAL);
+        dialogContent.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
         TextView reasonView = new TextView(getParentActivity());
         reasonView.setText("失败原因：" + reason);
         reasonView.setTextSize(15);
         reasonView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         reasonView.setPadding(0, 0, 0, AndroidUtilities.dp(8));
-        content.addView(reasonView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        dialogContent.addView(reasonView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         final android.widget.CheckBox contentBox = new android.widget.CheckBox(getParentActivity());
         contentBox.setText("原消息");
         contentBox.setTextSize(16);
         contentBox.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         contentBox.setChecked(true);
-        content.addView(contentBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        dialogContent.addView(contentBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         final android.widget.CheckBox linkBox;
         if (!TextUtils.isEmpty(sourceLink)) {
             linkBox = new android.widget.CheckBox(getParentActivity());
@@ -24084,22 +24084,22 @@ public class ChatActivity extends BaseFragment implements
             linkBox.setTextSize(16);
             linkBox.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
             linkBox.setChecked(false);
-            content.addView(linkBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+            dialogContent.addView(linkBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         } else {
             linkBox = null;
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
         builder.setTitle("发送失败");
-        builder.setView(content);
+        builder.setView(dialogContent);
         builder.setPositiveButton("复制", (dialog, which) -> {
             StringBuilder text = new StringBuilder();
             if (contentBox.isChecked()) {
-                CharSequence content = getMessageCaption(object, null);
-                if (content == null) {
-                    content = getMessageContent(object, 0, false);
+                CharSequence messageContent = getMessageCaption(object, null);
+                if (messageContent == null) {
+                    messageContent = getMessageContent(object, 0, false);
                 }
-                if (content != null) {
-                    text.append(content);
+                if (messageContent != null) {
+                    text.append(messageContent);
                 }
             }
             if (linkBox != null && linkBox.isChecked()) {

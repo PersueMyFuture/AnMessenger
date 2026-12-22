@@ -48425,6 +48425,43 @@ public class ChatActivity extends BaseFragment implements
         return bar;
     }
 
+    private String getFullTextSenderName(MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null) return null;
+        TLRPC.Message owner = messageObject.messageOwner;
+        if (owner.post && owner.peer_id instanceof TLRPC.TL_peerChannel) {
+            TLRPC.Chat chat = getMessagesController().getChat(owner.peer_id.channel_id);
+            if (chat != null && !TextUtils.isEmpty(chat.title)) return chat.title;
+        }
+        long senderId = messageObject.getSenderId();
+        if (senderId == 0 && messageObject.isOutOwner()) {
+            senderId = getUserConfig().getClientUserId();
+        }
+        if (senderId > 0) {
+            TLRPC.User user = getMessagesController().getUser(senderId);
+            if (user != null) {
+                String name = UserObject.getUserName(user);
+                if (!TextUtils.isEmpty(name)) return name;
+            }
+        } else if (senderId < 0) {
+            TLRPC.Chat chat = getMessagesController().getChat(-senderId);
+            if (chat != null && !TextUtils.isEmpty(chat.title)) return chat.title;
+        }
+        if (owner.fwd_from != null && !TextUtils.isEmpty(owner.fwd_from.from_name)) {
+            return owner.fwd_from.from_name;
+        }
+        if (messageObject.isOutOwner() && getUserConfig().getCurrentUser() != null) {
+            return UserObject.getUserName(getUserConfig().getCurrentUser());
+        }
+        if (currentUser != null) {
+            String name = UserObject.getUserName(currentUser);
+            if (!TextUtils.isEmpty(name)) return name;
+        }
+        if (currentChat != null && !TextUtils.isEmpty(currentChat.title)) {
+            return currentChat.title;
+        }
+        return null;
+    }
+
     private boolean isLinkPreviewPhotoMessage(MessageObject messageObject) {
         return messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.media != null
                 && messageObject.messageOwner.media.webpage != null && messageObject.messageOwner.media.webpage.photo != null;
@@ -48589,11 +48626,11 @@ public class ChatActivity extends BaseFragment implements
         } catch (Throwable t) {
             FileLog.e(t);
         }
-        final String title = parsedTitle;
         TLRPC.TL_webPage webpage = new TLRPC.TL_webPage();
         webpage.url = "";
         webpage.display_url = "";
-        webpage.title = TextUtils.isEmpty(title) ? "全文" : title;
+        String senderName = getFullTextSenderName(messageObject);
+        webpage.title = TextUtils.isEmpty(senderName) ? "全文" : senderName;
         webpage.flags |= TLObject.FLAG_2;
         webpage.flags |= TLObject.FLAG_10;
         TL_iv.TL_page page = new TL_iv.TL_page();

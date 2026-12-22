@@ -2014,7 +2014,7 @@ public class ChatActivity extends BaseFragment implements
                     && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing()
                     && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored()
                     && (!textIsEmpty(messageObject.messageText) || !textIsEmpty(messageObject.caption)
-                        || isMediaMessageForReader(messageObject) || isLinkPreviewPhotoMessage(messageObject))) {
+                        || isMediaMessageForReader(messageObject))) {
                 return true;
             }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
@@ -48585,7 +48585,7 @@ public class ChatActivity extends BaseFragment implements
                 Runnable action = actions[actionIndex];
                 if (action != null) action.run();
             });
-            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(56), 1f));
+            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(42), 1f));
         }
         return bar;
     }
@@ -48659,7 +48659,6 @@ public class ChatActivity extends BaseFragment implements
             if (m == null || m.messageOwner == null || m.messageOwner.media == null) continue;
             TLRPC.MessageMedia media = m.messageOwner.media;
             if (media.photo != null) return true;
-            if (media.webpage != null && media.webpage.photo != null) return true;
             TLRPC.Document document = media.document;
             if (document != null && (MessageObject.isVideoDocument(document) || isStaticStickerForFullText(m))) return true;
         }
@@ -48669,14 +48668,6 @@ public class ChatActivity extends BaseFragment implements
     private CharSequence getFullTextForReaderForFullText(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
         if (messageObject == null) return "";
         CharSequence caption = messageObject.caption;
-        if (textIsEmptyForFullText(caption) && mediaMessages != null) {
-            for (MessageObject m : mediaMessages) {
-                if (m != null && !textIsEmptyForFullText(m.caption)) {
-                    caption = m.caption;
-                    break;
-                }
-            }
-        }
         if (!textIsEmptyForFullText(caption)) return caption;
         if (isMediaMessageForReaderForFullText(messageObject)) return "";
         return messageObject.messageText == null ? "" : messageObject.messageText;
@@ -48688,11 +48679,8 @@ public class ChatActivity extends BaseFragment implements
             return false;
         }
         if (!org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()) return false;
-        ArrayList<MessageObject> list = mediaMessages;
-        if (list == null || list.isEmpty()) {
-            list = new ArrayList<>();
-            list.add(messageObject);
-        }
+        ArrayList<MessageObject> list = new ArrayList<>();
+        list.add(messageObject);
         CharSequence fullText = getFullTextForReaderForFullText(messageObject, list);
         if (textIsEmptyForFullText(fullText) && !hasMediaForReaderForFullText(list)) {
             return false;
@@ -48742,15 +48730,6 @@ public class ChatActivity extends BaseFragment implements
                 block.photo_id = photo.id;
                 block.caption = emptyPageCaption();
                 out.add(block);
-            } else if (media.webpage != null && media.webpage.photo != null) {
-                TLRPC.Photo photo = media.webpage.photo;
-                if (seenPhotos.add(photo.id)) {
-                    page.photos.add(photo);
-                    TL_iv.pageBlockPhoto block = new TL_iv.pageBlockPhoto();
-                    block.photo_id = photo.id;
-                    block.caption = emptyPageCaption();
-                    out.add(block);
-                }
             } else if (media.document != null) {
                 TLRPC.Document doc = media.document;
                 if (!seenDocs.add(doc.id)) continue;
@@ -48814,19 +48793,6 @@ public class ChatActivity extends BaseFragment implements
         page.local = new File("");
         webpage.cached_page = page;
         ArticleViewer viewer = createArticleViewer(false);
-        viewer.setLocalMediaOpener((block, adapter) -> {
-            if (!(block instanceof TL_iv.pageBlockVideo) || mediaCopy == null) {
-                return false;
-            }
-            final long videoId = ((TL_iv.pageBlockVideo) block).video_id;
-            for (int i = 0; i < mediaCopy.size(); i++) {
-                MessageObject m = mediaCopy.get(i);
-                if (m != null && m.getDocument() != null && m.getDocument().id == videoId) {
-                    return openPhotoViewerForMessage(null, m);
-                }
-            }
-            return false;
-        });
         if (viewer.open(messageObject, webpage)) {
             View bar = createFullTextFloatingBar(viewer, messageObject, text);
             viewer.setFloatingView(bar);

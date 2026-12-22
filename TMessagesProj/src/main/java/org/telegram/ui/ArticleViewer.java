@@ -12943,13 +12943,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                             requestLayout();
                         });
                     } else {
-                        final File path = FileLoader.getInstance(parent.getCurrentAccount()).getPathToAttach(currentPhotoObject, true);
+                        final int imageCacheType = localFullTextPage ? 0 : 1;
+                        final File path = FileLoader.getInstance(parent.getCurrentAccount()).getPathToAttach(currentPhotoObject, !localFullTextPage);
                         if (autoDownload || path.exists()) {
                             imageView.setStrippedLocation(null);
-                            imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, adapter != null ? adapter.currentPage : parentObject, 1);
+                            imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, adapter != null ? adapter.currentPage : parentObject, imageCacheType);
                         } else {
                             imageView.setStrippedLocation(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto));
-                            imageView.setImage(null, currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, adapter != null ? adapter.currentPage : parentObject, 1);
+                            imageView.setImage(null, currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, adapter != null ? adapter.currentPage : parentObject, imageCacheType);
                         }
                     }
                     buttonX = (int) (imageView.getImageX() + (imageView.getImageWidth() - size) / 2.0f);
@@ -13048,7 +13049,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (buttonState == 0) {
                 radialProgress.setProgress(0, animated);
                 // TODO
-                imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, currentPage, 1);
+                boolean localFullTextPage = currentPage != null && currentPage.cached_page != null && currentPage.cached_page.local != null;
+                imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, currentPage, localFullTextPage ? 0 : 1);
                 buttonState = 1;
                 radialProgress.setIcon(getIconForCurrentState(), true, animated);
                 invalidate();

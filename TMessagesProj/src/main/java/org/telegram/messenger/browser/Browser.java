@@ -513,16 +513,14 @@ public class Browser {
             if (internalUri && LaunchActivity.instance != null) {
                 openAsInternalIntent(LaunchActivity.instance, uri.toString(), forceNotInternalForApps, forceRequest, inCaseLoading);
             } else {
+                final Uri targetUri = uri;
                 if (inappBrowser) {
-                    if (!openInExternalApp(context, uri.toString(), allowIntent)) {
-                        if (uri != null && uri.getScheme() != null && uri.getScheme().equalsIgnoreCase("intent")) {
-                            final Intent intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
-                            final String fallbackUrl = intent.getStringExtra("browser_fallback_url");
-                            if (!TextUtils.isEmpty(fallbackUrl)) {
-                                uri = Uri.parse(fallbackUrl);
-                            }
-                        }
-                        openInTelegramBrowser(context, uri.toString(), inCaseLoading);
+                    final Runnable openInApp = () -> openInAppBrowserOrExternalApp(context, targetUri, allowIntent, inCaseLoading);
+                    if (!skipExternalConfirm && OtherFeatures.isConfirmOpenLinkEnabled()) {
+                        launchWithBrowserChoiceConfirm(context, targetUri.toString(), openInApp,
+                            () -> openInExternalBrowser(context, targetUri.toString(), allowIntent, browserPackage, true));
+                    } else {
+                        openInApp.run();
                     }
                 } else {
                     openInExternalBrowser(context, uri.toString(), allowIntent, browserPackage, skipExternalConfirm);
@@ -583,6 +581,48 @@ public class Browser {
         if (fragment == null) return false;
         fragment.createArticleViewer(false).open(url, progress);
         return true;
+    }
+
+    private static void openInAppBrowserOrExternalApp(Context context, Uri uri, boolean allowIntent, Progress inCaseLoading) {
+        try {
+            if (!openInExternalApp(context, uri.toString(), allowIntent)) {
+                if (uri != null && uri.getScheme() != null && uri.getScheme().equalsIgnoreCase("intent")) {
+                    final Intent intent = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+                    final String fallbackUrl = intent.getStringExtra("browser_fallback_url");
+                    if (!TextUtils.isEmpty(fallbackUrl)) {
+                        uri = Uri.parse(fallbackUrl);
+                    }
+                }
+                openInTelegramBrowser(context, uri.toString(), inCaseLoading);
+            }
+        } catch (Exception e) {
+            FileLog.e(e);
+        }
+    }
+
+    private static void launchWithBrowserChoiceConfirm(Context context, String url, Runnable openInApp, Runnable openExternal) {
+        if (openInApp == null) {
+            return;
+        }
+        Activity activity = AndroidUtilities.findActivity(context);
+        if (activity == null || activity.isFinishing()) {
+            activity = LaunchActivity.instance;
+        }
+        if (activity == null || activity.isFinishing()) {
+            openInApp.run();
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(activity);
+        builder.setTitle(LocaleController.getString(R.string.OpenUrlTitle));
+        builder.setMessage(formatUrlForDisplay(url, true));
+        builder.setPositiveButton("应用内浏览器", (dialog, which) -> openInApp.run());
+        builder.setNeutralButton("外部浏览器", (dialog, which) -> {
+            if (openExternal != null) {
+                openExternal.run();
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.show();
     }
 
     private static void launchWithExternalConfirm(Context context, String url, boolean skipConfirm, Runnable launch) {

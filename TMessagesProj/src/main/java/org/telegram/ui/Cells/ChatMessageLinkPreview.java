@@ -958,8 +958,7 @@ class ChatMessageLinkPreview {
             } else if (event.getAction() == MotionEvent.ACTION_UP) {
                 if (cell.instantPressed) {
                     if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()
-                            && cell.currentMessageObject != null
-                            && (!TextUtils.isEmpty(cell.currentMessageObject.messageText) || !TextUtils.isEmpty(cell.currentMessageObject.caption))) {
+                            && cell.currentMessageObject != null) {
                         cell.scheduleLinkPreviewTap(this::runLinkPreviewTapAction);
                     } else {
                         runLinkPreviewTapAction();
@@ -994,8 +993,7 @@ class ChatMessageLinkPreview {
                             cell.invalidate();
                         };
                         if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()
-                                && cell.currentMessageObject != null
-                                && (!TextUtils.isEmpty(cell.currentMessageObject.messageText) || !TextUtils.isEmpty(cell.currentMessageObject.caption))) {
+                                && cell.currentMessageObject != null) {
                             cell.scheduleLinkPreviewTap(action);
                         } else {
                             action.run();

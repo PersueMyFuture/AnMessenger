@@ -619,6 +619,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         default void didLongPress(ChatMessageCell cell, float x, float y) {
         }
 
+        default boolean didDoubleTapMessageCell(ChatMessageCell cell) {
+            return false;
+        }
+
         default void didPressReplyMessage(ChatMessageCell cell, int id, float x, float y, boolean longpress) {
         }
 
@@ -2875,6 +2879,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     boolean touchedByCaption;
     private Runnable pendingLinkPreviewTapRunnable;
     private long suppressLinkPreviewTapUntil;
+    private long lastLinkPreviewTapTime;
     private boolean linkPreviewTouchConsumed;
 
     public boolean isLinkPreviewTouchConsumed() {
@@ -2882,11 +2887,19 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     public void scheduleLinkPreviewTap(Runnable action) {
+        long now = SystemClock.uptimeMillis();
+        if (pendingLinkPreviewTapRunnable != null && lastLinkPreviewTapTime != 0
+                && now - lastLinkPreviewTapTime <= ViewConfiguration.getDoubleTapTimeout()
+                && delegate != null && delegate.didDoubleTapMessageCell(this)) {
+            cancelPendingLinkPreviewTap();
+            return;
+        }
+        lastLinkPreviewTapTime = now;
         if (pendingLinkPreviewTapRunnable != null) {
             removeCallbacks(pendingLinkPreviewTapRunnable);
             pendingLinkPreviewTapRunnable = null;
         }
-        if (SystemClock.uptimeMillis() < suppressLinkPreviewTapUntil) {
+        if (now < suppressLinkPreviewTapUntil) {
             return;
         }
         pendingLinkPreviewTapRunnable = () -> {

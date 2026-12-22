@@ -2012,7 +2012,8 @@ public class ChatActivity extends BaseFragment implements
             if (org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()
                     && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing()
                     && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored()
-                    && (!textIsEmpty(messageObject.messageText) || !textIsEmpty(messageObject.caption))) {
+                    && (!textIsEmpty(messageObject.messageText) || !textIsEmpty(messageObject.caption)
+                        || isMediaMessageForReader(messageObject) || isLinkPreviewPhotoMessage(messageObject))) {
                 return true;
             }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
@@ -2098,28 +2099,8 @@ public class ChatActivity extends BaseFragment implements
                 if (mediaMessages.isEmpty()) {
                     mediaMessages.add(messageObject);
                 }
-                CharSequence fullText = getFullTextForReader(messageObject, mediaMessages);
-                if (!textIsEmpty(fullText) || !mediaMessages.isEmpty() && hasMediaForReader(mediaMessages)) {
-                    if (view instanceof ChatMessageCell) {
-                        ((ChatMessageCell) view).cancelPendingLinkPreviewTap();
-                    }
-                    for (int i = 0; i < mediaMessages.size(); i++) {
-                        MessageObject mediaMessage = mediaMessages.get(i);
-                        if (mediaMessage != null && mediaMessage.hasMediaSpoilers() && !mediaMessage.isMediaSpoilersRevealed && !mediaMessage.isHiddenSensitive()) {
-                            mediaMessage.isSensitiveCached = false;
-                            mediaMessage.isMediaSpoilersRevealed = true;
-                        }
-                    }
-                    for (int i = 0; i < chatListView.getChildCount(); i++) {
-                        View child = chatListView.getChildAt(i);
-                        if (child instanceof ChatMessageCell) {
-                            MessageObject childMessage = ((ChatMessageCell) child).getMessageObject();
-                            if (mediaMessages.contains(childMessage)) {
-                                child.invalidate();
-                            }
-                        }
-                    }
-                    openMessageMarkdownReader(messageObject, fullText == null ? "" : fullText, mediaMessages);
+                if (openFullTextReaderForMessage(messageObject, mediaMessages,
+                        view instanceof ChatMessageCell ? (ChatMessageCell) view : null)) {
                     return;
                 }
             }
@@ -40948,6 +40929,26 @@ public class ChatActivity extends BaseFragment implements
 
     private class ChatMessageCellDelegate implements ChatMessageCell.ChatMessageCellDelegate {
         @Override
+        public boolean didDoubleTapMessageCell(ChatMessageCell cell) {
+            if (cell == null || getParentActivity() == null || isSecretChat() || isInScheduleMode()
+                    || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
+                return false;
+            }
+            if (!org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()) return false;
+            MessageObject messageObject = cell.getPrimaryMessageObject();
+            if (messageObject == null) return false;
+            ArrayList<MessageObject> mediaMessages = new ArrayList<>();
+            MessageObject.GroupedMessages group = cell.getCurrentMessagesGroup();
+            if (group != null && group.messages != null && !group.messages.isEmpty()) {
+                mediaMessages.addAll(group.messages);
+            }
+            if (mediaMessages.isEmpty()) {
+                mediaMessages.add(messageObject);
+            }
+            return openFullTextReaderForMessage(messageObject, mediaMessages, cell);
+        }
+
+        @Override
         public boolean isReplyOrSelf() {
             return UserObject.isReplyUser(currentUser) || UserObject.isUserSelf(currentUser);
         }
@@ -48424,6 +48425,99 @@ public class ChatActivity extends BaseFragment implements
         return bar;
     }
 
+    private boolean isLinkPreviewPhotoMessage(MessageObject messageObject) {
+        return messageObject != null && messageObject.messageOwner != null && messageObject.messageOwner.media != null
+                && messageObject.messageOwner.media.webpage != null && messageObject.messageOwner.media.webpage.photo != null;
+    }
+
+    private boolean textIsEmptyForFullText(CharSequence cs) {
+        if (cs == null) return true;
+        for (int i = 0; i < cs.length(); i++) {
+            if (!Character.isWhitespace(cs.charAt(i))) return false;
+        }
+        return true;
+    }
+
+    private boolean isMediaMessageForReaderForFullText(MessageObject messageObject) {
+        return messageObject != null && (messageObject.isPhoto() || messageObject.isVideo() || messageObject.isDocument()
+                || messageObject.isGif() || messageObject.isVoice() || messageObject.isRoundVideo()
+                || messageObject.isMusic() || messageObject.isSticker());
+    }
+
+    private boolean isStaticStickerForFullText(MessageObject messageObject) {
+        if (messageObject == null || messageObject.messageOwner == null || messageObject.messageOwner.media == null) return false;
+        TLRPC.Document document = messageObject.messageOwner.media.document;
+        return document != null && messageObject.isSticker() && MessageObject.isStaticStickerDocument(document)
+                && document.thumbs != null && !document.thumbs.isEmpty();
+    }
+
+    private boolean hasMediaForReaderForFullText(ArrayList<MessageObject> mediaMessages) {
+        if (mediaMessages == null) return false;
+        for (MessageObject m : mediaMessages) {
+            if (m == null || m.messageOwner == null || m.messageOwner.media == null) continue;
+            TLRPC.MessageMedia media = m.messageOwner.media;
+            if (media.photo != null) return true;
+            if (media.webpage != null && media.webpage.photo != null) return true;
+            TLRPC.Document document = media.document;
+            if (document != null && (MessageObject.isVideoDocument(document) || isStaticStickerForFullText(m))) return true;
+        }
+        return false;
+    }
+
+    private CharSequence getFullTextForReaderForFullText(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
+        if (messageObject == null) return "";
+        CharSequence caption = messageObject.caption;
+        if (textIsEmptyForFullText(caption) && mediaMessages != null) {
+            for (MessageObject m : mediaMessages) {
+                if (m != null && !textIsEmptyForFullText(m.caption)) {
+                    caption = m.caption;
+                    break;
+                }
+            }
+        }
+        if (!textIsEmptyForFullText(caption)) return caption;
+        if (isMediaMessageForReaderForFullText(messageObject)) return "";
+        return messageObject.messageText == null ? "" : messageObject.messageText;
+    }
+
+    private boolean openFullTextReaderForMessage(MessageObject messageObject, ArrayList<MessageObject> mediaMessages, ChatMessageCell cell) {
+        if (getParentActivity() == null || messageObject == null || isSecretChat() || isInScheduleMode()
+                || isInPreviewMode() || isQuickRepliesOrWelcomeMessagesMode()) {
+            return false;
+        }
+        if (!org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()) return false;
+        ArrayList<MessageObject> list = mediaMessages;
+        if (list == null || list.isEmpty()) {
+            list = new ArrayList<>();
+            list.add(messageObject);
+        }
+        CharSequence fullText = getFullTextForReaderForFullText(messageObject, list);
+        if (textIsEmptyForFullText(fullText) && !hasMediaForReaderForFullText(list)) {
+            return false;
+        }
+        if (cell != null) {
+            cell.cancelPendingLinkPreviewTap();
+        }
+        for (int i = 0; i < list.size(); i++) {
+            MessageObject mediaMessage = list.get(i);
+            if (mediaMessage != null && mediaMessage.hasMediaSpoilers() && !mediaMessage.isMediaSpoilersRevealed && !mediaMessage.isHiddenSensitive()) {
+                mediaMessage.isSensitiveCached = false;
+                mediaMessage.isMediaSpoilersRevealed = true;
+            }
+        }
+        for (int i = 0; i < chatListView.getChildCount(); i++) {
+            View child = chatListView.getChildAt(i);
+            if (child instanceof ChatMessageCell) {
+                MessageObject childMessage = ((ChatMessageCell) child).getMessageObject();
+                if (list.contains(childMessage)) {
+                    child.invalidate();
+                }
+            }
+        }
+        openMessageMarkdownReader(messageObject, fullText == null ? "" : fullText, list);
+        return true;
+    }
+
     private static TL_iv.PageCaption emptyPageCaption() {
         TL_iv.PageCaption caption = new TL_iv.PageCaption();
         caption.text = new TL_iv.textEmpty();
@@ -48446,6 +48540,15 @@ public class ChatActivity extends BaseFragment implements
                 block.photo_id = photo.id;
                 block.caption = emptyPageCaption();
                 out.add(block);
+            } else if (media.webpage != null && media.webpage.photo != null) {
+                TLRPC.Photo photo = media.webpage.photo;
+                if (seenPhotos.add(photo.id)) {
+                    page.photos.add(photo);
+                    TL_iv.pageBlockPhoto block = new TL_iv.pageBlockPhoto();
+                    block.photo_id = photo.id;
+                    block.caption = emptyPageCaption();
+                    out.add(block);
+                }
             } else if (media.document != null) {
                 TLRPC.Document doc = media.document;
                 if (!seenDocs.add(doc.id)) continue;
@@ -48455,6 +48558,21 @@ public class ChatActivity extends BaseFragment implements
                     block.video_id = doc.id;
                     block.caption = emptyPageCaption();
                     out.add(block);
+                } else if (isStaticStickerForFullText(msg)) {
+                    TLRPC.TL_photo stickerPhoto = new TLRPC.TL_photo();
+                    stickerPhoto.id = doc.id;
+                    stickerPhoto.access_hash = doc.access_hash;
+                    stickerPhoto.file_reference = doc.file_reference;
+                    stickerPhoto.date = doc.date;
+                    stickerPhoto.dc_id = doc.dc_id;
+                    stickerPhoto.sizes = new ArrayList<>(doc.thumbs);
+                    if (seenPhotos.add(stickerPhoto.id)) {
+                        page.photos.add(stickerPhoto);
+                        TL_iv.pageBlockPhoto block = new TL_iv.pageBlockPhoto();
+                        block.photo_id = stickerPhoto.id;
+                        block.caption = emptyPageCaption();
+                        out.add(block);
+                    }
                 }
             }
         }

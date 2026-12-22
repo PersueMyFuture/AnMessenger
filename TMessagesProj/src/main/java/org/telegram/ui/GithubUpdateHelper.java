@@ -212,7 +212,7 @@ public class GithubUpdateHelper {
 
     private static UpdateInfo fetchFromApi(String pkg) {
         try {
-            URL url = new URL("https://api.github.com/repos/PersueMyFuture/AnMessenger/releases?per_page=20");
+            URL url = new URL("https://api.github.com/repos/PersueMyFuture/AnMessenger/releases?per_page=100");
             HttpURLConnection conn = (HttpURLConnection) url.openConnection();
             conn.setConnectTimeout(4000);
             conn.setReadTimeout(5000);
@@ -222,10 +222,13 @@ public class GithubUpdateHelper {
             String body = readAll(conn.getInputStream());
             conn.disconnect();
             JSONArray arr = new JSONArray(body);
+            UpdateInfo best = null;
             for (int i = 0; i < arr.length(); i++) {
                 JSONObject rel = arr.getJSONObject(i);
+                if (rel.optBoolean("draft") || rel.optBoolean("prerelease")) continue;
                 String t = rel.optString("tag_name");
                 if (!isUpdateTag(t)) continue;
+                if (best != null && tagNumber(t) <= tagNumber(best.tag)) continue;
                 JSONArray assets = rel.optJSONArray("assets");
                 if (assets == null || assets.length() == 0) continue;
                 for (int j = 0; j < assets.length(); j++) {
@@ -247,10 +250,12 @@ public class GithubUpdateHelper {
                         info.assetName = name;
                         info.assetUrl = a.optString("browser_download_url");
                         info.body = stripHtml(rel.optString("body"));
-                        return info;
+                        best = info;
+                        break;
                     }
                 }
             }
+            return best;
         } catch (Throwable e) {
             FileLog.e(e);
         }

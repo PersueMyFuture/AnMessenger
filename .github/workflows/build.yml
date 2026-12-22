@@ -370,7 +370,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: build
-    if: ${{ success() }}
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -404,11 +404,19 @@ jobs:
           ls -lh release-assets/ || true
           echo "APK count: $(find release-assets -name '*.apk' | wc -l)"
 
-      - name: Verify all APKs were built
+      - name: Verify at least one matching APK was built
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
-          COUNT=$(find release-assets -name '*.apk' | wc -l)
-          if [ "$COUNT" -lt 3 ]; then
-            echo "Expected 3 APKs, got $COUNT"
+          FOUND=0
+          for f in "AnMessenger-${VERSION_NAME}-arm64.apk" "AnMessenger-${VERSION_NAME}-arm64-web.apk" "TeleDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk"; do
+            if [ -f "release-assets/$f" ]; then
+              FOUND=$((FOUND + 1))
+              echo "Found: $f"
+            fi
+          done
+          if [ "$FOUND" -lt 1 ]; then
+            echo "No matching APK found for version ${VERSION_NAME}"
             exit 1
           fi
 
@@ -433,9 +441,15 @@ jobs:
             echo ""
             echo "| 文件 | 包名 | 说明 |"
             echo "| --- | --- | --- |"
-            echo "| \`AnMessenger-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：支持 FCM 消息推送 |"
-            echo "| \`AnMessenger-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | AnMessenger Web（standalone 构建） |"
-            echo "| \`TeleDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 `apksigner sign`；带 TeleDebug 全局水印 |"
+            if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64.apk" ]; then
+              echo "| \`AnMessenger-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：支持 FCM 消息推送 |"
+            fi
+            if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64-web.apk" ]; then
+              echo "| \`AnMessenger-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | AnMessenger Web（standalone 构建） |"
+            fi
+            if [ -f "release-assets/TeleDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk" ]; then
+              echo "| \`TeleDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 \`apksigner sign\`；带 TeleDebug 全局水印 |"
+            fi
             echo ""
             echo ""
             echo "<details>"
@@ -477,14 +491,18 @@ jobs:
                   body = f.read()
           except Exception:
               pass
+          expected = {
+              "release": "AnMessenger-" + ver + "-arm64.apk",
+              "web": "AnMessenger-" + ver + "-arm64-web.apk",
+              "debug": "TeleDebug-" + ver + "-arm64-DEBUG-unsigned.apk",
+          }
+          assets = {k: base + name for k, name in expected.items() if os.path.exists(os.path.join("release-assets", name))}
+          if not assets:
+              raise SystemExit("No matching APK found for release.json")
           data = {
               "tag": tag,
               "body": body,
-              "assets": {
-                  "release": base + "AnMessenger-" + ver + "-arm64.apk",
-                  "web": base + "AnMessenger-" + ver + "-arm64-web.apk",
-                  "debug": base + "TeleDebug-" + ver + "-arm64-DEBUG-unsigned.apk",
-              },
+              "assets": assets,
           }
           content = base64.b64encode(json.dumps(data, ensure_ascii=False).encode()).decode()
           token = os.environ.get("GH_TOKEN", "")

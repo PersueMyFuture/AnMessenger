@@ -148,9 +148,12 @@ public class GithubUpdateHelper {
                     UpdateInfo info = new UpdateInfo();
                     info.tag = t;
                     info.assetName = assetNameForPackage(pkg, t);
-                    info.assetUrl = "https://github.com/PersueMyFuture/AnMessenger/releases/download/" + t + "/" + info.assetName;
+                    String entryContent = "";
                     Matcher cm = Pattern.compile("<content[^>]*>([\\s\\S]*?)</content>").matcher(entry);
-                    if (cm.find()) info.body = stripHtml(cm.group(1));
+                    if (cm.find()) entryContent = cm.group(1);
+                    if (!entryContent.contains(info.assetName)) continue;
+                    info.assetUrl = "https://github.com/PersueMyFuture/AnMessenger/releases/download/" + t + "/" + info.assetName;
+                    if (!entryContent.isEmpty()) info.body = stripHtml(entryContent);
                     best = info;
                 }
                 if (best != null) return best;

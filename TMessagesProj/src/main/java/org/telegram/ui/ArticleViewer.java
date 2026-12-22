@@ -13049,7 +13049,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             if (buttonState == 0) {
                 radialProgress.setProgress(0, animated);
                 // TODO
-                boolean localFullTextPage = currentPage != null && currentPage.cached_page != null && currentPage.cached_page.local != null;
+                boolean localFullTextPage = currentPage instanceof TLRPC.WebPage && ((TLRPC.WebPage) currentPage).cached_page != null && ((TLRPC.WebPage) currentPage).cached_page.local != null;
                 imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, currentPage, localFullTextPage ? 0 : 1);
                 buttonState = 1;
                 radialProgress.setIcon(getIconForCurrentState(), true, animated);

@@ -24065,7 +24065,7 @@ public class ChatActivity extends BaseFragment implements
         builder.setTitle("发送失败");
         builder.setMessage("失败原因：" + reason);
         builder.setPositiveButton("重发", (dialog, which) -> retryFailedMessage(object));
-        builder.setNeutralButton("复制", (dialog, which) -> copyFailedMessageContent(object));
+        builder.setNeutralButton("复制", (dialog, which) -> showFailedMessageCopyOptions(object));
         builder.setNegativeButton("忽略", null);
         final AlertDialog dialog = builder.create();
         dialog.setOnDismissListener(d -> {
@@ -24077,6 +24077,29 @@ public class ChatActivity extends BaseFragment implements
         showDialog(dialog);
     }
 
+    private void showFailedMessageCopyOptions(final MessageObject object) {
+        if (object == null || getParentActivity() == null) {
+            return;
+        }
+        final String sourceLink = getForwardSourceLink(object);
+        if (TextUtils.isEmpty(sourceLink)) {
+            copyFailedMessageContent(object);
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
+        builder.setTitle("复制");
+        builder.setItems(new CharSequence[]{"原消息内容", "来源链接"}, (dialog, which) -> {
+            if (which == 0) {
+                copyFailedMessageContent(object);
+            } else {
+                AndroidUtilities.addToClipboard(sourceLink);
+                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制来源链接").show();
+            }
+        });
+        builder.setNegativeButton("取消", null);
+        showDialog(builder.create());
+    }
+
     private void copyFailedMessageContent(final MessageObject object) {
         if (object == null) {
             return;
@@ -24086,13 +24109,6 @@ public class ChatActivity extends BaseFragment implements
             content = getMessageContent(object, 0, false);
         }
         String text = content == null ? "" : content.toString();
-        String sourceLink = getForwardSourceLink(object);
-        if (!TextUtils.isEmpty(sourceLink)) {
-            if (!TextUtils.isEmpty(text)) {
-                text += "\n\n";
-            }
-            text += sourceLink;
-        }
         AndroidUtilities.addToClipboard(text);
         BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制原消息").show();
     }

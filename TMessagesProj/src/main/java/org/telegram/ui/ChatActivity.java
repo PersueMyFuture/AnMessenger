@@ -24065,10 +24065,7 @@ public class ChatActivity extends BaseFragment implements
         builder.setTitle("发送失败");
         builder.setMessage("失败原因：" + reason);
         builder.setPositiveButton("重发", (dialog, which) -> retryFailedMessage(object));
-        builder.setNeutralButton("复制", (dialog, which) -> {
-            AndroidUtilities.addToClipboard("发送失败：" + reason);
-            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制失败原因").show();
-        });
+        builder.setNeutralButton("复制", (dialog, which) -> copyFailedMessageContent(object));
         builder.setNegativeButton("忽略", null);
         final AlertDialog dialog = builder.create();
         dialog.setOnDismissListener(d -> {
@@ -24078,6 +24075,67 @@ public class ChatActivity extends BaseFragment implements
         });
         sendErrorDialog = dialog;
         showDialog(dialog);
+    }
+
+    private void copyFailedMessageContent(final MessageObject object) {
+        if (object == null) {
+            return;
+        }
+        CharSequence content = getMessageCaption(object, null);
+        if (content == null) {
+            content = getMessageContent(object, 0, false);
+        }
+        String text = content == null ? "" : content.toString();
+        String sourceLink = getForwardSourceLink(object);
+        if (!TextUtils.isEmpty(sourceLink)) {
+            if (!TextUtils.isEmpty(text)) {
+                text += "\n\n";
+            }
+            text += sourceLink;
+        }
+        AndroidUtilities.addToClipboard(text);
+        BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制原消息").show();
+    }
+
+    private static String getForwardSourceLink(final MessageObject object) {
+        if (object == null || object.messageOwner == null || object.messageOwner.fwd_from == null) {
+            return null;
+        }
+        TLRPC.MessageFwdHeader fwdFrom = object.messageOwner.fwd_from;
+        long sourceDialogId = 0;
+        int sourceMessageId = 0;
+        if (fwdFrom.saved_from_peer != null) {
+            sourceDialogId = MessageObject.getPeerId(fwdFrom.saved_from_peer);
+            sourceMessageId = fwdFrom.saved_from_msg_id;
+        }
+        if (sourceDialogId == 0 && fwdFrom.from_id != null) {
+            sourceDialogId = MessageObject.getPeerId(fwdFrom.from_id);
+            sourceMessageId = fwdFrom.channel_post;
+        }
+        if (sourceDialogId == 0 || sourceMessageId == 0) {
+            return null;
+        }
+        MessagesController controller = MessagesController.getInstance(object.currentAccount);
+        if (DialogObject.isUserDialog(sourceDialogId)) {
+            TLRPC.User user = controller.getUser(sourceDialogId);
+            String username = user != null ? UserObject.getPublicUsername(user) : null;
+            if (!TextUtils.isEmpty(username)) {
+                return "https://t.me/" + username + "/" + sourceMessageId;
+            }
+        } else {
+            TLRPC.Chat chat = controller.getChat(-sourceDialogId);
+            if (chat == null) {
+                return null;
+            }
+            String username = ChatObject.getPublicUsername(chat);
+            if (!TextUtils.isEmpty(username)) {
+                return "https://t.me/" + username + "/" + sourceMessageId;
+            }
+            if (ChatObject.isChannel(chat)) {
+                return "https://t.me/c/" + chat.id + "/" + sourceMessageId;
+            }
+        }
+        return null;
     }
 
     private void retryFailedMessage(final MessageObject object) {

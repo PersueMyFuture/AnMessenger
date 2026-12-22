@@ -5615,6 +5615,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             }
         }
         fullScreenSheet = webpage != null && webpage.cached_page != null && webpage.cached_page.local != null;
+        if (bulletinContainer != null) {
+            FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) bulletinContainer.getLayoutParams();
+            int targetBottom = fullScreenSheet ? AndroidUtilities.navigationBarHeight + dp(56) + dp(8) : (BOTTOM_ACTION_BAR && sheet != null && !sheet.halfSize() ? dp(24) : 0);
+            if (blp.bottomMargin != targetBottom) {
+                blp.bottomMargin = targetBottom;
+                bulletinContainer.setLayoutParams(blp);
+            }
+        }
         for (int i = 0; i < pages.length; i++) {
             PageLayout page = pages[i];
             if (page == null) {
@@ -15004,6 +15012,10 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     @Override
     public Theme.ResourcesProvider getResourcesProvider() {
         return null; // sheet != null ? sheet.resourcesProvider : null;
+    }
+
+    public BulletinFactory getBulletinFactory() {
+        return BulletinFactory.of(bulletinContainer, getResourcesProvider());
     }
 
     public boolean isFirstArticle() {

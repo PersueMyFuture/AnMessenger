@@ -48383,9 +48383,9 @@ public class ChatActivity extends BaseFragment implements
                 () -> openForwardForMessage(messageObject),
                 () -> {
                     AndroidUtilities.addToClipboard(text);
-                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制到剪贴板").show();
+                    showFullTextBulletin(viewer, R.raw.copy, "已复制到剪贴板");
                 },
-                () -> saveMessageToSaved(messageObject),
+                () -> saveMessageToSaved(messageObject, viewer),
                 () -> translateMessageObject(messageObject),
                 () -> showReminderPicker(messageObject)
         };
@@ -48524,7 +48524,18 @@ public class ChatActivity extends BaseFragment implements
         presentFragment(fragment);
     }
 
-    private void saveMessageToSaved(MessageObject messageObject) {
+    private void showFullTextBulletin(ArticleViewer viewer, int icon, CharSequence text) {
+        if (viewer != null) {
+            BulletinFactory bf = viewer.getBulletinFactory();
+            if (bf != null) {
+                bf.createSimpleBulletin(icon, text).show();
+                return;
+            }
+        }
+        BulletinFactory.of(ChatActivity.this).createSimpleBulletin(icon, text).show();
+    }
+
+    private void saveMessageToSaved(MessageObject messageObject, ArticleViewer viewer) {
         if (messageObject == null) return;
         ArrayList<MessageObject> list = new ArrayList<>();
         list.add(messageObject);
@@ -48532,10 +48543,10 @@ public class ChatActivity extends BaseFragment implements
             if (getParentActivity() == null) {
                 return;
             }
-            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.info, "已转发到收藏夹").show();
+            showFullTextBulletin(viewer, R.raw.info, "已转发到收藏夹");
         });
         if (result != 0) {
-            BulletinFactory.of(this).createSimpleBulletin(R.raw.error, "收藏失败").show();
+            showFullTextBulletin(viewer, R.raw.error, "收藏失败");
         }
     }
 

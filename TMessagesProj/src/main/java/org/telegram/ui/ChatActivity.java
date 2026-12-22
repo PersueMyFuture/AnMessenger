@@ -2014,7 +2014,7 @@ public class ChatActivity extends BaseFragment implements
                     && !messageObject.isDateObject && !messageObject.isSending() && !messageObject.isEditing()
                     && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored()
                     && (!textIsEmpty(messageObject.messageText) || !textIsEmpty(messageObject.caption)
-                        || isMediaMessageForReader(messageObject))) {
+                        || isMediaMessageForReader(messageObject) || isLinkPreviewPhotoMessage(messageObject))) {
                 return true;
             }
             String reactionStringSetting = getMediaDataController().getDoubleTapReaction();
@@ -48659,6 +48659,7 @@ public class ChatActivity extends BaseFragment implements
             if (m == null || m.messageOwner == null || m.messageOwner.media == null) continue;
             TLRPC.MessageMedia media = m.messageOwner.media;
             if (media.photo != null) return true;
+            if (media.webpage != null && media.webpage.photo != null) return true;
             TLRPC.Document document = media.document;
             if (document != null && (MessageObject.isVideoDocument(document) || isStaticStickerForFullText(m))) return true;
         }

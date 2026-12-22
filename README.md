@@ -1,6 +1,6 @@
-# Telegram Android 自用构建分支
+# AnMessenger（Telegram Android 自用构建分支）
 
-本仓库是 [Telegram Android 官方源码](https://github.com/DrKLO/Telegram) 的构建分支，在官方源码基础上集成了一批自用增强：扫码登录、代理列表分组、聊天文件夹/背景/通知调整、Stories 手势与播放控制、媒体查看器增强等（见下文各节）。
+本仓库是 [Telegram Android 官方源码](https://github.com/DrKLO/Telegram) 的构建分支，应用名为 **AnMessenger**（debug 包为 **TeleDebug**），在官方源码基础上集成了一批自用增强：扫码登录、代理列表分组、聊天文件夹/背景/通知调整、Stories 手势与播放控制、媒体查看器增强等（见下文各节）。
 
 - 所有产物使用仓库内的 `TMessagesProj/config/release.keystore` 签名
 - 构建在 GitHub Actions 中进行，每次 push 自动触发
@@ -12,9 +12,9 @@
 
 | 文件 | 包名 | 用途 |
 | --- | --- | --- |
-| `Telegram-{version}-arm64.apk` | `org.telegram.messenger` | 原版 release 包，走官方 FCM 推送通道（`google-services.json` 已包含该包名），适合日常使用与对照测试 |
-| `Telegram-{version}-arm64-web.apk` | `org.telegram.messenger.web` | Telegram Web 的 standalone 构建，不依赖 GMS 也能独立运行，用于 Web 客户端相关测试 |
-| `Telegram-{version}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | 与 `.web` 相同的 standalone 构建，使用 Pc 端登录 API；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
+| `AnMessenger-{version}-arm64.apk` | `org.telegram.messenger` | 原版 release 包，走官方 FCM 推送通道（`google-services.json` 已包含该包名），适合日常使用与对照测试 |
+| `AnMessenger-{version}-arm64-web.apk` | `org.telegram.messenger.web` | AnMessenger Web 的 standalone 构建，不依赖 GMS 也能独立运行，用于 Web 客户端相关测试 |
+| `TeleDebug-{version}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | 与 `.web` 相同的 standalone 构建，使用 Pc 端登录 API，带 TeleDebug 全局水印；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
 
 三者可以同时安装在同一台设备上，互不覆盖。
 
@@ -177,7 +177,7 @@ GIF：
 
 ## 构建与发布
 
-- 触发方式：push 到 `Pc-Login`，或手动 `workflow_dispatch`（`master` / `main` 的提交不会触发构建）
+- 触发方式：push 到 `Personal`，或手动 `workflow_dispatch`（`master` / `main` 的提交不会触发构建）
 - Actions 中会同时出现三个独立的编译 job：
   - `org.telegram.messenger (release)`
   - `org.telegram.messenger.web (standalone)`
@@ -185,16 +185,16 @@ GIF：
 - 三个 job 全部结束后，`Publish GitHub Release` 会把三个 APK 汇总到同一个 Release
 - 编译步骤对网络类错误自动等待重试：仅当日志匹配 `Could not GET/POST/resolve/download`、超时、连接重置/拒绝、`UnknownHostException`、DNS 失败、TLS 失败、429/502/503/504、Maven 元数据加载失败等网络错误时才重试；编译错误等非网络错误立即失败
 - 重试策略：最多 5 次重试（初始 + 5 次共 6 次尝试），等待时间按 `30s / 60s / 120s / 240s / 300s` 递增（单次封顶 300s），总等待上限约 12.5 分钟；单 job 总超时仍为 180 分钟
-- Release 标题为 `Telegram {version}`，正文包含构建形态、上游 commit、包名对照表与上游变更列表
+- Release 标题为 `AnMessenger {version} #{run_number}`，正文包含构建形态、上游 commit、包名对照表与上游变更列表
 
 ## 版本与产物命名
 
 版本号来自 `gradle.properties` 的 `APP_VERSION_NAME`，产物命名规则：
 
 ```
-Telegram-{version}-arm64.apk            # org.telegram.messenger
-Telegram-{version}-arm64-web.apk        # org.telegram.messenger.web
-Telegram-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（未签名）
+AnMessenger-{version}-arm64.apk        # org.telegram.messenger
+AnMessenger-{version}-arm64-web.apk    # org.telegram.messenger.web
+TeleDebug-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（未签名）
 ```
 
 ## 签名
@@ -209,7 +209,7 @@ Telegram-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（�
 ## 上游
 
 - 上游仓库：<https://github.com/DrKLO/Telegram>
-- 构建分支：`Pc-Login`（默认使用 `master`）
+- 构建分支：`Personal`
 
 ## 说明
 

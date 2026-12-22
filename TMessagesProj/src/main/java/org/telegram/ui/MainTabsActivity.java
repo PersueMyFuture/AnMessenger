@@ -65,6 +65,7 @@ import org.telegram.ui.Components.AnimatedEmojiDrawable;
 import org.telegram.ui.Components.AvatarDrawable;
 import org.telegram.ui.Components.BackupImageView;
 import org.telegram.ui.Components.Bulletin;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
 import org.telegram.ui.Components.FolderDrawable;
 import org.telegram.ui.Components.HintsController;
@@ -155,6 +156,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private View fadeView;
     private TextView githubUpdateBanner;
     private GithubUpdateHelper.UpdateInfo pendingUpdateInfo;
+    private boolean checkingGithubUpdate;
     public static MainTabsActivity activeInstance;
     public static int getUpdateBannerOffset() {
         MainTabsActivity activity = activeInstance;
@@ -487,9 +489,42 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         githubUpdateBanner.setPadding(dp(16), dp(12), dp(16), dp(12));
         githubUpdateBanner.setGravity(Gravity.CENTER);
         githubUpdateBanner.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        githubUpdateBanner.setTypeface(AndroidUtilities.bold());
         githubUpdateBanner.setVisibility(View.GONE);
         githubUpdateBanner.setOnClickListener(v -> {
-            if (pendingUpdateInfo != null) GithubUpdateHelper.showUpdateDialog(MainTabsActivity.this, pendingUpdateInfo);
+            if (checkingGithubUpdate) return;
+            checkingGithubUpdate = true;
+            githubUpdateBanner.setText("正在检查更新…");
+            new Thread(() -> {
+                final GithubUpdateHelper.UpdateInfo info = GithubUpdateHelper.fetchUpdate();
+                AndroidUtilities.runOnUIThread(() -> {
+                    checkingGithubUpdate = false;
+                    if (githubUpdateBanner == null) return;
+                    if (info != null && GithubUpdateHelper.isNewer(info)) {
+                        GithubUpdateHelper.savePending(info);
+                        showUpdateBanner(info);
+                        GithubUpdateHelper.showUpdateDialog(MainTabsActivity.this, info);
+                    } else if (info != null) {
+                        GithubUpdateHelper.clearPending();
+                        pendingUpdateInfo = null;
+                        githubUpdateBanner.setVisibility(View.GONE);
+                        if (dialogsActivity != null) {
+                            dialogsActivity.updateForUpdateBanner();
+                        }
+                        BulletinFactory.of(MainTabsActivity.this).createSimpleBulletin(R.raw.info, "已是最新版本：" + info.tag).show();
+                    } else {
+                        if (pendingUpdateInfo != null) {
+                            showUpdateBanner(pendingUpdateInfo);
+                        } else {
+                            githubUpdateBanner.setVisibility(View.GONE);
+                            if (dialogsActivity != null) {
+                                dialogsActivity.updateForUpdateBanner();
+                            }
+                        }
+                        BulletinFactory.of(MainTabsActivity.this).createSimpleBulletin(R.raw.info, "检查更新失败，请检查网络").show();
+                    }
+                });
+            }).start();
         });
         contentView.addView(githubUpdateBanner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN));
 

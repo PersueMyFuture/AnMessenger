@@ -33947,7 +33947,7 @@ public class ChatActivity extends BaseFragment implements
                             String fromLang = selectedObject.messageOwner.originalLanguage;
                             cell.setVisibility(
                                 fromLang != null && (!TranslateController.isSameLanguage(fromLang, finalMessageText, toLang) || !TranslateController.isSameLanguage(fromLang, finalMessageText, toLangDefault) || fromLang.equals(TranslateController.UNKNOWN_LANGUAGE)) && (
-                                    translateEnabled && !TranslateController.isLanguageRestrictedForText(fromLang, selectedObject.messageText) ||
+                                    translateEnabled && !TranslateController.isLanguageRestrictedForText(fromLang, finalMessageText) ||
                                     (currentChat != null && (currentChat.has_link || ChatObject.isPublic(currentChat)) || selectedObject.messageOwner.fwd_from != null) && ("uk".equals(fromLang) || "ru".equals(fromLang))
                                 ) ? View.VISIBLE : View.GONE
                             );

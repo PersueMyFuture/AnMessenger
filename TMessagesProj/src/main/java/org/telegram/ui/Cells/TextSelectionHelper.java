@@ -67,7 +67,7 @@ import org.telegram.ui.Components.AnimatedEmojiSpan;
 import org.telegram.ui.Components.CornerPath;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
-import org.telegram.ui.RestrictedLanguagesSelectActivity;
+import org.telegram.messenger.TranslateController;
 
 import java.util.ArrayList;
 
@@ -1650,7 +1650,7 @@ public abstract class TextSelectionHelper<Cell extends TextSelectionHelper.Selec
                     onTranslateListener != null && (
                         (
                             translateFromLanguage != null &&
-                            !RestrictedLanguagesSelectActivity.getRestrictedLanguages().contains(translateFromLanguage)
+                            !TranslateController.isLanguageRestrictedForText(translateFromLanguage, getSelectedText())
                         ) || !LanguageDetector.hasSupport()
                     )
                 );

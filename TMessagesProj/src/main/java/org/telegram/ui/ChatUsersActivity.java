@@ -624,6 +624,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         super.onFragmentCreate();
         getNotificationCenter().addWeakObserver(this, NotificationCenter.chatInfoDidLoad);
         getNotificationCenter().addWeakObserver(this, NotificationCenter.dialogDeleted);
+        getNotificationCenter().addWeakObserver(this, NotificationCenter.updateInterfaces);
         loadChatParticipants(0, 200);
         return true;
     }
@@ -633,6 +634,7 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
         super.onFragmentDestroy();
         getNotificationCenter().removeObserver(this, NotificationCenter.chatInfoDidLoad);
         getNotificationCenter().removeObserver(this, NotificationCenter.dialogDeleted);
+        getNotificationCenter().removeObserver(this, NotificationCenter.updateInterfaces);
     }
 
     @Override
@@ -2078,6 +2080,11 @@ public class ChatUsersActivity extends BaseFragment implements NotificationCente
                 } else {
                     removeSelfFromStack();
                 }
+            }
+        } else if (id == NotificationCenter.updateInterfaces) {
+            int updateMask = (Integer) args[0];
+            if ((updateMask & MessagesController.UPDATE_MASK_STATUS) != 0 && listView != null) {
+                AndroidUtilities.updateVisibleRows(listView);
             }
         }
     }

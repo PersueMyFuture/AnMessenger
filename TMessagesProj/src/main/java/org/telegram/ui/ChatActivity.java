@@ -6695,7 +6695,8 @@ public class ChatActivity extends BaseFragment implements
                         imageReceiver.draw(canvas);
                         if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled()) {
                             final org.telegram.tgnet.TLRPC.User dotUser = MessagesController.getInstance(currentAccount).getUser(message.getFromChatId());
-                            if (dotUser != null && dotUser.status instanceof org.telegram.tgnet.TLRPC.TL_userStatusOnline) {
+                            if (dotUser != null && dotUser.status instanceof org.telegram.tgnet.TLRPC.TL_userStatusOnline
+                                    && dotUser.status.expires > getConnectionsManager().getCurrentTime()) {
                                 org.telegram.messenger.OtherFeatures.drawOnlineDot(canvas,
                                         imageReceiver.getImageX() + imageReceiver.getImageWidth() * 0.78f,
                                         imageReceiver.getImageY() + imageReceiver.getImageHeight() * 0.78f);
@@ -23469,8 +23470,11 @@ public class ChatActivity extends BaseFragment implements
                 }
                 updateSubtitle = true;
             }
-            if ((updateMask & MessagesController.UPDATE_MASK_AVATAR) != 0 || (updateMask & MessagesController.UPDATE_MASK_CHAT_AVATAR) != 0 || (updateMask & MessagesController.UPDATE_MASK_NAME) != 0) {
-                checkAndUpdateAvatar();
+            if ((updateMask & MessagesController.UPDATE_MASK_AVATAR) != 0 || (updateMask & MessagesController.UPDATE_MASK_CHAT_AVATAR) != 0 || (updateMask & MessagesController.UPDATE_MASK_NAME) != 0
+                    || ((updateMask & MessagesController.UPDATE_MASK_STATUS) != 0 && org.telegram.messenger.OtherFeatures.isOnlineDotEnabled())) {
+                if ((updateMask & MessagesController.UPDATE_MASK_STATUS) == 0) {
+                    checkAndUpdateAvatar();
+                }
                 updateVisibleRows();
             }
             if ((updateMask & MessagesController.UPDATE_MASK_USER_PRINT) != 0) {

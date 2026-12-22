@@ -46,7 +46,7 @@ public class BuildVars {
     public static boolean SUPPORTS_PASSKEYS = true;
     public static boolean SUPPORTS_FPNV = true;
 
-    public static boolean isAnMessDebugApp() {
+    public static boolean isAnMsgDebugApp() {
         return ApplicationLoader.applicationContext != null
                 && "org.telegram.messenger.debug".equals(ApplicationLoader.applicationContext.getPackageName());
     }

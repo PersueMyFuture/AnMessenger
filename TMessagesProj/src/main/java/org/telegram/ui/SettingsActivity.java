@@ -1047,7 +1047,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             } else {
                 verName = "v" + pInfo.versionName + "-build" + BuildVars.BUILD_NUMBER + (BuildVars.BUILD_TIME != null && !BuildVars.BUILD_TIME.isEmpty() ? "(" + BuildVars.BUILD_TIME + ")" : "");
             }
-            return (BuildVars.isAnMessDebugApp() ? "AnMessDebug" : getString(R.string.AppName)) + " for Android\n" + verName + "\n" + abi;
+            return (BuildVars.isAnMsgDebugApp() ? "AnMsgDebug" : getString(R.string.AppName)) + " for Android\n" + verName + "\n" + abi;
         } catch (Exception e) {
             FileLog.e(e);
         }

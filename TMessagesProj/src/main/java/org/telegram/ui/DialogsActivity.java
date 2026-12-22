@@ -3481,8 +3481,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                 // theme hook only recolors when the color differs from the last one applied
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                boolean teleDebug = BuildVars.isAnMessDebugApp();
-                SpannableStringBuilder ssb = new SpannableStringBuilder(teleDebug ? "AnMessDebug" : "AnMessenger");
+                boolean teleDebug = BuildVars.isAnMsgDebugApp();
+                SpannableStringBuilder ssb = new SpannableStringBuilder(teleDebug ? "AnMsgDebug" : "AnMessenger");
                 actionBar.setTitle(ssb, statusDrawable);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }

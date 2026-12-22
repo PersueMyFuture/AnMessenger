@@ -234,11 +234,11 @@ jobs:
                   raise SystemExit("standalone 构建类型中未找到 signgingConfig release")
               gradle.write_text(text[:match.start(2)] + new_block + text[match.end(2):])
 
-          # 4) debug 包的软件名称改为 AnMessDebug
+          # 4) debug 包的软件名称改为 AnMsgDebug
           if pkg == "org.telegram.messenger.debug":
               strings = pathlib.Path("TMessagesProj/src/main/res/values/strings.xml")
               st = strings.read_text(encoding="utf-8")
-              st2, c = re.subn(r'(<string name="AppName">)[^<]*(</string>)', r'\g<1>AnMessDebug\g<2>', st, count=1)
+              st2, c = re.subn(r'(<string name="AppName">)[^<]*(</string>)', r'\g<1>AnMsgDebug\g<2>', st, count=1)
               if c != 1:
                   raise SystemExit("AppName 替换失败")
               strings.write_text(st2, encoding="utf-8")
@@ -346,7 +346,7 @@ jobs:
             exit 1
           fi
           if [ "${{ matrix.label }}" = "beta" ]; then
-            OUT="AnMessDebug-${VER}-arm64${{ matrix.file_suffix }}-unsigned.apk"
+            OUT="AnMsgDebug-${VER}-arm64${{ matrix.file_suffix }}-unsigned.apk"
           else
             OUT="AnMessenger-${VER}-arm64${{ matrix.file_suffix }}.apk"
           fi
@@ -359,7 +359,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.label == 'beta' && 'AnMessDebug' || 'AnMessenger' }}-${{ steps.version.outputs.name }}-arm64${{ matrix.file_suffix }}
+          name: ${{ matrix.label == 'beta' && 'AnMsgDebug' || 'AnMessenger' }}-${{ steps.version.outputs.name }}-arm64${{ matrix.file_suffix }}
           path: release-assets/*.apk
           if-no-files-found: error
           retention-days: 7
@@ -409,7 +409,7 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           FOUND=0
-          for f in "AnMessenger-${VERSION_NAME}-arm64.apk" "AnMessenger-${VERSION_NAME}-arm64-web.apk" "AnMessDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk"; do
+          for f in "AnMessenger-${VERSION_NAME}-arm64.apk" "AnMessenger-${VERSION_NAME}-arm64-web.apk" "AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk"; do
             if [ -f "release-assets/$f" ]; then
               FOUND=$((FOUND + 1))
               echo "Found: $f"
@@ -447,8 +447,8 @@ jobs:
             if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64-web.apk" ]; then
               echo "| \`AnMessenger-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | AnMessenger Web（standalone 构建） |"
             fi
-            if [ -f "release-assets/AnMessDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk" ]; then
-              echo "| \`AnMessDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 \`apksigner sign\`；带 AnMessDebug 全局水印 |"
+            if [ -f "release-assets/AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk" ]; then
+              echo "| \`AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 \`apksigner sign\`；带 AnMsgDebug 全局水印 |"
             fi
             echo ""
             echo ""
@@ -495,7 +495,7 @@ jobs:
           expected = {
               "release": "AnMessenger-" + ver + "-arm64.apk",
               "web": "AnMessenger-" + ver + "-arm64-web.apk",
-              "debug": "AnMessDebug-" + ver + "-arm64-DEBUG-unsigned.apk",
+              "debug": "AnMsgDebug-" + ver + "-arm64-DEBUG-unsigned.apk",
           }
           assets = {k: base + name for k, name in expected.items() if os.path.exists(os.path.join("release-assets", name))}
           if not assets:

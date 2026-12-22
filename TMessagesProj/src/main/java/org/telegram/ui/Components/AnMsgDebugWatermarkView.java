@@ -14,16 +14,16 @@ import android.widget.FrameLayout;
 
 import org.telegram.messenger.BuildVars;
 
-public class AnMessDebugWatermarkView extends View {
+public class AnMsgDebugWatermarkView extends View {
 
-    private static final String TAG = "AnMessDebugWatermark";
+    private static final String TAG = "AnMsgDebugWatermark";
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String text;
-    private final String line1 = "AnMessDebug";
+    private final String line1 = "AnMsgDebug";
     private final String line2;
 
-    public AnMessDebugWatermarkView(Context context) {
+    public AnMsgDebugWatermarkView(Context context) {
         super(context);
         setWillNotDraw(false);
         setClickable(false);
@@ -94,7 +94,7 @@ public class AnMessDebugWatermarkView extends View {
                     if (group.findViewWithTag(TAG) != null) {
                         return;
                     }
-                    AnMessDebugWatermarkView view = new AnMessDebugWatermarkView(activity);
+                    AnMsgDebugWatermarkView view = new AnMsgDebugWatermarkView(activity);
                     view.setTag(TAG);
                     view.setElevation(1000f);
                     FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(

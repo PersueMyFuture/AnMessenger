@@ -24071,30 +24071,49 @@ public class ChatActivity extends BaseFragment implements
         reasonView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
         reasonView.setPadding(0, 0, 0, AndroidUtilities.dp(8));
         content.addView(reasonView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        TextView retryRow = addSendErrorDialogRow(content, "重发");
-        TextView copyContentRow = addSendErrorDialogRow(content, "复制原消息");
-        TextView copyLinkRow = TextUtils.isEmpty(sourceLink) ? null : addSendErrorDialogRow(content, "复制链接");
-        TextView ignoreRow = addSendErrorDialogRow(content, "忽略");
+        final android.widget.CheckBox contentBox = new android.widget.CheckBox(getParentActivity());
+        contentBox.setText("原消息");
+        contentBox.setTextSize(16);
+        contentBox.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        contentBox.setChecked(true);
+        content.addView(contentBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        final android.widget.CheckBox linkBox;
+        if (!TextUtils.isEmpty(sourceLink)) {
+            linkBox = new android.widget.CheckBox(getParentActivity());
+            linkBox.setText("来源链接");
+            linkBox.setTextSize(16);
+            linkBox.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+            linkBox.setChecked(false);
+            content.addView(linkBox, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        } else {
+            linkBox = null;
+        }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
         builder.setTitle("发送失败");
         builder.setView(content);
+        builder.setPositiveButton("复制", (dialog, which) -> {
+            StringBuilder text = new StringBuilder();
+            if (contentBox.isChecked()) {
+                CharSequence content = getMessageCaption(object, null);
+                if (content == null) {
+                    content = getMessageContent(object, 0, false);
+                }
+                if (content != null) {
+                    text.append(content);
+                }
+            }
+            if (linkBox != null && linkBox.isChecked()) {
+                if (text.length() > 0) {
+                    text.append("\n\n");
+                }
+                text.append(sourceLink);
+            }
+            AndroidUtilities.addToClipboard(text.toString());
+            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制").show();
+        });
+        builder.setNeutralButton("重发", (dialog, which) -> retryFailedMessage(object));
+        builder.setNegativeButton("忽略", null);
         final AlertDialog dialog = builder.create();
-        retryRow.setOnClickListener(v -> {
-            dialog.dismiss();
-            retryFailedMessage(object);
-        });
-        copyContentRow.setOnClickListener(v -> {
-            dialog.dismiss();
-            copyFailedMessageContent(object);
-        });
-        if (copyLinkRow != null) {
-            copyLinkRow.setOnClickListener(v -> {
-                dialog.dismiss();
-                AndroidUtilities.addToClipboard(sourceLink);
-                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制来源链接").show();
-            });
-        }
-        ignoreRow.setOnClickListener(v -> dialog.dismiss());
         dialog.setOnDismissListener(d -> {
             if (sendErrorDialog == dialog) {
                 sendErrorDialog = null;
@@ -24102,31 +24121,6 @@ public class ChatActivity extends BaseFragment implements
         });
         sendErrorDialog = dialog;
         showDialog(dialog);
-    }
-
-    private TextView addSendErrorDialogRow(LinearLayout parent, String text) {
-        TextView row = new TextView(getParentActivity());
-        row.setText(text);
-        row.setTextSize(16);
-        row.setTextColor(Theme.getColor(Theme.key_dialogTextBlue));
-        row.setPadding(0, AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12));
-        row.setBackground(Theme.getSelectorDrawable(false));
-        row.setClickable(true);
-        parent.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
-        return row;
-    }
-
-    private void copyFailedMessageContent(final MessageObject object) {
-        if (object == null) {
-            return;
-        }
-        CharSequence content = getMessageCaption(object, null);
-        if (content == null) {
-            content = getMessageContent(object, 0, false);
-        }
-        String text = content == null ? "" : content.toString();
-        AndroidUtilities.addToClipboard(text);
-        BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制原消息").show();
     }
 
     private static String getForwardSourceLink(final MessageObject object) {

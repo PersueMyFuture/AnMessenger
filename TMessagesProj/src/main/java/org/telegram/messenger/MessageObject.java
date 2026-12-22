@@ -1791,7 +1791,7 @@ public class MessageObject {
                     }
                 }
                 MessageObject messageObject = messages.get(a);
-                if (!isOut && !compactIn && messageObject.needDrawAvatarInternal()) {
+                if (!isOut && !compactIn && (messageObject.needDrawAvatarInternal() || (OtherFeatures.isBubbleAvatarsEnabled() && (messageObject.getDialogId() > 0 || messageObject.isFromChannel())))) {
                     if (pos.edge) {
                         if (pos.spanSize != 1000) {
                             pos.spanSize += avatarOffset;

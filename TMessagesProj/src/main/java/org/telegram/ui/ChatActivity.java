@@ -48668,6 +48668,14 @@ public class ChatActivity extends BaseFragment implements
     private CharSequence getFullTextForReaderForFullText(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
         if (messageObject == null) return "";
         CharSequence caption = messageObject.caption;
+        if (textIsEmptyForFullText(caption) && mediaMessages != null) {
+            for (MessageObject m : mediaMessages) {
+                if (m != null && !textIsEmptyForFullText(m.caption)) {
+                    caption = m.caption;
+                    break;
+                }
+            }
+        }
         if (!textIsEmptyForFullText(caption)) return caption;
         if (isMediaMessageForReaderForFullText(messageObject)) return "";
         return messageObject.messageText == null ? "" : messageObject.messageText;
@@ -48679,8 +48687,11 @@ public class ChatActivity extends BaseFragment implements
             return false;
         }
         if (!org.telegram.messenger.OtherFeatures.isDoubleTapFullTextEnabled()) return false;
-        ArrayList<MessageObject> list = new ArrayList<>();
-        list.add(messageObject);
+        ArrayList<MessageObject> list = mediaMessages;
+        if (list == null || list.isEmpty()) {
+            list = new ArrayList<>();
+            list.add(messageObject);
+        }
         CharSequence fullText = getFullTextForReaderForFullText(messageObject, list);
         if (textIsEmptyForFullText(fullText) && !hasMediaForReaderForFullText(list)) {
             return false;

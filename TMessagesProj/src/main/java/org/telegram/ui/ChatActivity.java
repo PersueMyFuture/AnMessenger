@@ -24061,13 +24061,40 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         String reason = formatSendErrorReason(rawReason);
+        final String sourceLink = getForwardSourceLink(object);
+        LinearLayout content = new LinearLayout(getParentActivity());
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(AndroidUtilities.dp(24), AndroidUtilities.dp(8), AndroidUtilities.dp(24), AndroidUtilities.dp(8));
+        TextView reasonView = new TextView(getParentActivity());
+        reasonView.setText("失败原因：" + reason);
+        reasonView.setTextSize(15);
+        reasonView.setTextColor(Theme.getColor(Theme.key_dialogTextBlack));
+        reasonView.setPadding(0, 0, 0, AndroidUtilities.dp(8));
+        content.addView(reasonView, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        TextView retryRow = addSendErrorDialogRow(content, "重发");
+        TextView copyContentRow = addSendErrorDialogRow(content, "复制原消息");
+        TextView copyLinkRow = TextUtils.isEmpty(sourceLink) ? null : addSendErrorDialogRow(content, "复制链接");
+        TextView ignoreRow = addSendErrorDialogRow(content, "忽略");
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
         builder.setTitle("发送失败");
-        builder.setMessage("失败原因：" + reason);
-        builder.setPositiveButton("重发", (dialog, which) -> retryFailedMessage(object));
-        builder.setNeutralButton("复制", (dialog, which) -> showFailedMessageCopyOptions(object));
-        builder.setNegativeButton("忽略", null);
+        builder.setView(content);
         final AlertDialog dialog = builder.create();
+        retryRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            retryFailedMessage(object);
+        });
+        copyContentRow.setOnClickListener(v -> {
+            dialog.dismiss();
+            copyFailedMessageContent(object);
+        });
+        if (copyLinkRow != null) {
+            copyLinkRow.setOnClickListener(v -> {
+                dialog.dismiss();
+                AndroidUtilities.addToClipboard(sourceLink);
+                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制来源链接").show();
+            });
+        }
+        ignoreRow.setOnClickListener(v -> dialog.dismiss());
         dialog.setOnDismissListener(d -> {
             if (sendErrorDialog == dialog) {
                 sendErrorDialog = null;
@@ -24077,27 +24104,16 @@ public class ChatActivity extends BaseFragment implements
         showDialog(dialog);
     }
 
-    private void showFailedMessageCopyOptions(final MessageObject object) {
-        if (object == null || getParentActivity() == null) {
-            return;
-        }
-        final String sourceLink = getForwardSourceLink(object);
-        if (TextUtils.isEmpty(sourceLink)) {
-            copyFailedMessageContent(object);
-            return;
-        }
-        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), themeDelegate);
-        builder.setTitle("复制");
-        builder.setItems(new CharSequence[]{"原消息内容", "来源链接"}, (dialog, which) -> {
-            if (which == 0) {
-                copyFailedMessageContent(object);
-            } else {
-                AndroidUtilities.addToClipboard(sourceLink);
-                BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.copy, "已复制来源链接").show();
-            }
-        });
-        builder.setNegativeButton("取消", null);
-        showDialog(builder.create());
+    private TextView addSendErrorDialogRow(LinearLayout parent, String text) {
+        TextView row = new TextView(getParentActivity());
+        row.setText(text);
+        row.setTextSize(16);
+        row.setTextColor(Theme.getColor(Theme.key_dialogTextBlue));
+        row.setPadding(0, AndroidUtilities.dp(12), 0, AndroidUtilities.dp(12));
+        row.setBackground(Theme.getSelectorDrawable(false));
+        row.setClickable(true);
+        parent.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        return row;
     }
 
     private void copyFailedMessageContent(final MessageObject object) {

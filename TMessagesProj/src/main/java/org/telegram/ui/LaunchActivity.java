@@ -23,6 +23,7 @@ import android.app.ActivityManager;
 import android.app.Dialog;
 import android.app.PictureInPictureParams;
 import android.app.PictureInPictureUiState;
+import android.content.ClipData;
 import android.content.Context;
 import android.util.Log;
 import android.content.BroadcastReceiver;
@@ -1544,6 +1545,68 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         return overlayPasscodeViews.isEmpty() && this.passcodeDialog != null ? passcodeView == this.passcodeDialog.passcodeView : overlayPasscodeViews.get(overlayPasscodeViews.size() - 1) == passcodeView;
     }
 
+    private Intent normalizeShareIntent(Intent intent) {
+        try {
+            String action = intent.getAction();
+            ArrayList<Uri> uris = new ArrayList<>();
+            Parcelable extra = intent.getParcelableExtra(Intent.EXTRA_STREAM);
+            if (extra instanceof Uri) {
+                uris.add((Uri) extra);
+            } else if (extra instanceof ArrayList) {
+                ArrayList<?> list = (ArrayList<?>) extra;
+                for (int i = 0; i < list.size(); i++) {
+                    Object o = list.get(i);
+                    if (o instanceof Uri) {
+                        uris.add((Uri) o);
+                    } else if (o != null) {
+                        uris.add(Uri.parse(o.toString()));
+                    }
+                }
+            } else if (extra != null) {
+                uris.add(Uri.parse(extra.toString()));
+            }
+            if (intent.getClipData() != null) {
+                ClipData clipData = intent.getClipData();
+                for (int i = 0; i < clipData.getItemCount(); i++) {
+                    Uri u = clipData.getItemAt(i).getUri();
+                    if (u != null && !uris.contains(u)) {
+                        uris.add(u);
+                    }
+                }
+            }
+            if (uris.isEmpty()) {
+                return intent;
+            }
+            Intent normalized = new Intent(intent);
+            boolean multiple = Intent.ACTION_SEND_MULTIPLE.equals(action) || uris.size() > 1;
+            if (multiple) {
+                normalized.setAction(Intent.ACTION_SEND_MULTIPLE);
+                normalized.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+            } else {
+                normalized.setAction(Intent.ACTION_SEND);
+                normalized.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+            }
+            if (normalized.getType() == null || "*/*".equals(normalized.getType())) {
+                for (int i = 0; i < uris.size(); i++) {
+                    String resolved = getContentResolver().getType(uris.get(i));
+                    if (resolved != null) {
+                        normalized.setType(resolved);
+                        break;
+                    }
+                }
+            }
+            ClipData clip = ClipData.newRawUri("", uris.get(0));
+            for (int i = 1; i < uris.size(); i++) {
+                clip.addItem(new ClipData.Item(uris.get(i)));
+            }
+            normalized.setClipData(clip);
+            return normalized;
+        } catch (Throwable e) {
+            FileLog.e(e);
+            return intent;
+        }
+    }
+
     private boolean handleIntent(Intent intent, boolean isNew, boolean restore, boolean fromPassword) {
         return handleIntent(intent, isNew, restore, fromPassword, null, true, false);
     }
@@ -1558,6 +1621,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (AndroidUtilities.handleProxyIntent(this, intent, true)) {
             return true;
+        }
+        if (intent != null && (Intent.ACTION_SEND.equals(intent.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction()))) {
+            intent = normalizeShareIntent(intent);
         }
         if (intent == null || !Intent.ACTION_MAIN.equals(intent.getAction())) {
             if (PhotoViewer.hasInstance() && PhotoViewer.getInstance().isVisible()) {

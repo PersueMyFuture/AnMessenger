@@ -6536,7 +6536,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         } catch (Exception e) {
             FileLog.e(e);
         }
-        return "";
+        return null;
     }
 
     public static File createFileInCache(String name, String ext) {
@@ -6581,7 +6581,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
         File f = null;
         try {
             String name = FileLoader.fixFileName(getFileName(uri));
-            if (name == null) {
+            if (name == null || name.isEmpty()) {
                 int id = SharedConfig.getLastLocalId();
                 SharedConfig.saveConfig();
                 name = String.format(Locale.US, "%d.%s", id, ext);
@@ -6607,6 +6607,16 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 count++;
             } while (f.exists());
             inputStream = ApplicationLoader.applicationContext.getContentResolver().openInputStream(uri);
+            if (inputStream == null) {
+                try {
+                    android.content.res.AssetFileDescriptor afd = ApplicationLoader.applicationContext.getContentResolver().openAssetFileDescriptor(uri, "r");
+                    if (afd != null) {
+                        inputStream = afd.createInputStream();
+                    }
+                } catch (Exception e) {
+                    FileLog.e(e);
+                }
+            }
             if (inputStream instanceof FileInputStream) {
                 FileInputStream fileInputStream = (FileInputStream) inputStream;
                 try {

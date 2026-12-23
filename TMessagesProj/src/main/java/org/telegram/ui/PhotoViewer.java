@@ -5436,9 +5436,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     prepareSegmentImage();
                     ContentPreviewViewer.getInstance().setStickerSetForCustomSticker(null);
                 } else if (id == gallery_menu_send) {
-                    MessageObject forwardMessageObject = currentMessageObject;
-                    if (forwardMessageObject == null && pageBlocksAdapter != null) {
+                    final MessageObject forwardMessageObject;
+                    if (currentMessageObject != null) {
+                        forwardMessageObject = currentMessageObject;
+                    } else if (pageBlocksAdapter != null) {
                         forwardMessageObject = getPageBlocksMessageObject(currentIndex);
+                    } else {
+                        forwardMessageObject = null;
                     }
                     if (forwardMessageObject == null || !(parentActivity instanceof LaunchActivity)) {
                         return;

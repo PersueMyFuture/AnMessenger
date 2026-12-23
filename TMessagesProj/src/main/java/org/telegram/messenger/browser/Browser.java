@@ -20,6 +20,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
@@ -615,14 +619,64 @@ public class Browser {
         AlertDialog.Builder builder = new AlertDialog.Builder(activity);
         builder.setTitle(LocaleController.getString(R.string.OpenUrlTitle));
         builder.setMessage(formatUrlForDisplay(url, true));
-        builder.setPositiveButton("应用内浏览器", (dialog, which) -> openInApp.run());
-        builder.setNeutralButton("外部浏览器", (dialog, which) -> {
+
+        final AlertDialog[] dialog = new AlertDialog[1];
+        LinearLayout root = new LinearLayout(activity);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(AndroidUtilities.dp(20), 0, AndroidUtilities.dp(20), AndroidUtilities.dp(4));
+
+        LinearLayout row = new LinearLayout(activity);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.BOTTOM);
+
+        LinearLayout right = new LinearLayout(activity);
+        right.setOrientation(LinearLayout.VERTICAL);
+
+        TextView externalButton = new TextView(activity);
+        externalButton.setText("外部浏览器");
+        externalButton.setTextSize(15);
+        externalButton.setTextColor(Theme.getColor(Theme.key_dialogButton));
+        externalButton.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+        externalButton.setGravity(Gravity.CENTER);
+        externalButton.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        externalButton.setOnClickListener(v -> {
+            if (dialog[0] != null) dialog[0].dismiss();
             if (openExternal != null) {
                 openExternal.run();
             }
         });
-        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
-        builder.show();
+        right.addView(externalButton, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView inAppButton = new TextView(activity);
+        inAppButton.setText("应用内浏览器");
+        inAppButton.setTextSize(15);
+        inAppButton.setTextColor(Theme.getColor(Theme.key_dialogButton));
+        inAppButton.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+        inAppButton.setGravity(Gravity.CENTER);
+        inAppButton.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        inAppButton.setOnClickListener(v -> {
+            if (dialog[0] != null) dialog[0].dismiss();
+            openInApp.run();
+        });
+        right.addView(inAppButton, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        TextView cancelButton = new TextView(activity);
+        cancelButton.setText(LocaleController.getString(R.string.Cancel));
+        cancelButton.setTextSize(15);
+        cancelButton.setTextColor(Theme.getColor(Theme.key_dialogButton));
+        cancelButton.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+        cancelButton.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        cancelButton.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(10), AndroidUtilities.dp(12), AndroidUtilities.dp(10));
+        cancelButton.setOnClickListener(v -> {
+            if (dialog[0] != null) dialog[0].dismiss();
+        });
+
+        row.addView(cancelButton, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        row.addView(right, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+        root.addView(row, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+
+        builder.setView(root);
+        dialog[0] = builder.show();
     }
 
     private static void launchWithExternalConfirm(Context context, String url, boolean skipConfirm, Runnable launch) {

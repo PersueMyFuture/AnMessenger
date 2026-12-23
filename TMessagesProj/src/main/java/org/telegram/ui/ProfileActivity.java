@@ -159,6 +159,7 @@ import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MediaDataController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.NotificationsController;
@@ -11440,6 +11441,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean needInsetForStories() {
+        if (OtherFeatures.isHideProfileStories()) {
+            return false;
+        }
         StoriesController storiesController = getMessagesController().getStoriesController();
         return storiesController.hasStories(getDialogId()) && !storiesController.isStoriesHidden(getDialogId()) && !isTopic;
     }

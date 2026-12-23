@@ -90,6 +90,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_SEND_ERROR_DIALOG = 32;
     private static final int ID_STORY_DATE_IN_LIST = 33;
     private static final int ID_MEDIA_LIST_DATE = 34;
+    private static final int ID_HIDE_PROFILE_STORIES = 35;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -211,6 +212,10 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_MEDIA_LIST_DATE) {
                 OtherFeatures.setMediaListDateEnabled(!OtherFeatures.isMediaListDateEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isMediaListDateEnabled());
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.storiesUpdated);
+            } else if (item.id == ID_HIDE_PROFILE_STORIES) {
+                OtherFeatures.setHideProfileStories(!OtherFeatures.isHideProfileStories());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isHideProfileStories());
                 NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.storiesUpdated);
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
@@ -344,6 +349,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORY_DATE_IN_LIST, "Stories 列表显示发布时间", "默认开启。在资料页等 Stories 缩略图左上角显示发布时间，避让右下角阅读量。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MEDIA_LIST_DATE, "媒体列表显示发送时间", "默认开启。在聊天/资料页的媒体列表缩略图左上角显示消息发送时间。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_PROFILE_STORIES, "资料页屏蔽故事和头像标记位置", "默认关闭。开启后资料页不显示故事列表，也不显示头像上的故事标记位置。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "关于"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_GITHUB, "GitHub 源码", "PersueMyFuture/AnMessenger"));
@@ -468,6 +474,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isStoryDateInListEnabled();
                 } else if (item.id == ID_MEDIA_LIST_DATE) {
                     checked = OtherFeatures.isMediaListDateEnabled();
+                } else if (item.id == ID_HIDE_PROFILE_STORIES) {
+                    checked = OtherFeatures.isHideProfileStories();
                 } else {
                     return;
                 }

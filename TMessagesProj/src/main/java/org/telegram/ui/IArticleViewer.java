@@ -83,6 +83,10 @@ public abstract class IArticleViewer {
         return false;
     }
 
+    public Object getLocalMediaParentObject(long id) {
+        return null;
+    }
+
     public ActionBarPopupWindow popupWindow;
     public BottomSheet linkSheet;
 

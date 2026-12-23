@@ -7,10 +7,12 @@ import android.graphics.Canvas;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.TextUtils;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -455,6 +457,7 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
                     } else if (child instanceof Cell) {
                         Cell cell = (Cell) child;
                         cell.sharedDocumentCell.updateFileExistIcon(true);
+                        cell.updatePreview(cell.sharedDocumentCell.getMessage());
                         messageHashIdTmp.set(cell.sharedDocumentCell.getMessage().getId(), cell.sharedDocumentCell.getMessage().getDialogId());
                         cell.sharedDocumentCell.setChecked(uiCallback.isSelected(messageHashIdTmp), true);
                     }
@@ -585,6 +588,7 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
                         messageHashIdTmp.set(view.sharedDocumentCell.getMessage().getId(), view.sharedDocumentCell.getMessage().getDialogId());
                         view.sharedDocumentCell.setChecked(uiCallback.isSelected(messageHashIdTmp), oldId == messageObject.getId());
                         view.sharedDocumentCell.showReorderIcon(showReorder, oldId == messageObject.getId());
+                        view.updatePreview(messageObject);
                     } else if (type == 2) {
                         SharedAudioCell sharedAudioCell = (SharedAudioCell) holder.itemView;
                         int oldId = sharedAudioCell.getMessage() == null ? 0 : sharedAudioCell.getMessage().getId();
@@ -593,6 +597,8 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
                         sharedAudioCell.setChecked(uiCallback.isSelected(messageHashIdTmp), oldId == messageObject.getId());
                         sharedAudioCell.showReorderIcon(showReorder, oldId == messageObject.getId());
                     }
+                } else if (holder.itemView instanceof Cell) {
+                    ((Cell) holder.itemView).updatePreview(null);
                 }
             }
         }
@@ -667,12 +673,39 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     private class Cell extends FrameLayout {
 
         SharedDocumentCell sharedDocumentCell;
+        ImageView previewButton;
 
         public Cell(@NonNull Context context) {
             super(context);
             sharedDocumentCell = new SharedDocumentCell(context, SharedDocumentCell.VIEW_TYPE_GLOBAL_SEARCH);
             sharedDocumentCell.rightDateTextView.setVisibility(View.GONE);
             addView(sharedDocumentCell);
+            previewButton = new ImageView(context);
+            previewButton.setImageResource(R.drawable.ic_play);
+            previewButton.setScaleType(ImageView.ScaleType.CENTER);
+            previewButton.setColorFilter(Theme.getColor(Theme.key_chat_serviceText));
+            previewButton.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(36), Theme.getColor(Theme.key_chat_serviceBackground)));
+            previewButton.setVisibility(View.GONE);
+            previewButton.setOnClickListener(v -> {
+                MessageObject message = sharedDocumentCell.getMessage();
+                if (message != null) {
+                    message.putInDownloadsStore = true;
+                    PhotoViewer.getInstance().setParentActivity(parentFragment);
+                    ArrayList<MessageObject> documents = new ArrayList<>();
+                    documents.add(message);
+                    PhotoViewer.getInstance().openPhoto(documents, 0, 0, 0, 0, new PhotoViewer.EmptyPhotoViewerProvider());
+                }
+            });
+            addView(previewButton, LayoutHelper.createFrame(40, 40, Gravity.CENTER_VERTICAL | Gravity.END, 0, 0, 10, 0));
+        }
+
+        void updatePreview(MessageObject messageObject) {
+            boolean show = false;
+            if (OtherFeatures.isDownloadBuiltinPlayer() && messageObject != null && !messageObject.isRoundVideo() && !messageObject.isVoice() && !sharedDocumentCell.isLoaded()) {
+                TLRPC.Document document = messageObject.getDocument();
+                show = messageObject.isVideo() || document != null && document.mime_type != null && document.mime_type.toLowerCase().startsWith("video/");
+            }
+            previewButton.setVisibility(show ? View.VISIBLE : View.GONE);
         }
 
         @Override

@@ -8830,10 +8830,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (videoPlayer != null) {
             videoPlayer.setSelectedQuality(qualityIndex);
         }
-        if (qualityIndex == VideoPlayer.QUALITY_AUTO) {
-            VideoPlayer.saveQuality(null, currentMessageObject);
-        } else if (videoPlayer != null) {
-            VideoPlayer.saveQuality(videoPlayer.getQuality(qualityIndex), currentMessageObject);
+        MessageObject qualityMessageObject = currentMessageObject;
+        if (qualityMessageObject == null && pageBlocksAdapter != null) {
+            qualityMessageObject = getPageBlocksMessageObject(currentIndex);
+        }
+        if (qualityMessageObject != null) {
+            if (qualityIndex == VideoPlayer.QUALITY_AUTO) {
+                VideoPlayer.saveQuality(null, qualityMessageObject);
+            } else if (videoPlayer != null) {
+                VideoPlayer.saveQuality(videoPlayer.getQuality(qualityIndex), qualityMessageObject);
+            }
         }
         updateQualityItems();
         videoItem.toggleSubMenu();
@@ -15810,6 +15816,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             caption = pageBlocksAdapter.getCaption(switchingToIndex);
             isVideo = pageBlocksAdapter.isVideo(switchingToIndex);
             if (isVideo) {
+                speedItem.setVisibility(View.VISIBLE);
+                videoItem.setVisibility(View.VISIBLE);
+                menuItem.showSubItem(gallery_menu_speed);
+                updateQualityItems();
                 if (allowShare) {
                     menuItem.showSubItem(gallery_menu_openin);
                 } else {
@@ -15825,6 +15835,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     setItemVisible(pipItem, true, true);
                 }
             } else {
+                speedItem.setVisibility(View.GONE);
+                videoItem.setVisibility(View.GONE);
+                menuItem.hideSubItem(gallery_menu_speed);
                 menuItem.hideSubItem(gallery_menu_openin);
                 setItemVisible(pipItem, false, true);
             }
@@ -21638,7 +21651,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 if (file == null || !file.exists()) {
                     file = null;
-                    if (mxIsVideoMessage(currentMessageObject) && (currentMessageObject.hasVideoQualities() || SharedConfig.streamMedia) && !DialogObject.isEncryptedDialog(currentMessageObject.getDialogId()) && currentMessageObject.canStreamVideo()) {
+                    if (mxIsVideoMessage(currentMessageObject) && (currentMessageObject.hasVideoQualities() || SharedConfig.streamMedia || (currentMessageObject.putInDownloadsStore && org.telegram.messenger.OtherFeatures.isDownloadBuiltinPlayer())) && !DialogObject.isEncryptedDialog(currentMessageObject.getDialogId()) && currentMessageObject.canStreamVideo()) {
                         final int reference = FileLoader.getInstance(currentMessageObject.currentAccount).getFileReference(currentMessageObject);
 
                         videoUrises = new ArrayList<>();
@@ -21668,7 +21681,24 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             file = pageBlocksAdapter.getFile(currentIndex);
             if (file != null && !file.exists()) {
                 file = null;
-                if (SharedConfig.streamMedia) {
+                final MessageObject pageBlockMessage = getPageBlocksMessageObject(currentIndex);
+                if (pageBlockMessage != null && pageBlockMessage.messageOwner != null && pageBlockMessage.messageOwner.media != null && pageBlockMessage.messageOwner.media.document != null
+                        && MessageObject.isVideoDocument((TLRPC.Document) media)
+                        && (pageBlockMessage.hasVideoQualities() || SharedConfig.streamMedia)
+                        && !DialogObject.isEncryptedDialog(pageBlockMessage.getDialogId())
+                        && pageBlockMessage.canStreamVideo()) {
+                    final TLRPC.Document original = pageBlockMessage.messageOwner.media.document;
+                    final int reference = FileLoader.getInstance(currentAccount).getFileReference(pageBlockMessage);
+                    videoUrises = new ArrayList<>();
+                    videoUrises.addAll(VideoPlayer.getQualities(currentAccount, original, pageBlockMessage.messageOwner.media.alt_documents, reference, false));
+                    if (!videoUrises.isEmpty()) {
+                        isStreaming = true;
+                        checkProgress(0, false, false);
+                    } else {
+                        videoUrises = null;
+                    }
+                }
+                if (videoUrises == null && SharedConfig.streamMedia) {
                     uri = FileStreamLoadOperation.prepareUri(currentAccount, (TLRPC.Document) media, pageBlocksAdapter.getParentObject(currentIndex));
                     isStreaming = true;
                 }

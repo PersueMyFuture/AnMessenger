@@ -12740,6 +12740,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         private TLRPC.PhotoSize currentPhotoObjectThumb;
         private String currentThumbFilter;
         private TLRPC.Photo currentPhoto;
+        private TLRPC.Document currentDocument;
+        private MessageObject currentDocumentMessage;
 
         private int TAG;
 
@@ -12778,6 +12780,8 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             this.calcHeight = calcHeight;
             isFirst = first;
             channelCell.setVisibility(INVISIBLE);
+            currentDocument = null;
+            currentDocumentMessage = null;
             if (!TextUtils.isEmpty(currentBlock.url)) {
                 linkDrawable = getResources().getDrawable(R.drawable.msg_instant_link);
             }
@@ -12787,6 +12791,17 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     currentPhotoObject = FileLoader.getClosestPhotoSizeWithSize(photo.sizes, AndroidUtilities.getPhotoSize(), false, null, true);
                 } else {
                     currentPhotoObject = null;
+                }
+                Object localParent = parent.getLocalMediaParentObject(currentBlock.photo_id);
+                if (localParent instanceof MessageObject) {
+                    MessageObject messageObject = (MessageObject) localParent;
+                    if (messageObject.messageOwner != null && messageObject.messageOwner.media != null) {
+                        TLRPC.Document document = messageObject.messageOwner.media.document;
+                        if (document != null && document.id == currentBlock.photo_id && MessageObject.isStaticStickerDocument(document)) {
+                            currentDocument = document;
+                            currentDocumentMessage = messageObject;
+                        }
+                    }
                 }
             } else {
                 currentPhotoObject = null;
@@ -12938,7 +12953,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     currentThumbFilter = "80_80_b";
 
                     boolean localFullTextPage = adapter != null && adapter.currentPage != null && adapter.currentPage.cached_page != null && adapter.currentPage.cached_page.local != null;
-                    autoDownload = localFullTextPage || (DownloadController.getInstance(parent.getCurrentAccount()).getCurrentDownloadMask() & DownloadController.AUTODOWNLOAD_TYPE_PHOTO) != 0;
+                    autoDownload = (currentDocument == null && localFullTextPage) || (DownloadController.getInstance(parent.getCurrentAccount()).getCurrentDownloadMask() & DownloadController.AUTODOWNLOAD_TYPE_PHOTO) != 0;
                     if (calcHeight) {
 
                     } else if (currentPhoto instanceof WebInstantView.WebPhoto) {
@@ -12947,6 +12962,18 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         WebInstantView.loadPhoto((WebInstantView.WebPhoto) currentPhoto, imageView, () -> {
                             requestLayout();
                         });
+                    } else if (currentDocument != null) {
+                        final int imageCacheType = localFullTextPage ? 0 : 1;
+                        final File path = FileLoader.getInstance(parent.getCurrentAccount()).getPathToAttach(currentDocument, !localFullTextPage);
+                        final File path2 = FileLoader.getInstance(parent.getCurrentAccount()).getPathToAttach(currentDocument, true);
+                        final ImageLocation thumbLocation = currentPhotoObjectThumb != null ? ImageLocation.getForDocument(currentPhotoObjectThumb, currentDocument) : null;
+                        if (autoDownload || path.exists() || path2 != null && path2.exists()) {
+                            imageView.setStrippedLocation(null);
+                            imageView.setImage(ImageLocation.getForDocument(currentDocument), currentFilter, thumbLocation, currentThumbFilter, currentDocument.size, null, currentDocumentMessage, imageCacheType);
+                        } else {
+                            imageView.setStrippedLocation(ImageLocation.getForDocument(currentDocument));
+                            imageView.setImage(null, currentFilter, thumbLocation, currentThumbFilter, currentDocument.size, null, currentDocumentMessage, imageCacheType);
+                        }
                     } else {
                         final int imageCacheType = localFullTextPage ? 0 : 1;
                         final File path = FileLoader.getInstance(parent.getCurrentAccount()).getPathToAttach(currentPhotoObject, !localFullTextPage);
@@ -13051,15 +13078,24 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         private void didPressedButton(boolean animated) {
             if (currentPhotoObject == null) return;
+            boolean localFullTextPage = currentPage instanceof TLRPC.WebPage && ((TLRPC.WebPage) currentPage).cached_page != null && ((TLRPC.WebPage) currentPage).cached_page.local != null;
             if (buttonState == 0) {
                 radialProgress.setProgress(0, animated);
-                // TODO
-                boolean localFullTextPage = currentPage instanceof TLRPC.WebPage && ((TLRPC.WebPage) currentPage).cached_page != null && ((TLRPC.WebPage) currentPage).cached_page.local != null;
-                imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, currentPage, localFullTextPage ? 0 : 1);
+                if (currentDocument != null) {
+                    final ImageLocation thumbLocation = currentPhotoObjectThumb != null ? ImageLocation.getForDocument(currentPhotoObjectThumb, currentDocument) : null;
+                    imageView.setImage(ImageLocation.getForDocument(currentDocument), currentFilter, thumbLocation, currentThumbFilter, currentDocument.size, null, currentDocumentMessage, localFullTextPage ? 0 : 1);
+                    FileLoader.getInstance(parent.getCurrentAccount()).loadFile(currentDocument, currentDocumentMessage, FileLoader.PRIORITY_NORMAL, localFullTextPage ? 0 : 1);
+                } else {
+                    // TODO
+                    imageView.setImage(ImageLocation.getForPhoto(currentPhotoObject, currentPhoto), currentFilter, ImageLocation.getForPhoto(currentPhotoObjectThumb, currentPhoto), currentThumbFilter, currentPhotoObject.size, null, currentPage, localFullTextPage ? 0 : 1);
+                }
                 buttonState = 1;
                 radialProgress.setIcon(getIconForCurrentState(), true, animated);
                 invalidate();
             } else if (buttonState == 1) {
+                if (currentDocument != null) {
+                    FileLoader.getInstance(parent.getCurrentAccount()).cancelLoadFile(currentDocument);
+                }
                 imageView.cancelLoadImage();
                 buttonState = 0;
                 radialProgress.setIcon(getIconForCurrentState(), false, animated);
@@ -13069,9 +13105,9 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         public void updateButtonState(boolean animated) {
             final int currentAccount = parent.getCurrentAccount();
-            final String fileName = FileLoader.getAttachFileName(currentPhotoObject);
-            final File path = FileLoader.getInstance(currentAccount).getPathToAttach(currentPhotoObject, true);
-            final File path2 = FileLoader.getInstance(currentAccount).getPathToAttach(currentPhotoObject, false);
+            final String fileName = currentDocument != null ? FileLoader.getAttachFileName(currentDocument) : FileLoader.getAttachFileName(currentPhotoObject);
+            final File path = currentDocument != null ? FileLoader.getInstance(currentAccount).getPathToAttach(currentDocument, true) : FileLoader.getInstance(currentAccount).getPathToAttach(currentPhotoObject, true);
+            final File path2 = currentDocument != null ? FileLoader.getInstance(currentAccount).getPathToAttach(currentDocument, false) : FileLoader.getInstance(currentAccount).getPathToAttach(currentPhotoObject, false);
             boolean fileExists = path.exists() || path2 != null && path2.exists();
             if (TextUtils.isEmpty(fileName)) {
                 radialProgress.setIcon(MediaActionDrawable.ICON_NONE, false, false);
@@ -14693,6 +14729,11 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
     public void setLocalMediaParentObjects(java.util.Map<Long, Object> parentObjects) {
         localMediaParentObjects = parentObjects;
+    }
+
+    @Override
+    public Object getLocalMediaParentObject(long id) {
+        return localMediaParentObjects == null ? null : localMediaParentObjects.get(id);
     }
 
     @Override

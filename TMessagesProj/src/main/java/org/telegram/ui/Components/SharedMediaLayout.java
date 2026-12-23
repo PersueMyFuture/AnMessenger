@@ -6382,7 +6382,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
             }
         } else if (id == NotificationCenter.storiesUpdated) {
             for (MediaPage mediaPage : mediaPages) {
-                if (mediaPage != null && mediaPage.listView != null && isAnyStoryPageType(mediaPage.selectedType)) {
+                if (mediaPage != null && mediaPage.listView != null && (isAnyStoryPageType(mediaPage.selectedType) || mediaPage.selectedType == TAB_PHOTOVIDEO)) {
                     if (isBot() && mediaPage.listView.getAdapter() != null) {
                         AndroidUtilities.notifyDataSetChanged(mediaPage.listView);
                     } else {

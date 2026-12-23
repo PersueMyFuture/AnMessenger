@@ -925,15 +925,16 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
     }
 
     private void updateStoryDate(boolean animated) {
+        String date = null;
         if (isStory && currentMessageObject != null && currentMessageObject.storyItem != null && !isSearchingHashtag
                 && org.telegram.messenger.OtherFeatures.isStoryDateInListEnabled()) {
-            String date = LocaleController.formatShortDate(currentMessageObject.storyItem.date);
-            drawDate = !TextUtils.isEmpty(date);
-            dateText.setText(date, animated);
-        } else {
-            drawDate = false;
-            dateText.setText("", false);
+            date = LocaleController.formatShortDate(currentMessageObject.storyItem.date);
+        } else if (!isStory && currentMessageObject != null && currentMessageObject.messageOwner != null
+                && org.telegram.messenger.OtherFeatures.isMediaListDateEnabled()) {
+            date = LocaleController.formatShortDate(currentMessageObject.messageOwner.date);
         }
+        drawDate = !TextUtils.isEmpty(date);
+        dateText.setText(drawDate ? date : "", animated);
         invalidate();
     }
 

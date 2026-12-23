@@ -57,6 +57,7 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PREMIUM_PROFILE = "other_hide_premium_profile";
     public static final String KEY_SEND_ERROR_DIALOG = "other_send_error_dialog";
     public static final String KEY_STORY_DATE_IN_LIST = "other_story_date_in_list";
+    public static final String KEY_MEDIA_LIST_DATE = "other_media_list_date";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -627,6 +628,14 @@ public class OtherFeatures {
 
     public static void setStoryDateInListEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_STORY_DATE_IN_LIST, value).apply();
+    }
+
+    public static boolean isMediaListDateEnabled() {
+        return prefs().getBoolean(KEY_MEDIA_LIST_DATE, true);
+    }
+
+    public static void setMediaListDateEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_MEDIA_LIST_DATE, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

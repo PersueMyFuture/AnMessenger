@@ -928,10 +928,10 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         String date = null;
         if (isStory && currentMessageObject != null && currentMessageObject.storyItem != null && !isSearchingHashtag
                 && org.telegram.messenger.OtherFeatures.isStoryDateInListEnabled()) {
-            date = LocaleController.formatShortDate(currentMessageObject.storyItem.date);
+            date = new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(currentMessageObject.storyItem.date * 1000L));
         } else if (!isStory && currentMessageObject != null && currentMessageObject.messageOwner != null
                 && org.telegram.messenger.OtherFeatures.isMediaListDateEnabled()) {
-            date = LocaleController.formatShortDate(currentMessageObject.messageOwner.date);
+            date = new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(currentMessageObject.messageOwner.date * 1000L));
         }
         drawDate = !TextUtils.isEmpty(date);
         dateText.setText(drawDate ? date : "", animated);
@@ -950,7 +950,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
     }
 
     public void drawDate(Canvas canvas, RectF bounds, float alpha) {
-        if (!isStory || !drawDate || (imageReceiver != null && !imageReceiver.getVisible())) {
+        if (!drawDate || (imageReceiver != null && !imageReceiver.getVisible())) {
             return;
         }
         final float fwidth = bounds.width() + dp(20) * checkBoxProgress;

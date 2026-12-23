@@ -5436,24 +5436,28 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     prepareSegmentImage();
                     ContentPreviewViewer.getInstance().setStickerSetForCustomSticker(null);
                 } else if (id == gallery_menu_send) {
-                    if (currentMessageObject == null || !(parentActivity instanceof LaunchActivity)) {
+                    MessageObject forwardMessageObject = currentMessageObject;
+                    if (forwardMessageObject == null && pageBlocksAdapter != null) {
+                        forwardMessageObject = getPageBlocksMessageObject(currentIndex);
+                    }
+                    if (forwardMessageObject == null || !(parentActivity instanceof LaunchActivity)) {
                         return;
                     }
                     boolean isChannel = false;
-                    if (!currentMessageObject.scheduled) {
-                        long dialogId = currentMessageObject.getDialogId();
+                    if (!forwardMessageObject.scheduled) {
+                        long dialogId = forwardMessageObject.getDialogId();
                         if (DialogObject.isChatDialog(dialogId)) {
                             TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
                             isChannel = ChatObject.isChannelAndNotMegaGroup(chat);
                         }
                     }
-                    ((LaunchActivity) parentActivity).switchToAccount(currentMessageObject.currentAccount, true);
+                    ((LaunchActivity) parentActivity).switchToAccount(forwardMessageObject.currentAccount, true);
                     ArrayList<MessageObject> msgs = new ArrayList<>(1);
-                    MessageObject.GroupedMessages group = parentChatActivity != null ? parentChatActivity.getGroup(currentMessageObject.getGroupId()) : null;
+                    MessageObject.GroupedMessages group = parentChatActivity != null ? parentChatActivity.getGroup(forwardMessageObject.getGroupId()) : null;
                     if (group != null) {
                         msgs.addAll(group.messages);
                     } else {
-                        msgs.add(currentMessageObject);
+                        msgs.add(forwardMessageObject);
                     }
 
                     if (isChannel && msgs.size() <= 1) {
@@ -5473,7 +5477,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                                 .setDialogButtonColorKey(Theme.key_voipgroup_listeningText)
                                 .setNegativeButton((photos ? getString("ThisPhoto", R.string.ThisPhoto) : getString("ThisMedia", R.string.ThisMedia)), (di, a) -> {
                                     ArrayList<MessageObject> singleMessage = new ArrayList<>(1);
-                                    singleMessage.add(currentMessageObject);
+                                    singleMessage.add(forwardMessageObject);
                                     showShareAlert(singleMessage);
                                 })
                                 .setPositiveButton(photos ? LocaleController.formatPluralString("AllNPhotos", msgs.size()) : LocaleController.formatPluralString("AllNMedia", msgs.size()), (di, a) -> {
@@ -5500,7 +5504,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
                         DialogsActivity fragment = new DialogsActivity(args);
                         final ArrayList<MessageObject> fmessages = new ArrayList<>();
-                        fmessages.add(currentMessageObject);
+                        fmessages.add(forwardMessageObject);
                         final ChatActivity parentChatActivityFinal = parentChatActivity;
                         fragment.setDelegate((fragment1, dids, message, param, notify, scheduleDate, scheduleRepeatPeriod, topicsFragment) -> {
                             if (dids.size() > 1 || dids.get(0).dialogId == UserConfig.getInstance(currentAccount).getClientUserId() || message != null) {
@@ -10384,7 +10388,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
         boolean hideNav = OtherFeatures.isHideMediaNav();
         if (videoPlayerPrevButton != null) {
-            boolean videoControls = isActionBarVisible && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject);
+            boolean videoControls = isActionBarVisible && videoPlayer != null && ((currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) || (pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex))));
             boolean showArrows = videoControls && !hideNav;
             videoPlayerPrevButton.setVisibility(showArrows && canPrev ? View.VISIBLE : View.INVISIBLE);
             videoPlayerNextButton.setVisibility(showArrows && canNext ? View.VISIBLE : View.INVISIBLE);
@@ -15790,7 +15794,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             menuItem.hideSubItem(gallery_menu_translate);
             menuItem.hideSubItem(gallery_menu_hide_translation);
-            allowShare = !MessagesController.getInstance(currentAccount).isPeerNoForwards(currentDialogId) && (currentMessageObject == null || !currentMessageObject.hasRevealedExtendedMedia()) && !isPageBlocksNoForwards(pageBlocksAdapter);
+            final MessageObject pageBlockMessageObject = getPageBlocksMessageObject(switchingToIndex);
+            final boolean pageBlockNoForwards = pageBlockMessageObject != null && (MessagesController.getInstance(currentAccount).isPeerNoForwards(pageBlockMessageObject.getDialogId()) || (pageBlockMessageObject.messageOwner != null && pageBlockMessageObject.messageOwner.noforwards) || pageBlockMessageObject.hasRevealedExtendedMedia());
+            allowShare = !MessagesController.getInstance(currentAccount).isPeerNoForwards(currentDialogId) && (currentMessageObject == null || !currentMessageObject.hasRevealedExtendedMedia()) && !isPageBlocksNoForwards(pageBlocksAdapter) && !pageBlockNoForwards;
+            if (allowShare && pageBlockMessageObject != null && pageBlockMessageObject.canForwardMessage() && parentActivity instanceof LaunchActivity) {
+                setItemVisible(sendItem, true, false);
+            } else {
+                setItemVisible(sendItem, false, false);
+            }
             TL_iv.PageBlock pageBlock = pageBlocksAdapter.get(switchingToIndex);
             caption = pageBlocksAdapter.getCaption(switchingToIndex);
             isVideo = pageBlocksAdapter.isVideo(switchingToIndex);
@@ -19761,7 +19772,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 long delta = (long) (dx / Math.max(1, getContainerViewWidth()) * span);
                 long max = dur == C.TIME_UNSET || dur <= 0 ? Long.MAX_VALUE : dur;
                 mxSeekTarget = Math.max(0, Math.min(max, mxStartPos + delta));
-                if (videoPreviewFrame != null && videoPlayer != null && currentMessageObject != null) {
+                if (videoPreviewFrame != null && videoPlayer != null && (currentMessageObject != null || pageBlocksAdapter != null)) {
                     float prog = max > 0 ? (float) mxSeekTarget / max : 0f;
                     needShowOnReady = true;
                     videoPreviewFrame.open(currentMessageObject, videoPlayer);
@@ -20455,6 +20466,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     private boolean shouldMessageObjectAutoPlayed(MessageObject messageObject) {
         return messageObject != null && mxIsVideoMessage(messageObject) && (messageObject.mediaExists || messageObject.attachPathExists || messageObject.hasVideoQualities() || messageObject.canStreamVideo() && SharedConfig.streamMedia) && SharedConfig.isAutoplayVideo();
+    }
+
+    private MessageObject getPageBlocksMessageObject(int index) {
+        if (pageBlocksAdapter == null) {
+            return null;
+        }
+        final Object parent = pageBlocksAdapter.getParentObject(index);
+        return parent instanceof MessageObject ? (MessageObject) parent : null;
     }
 
     private boolean isPageBlocksNoForwards(PageBlocksAdapter adapter) {

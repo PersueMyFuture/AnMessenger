@@ -572,6 +572,7 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
     }
 
     public static TLRPC.Document findDocumentByMimeType(MessageObject messageObject, final String mimeType) {
+        if (messageObject == null) return null;
         final TLRPC.MessageMedia media = MessageObject.getMedia(messageObject);
         if (media == null) return null;
         if (media.document != null && mimeType.equalsIgnoreCase(media.document.mime_type))
@@ -585,6 +586,7 @@ public class VideoSeekPreviewImage extends View implements NotificationCenter.No
     }
 
     public static TLRPC.Document findDocumentById(MessageObject messageObject, final long id) {
+        if (messageObject == null) return null;
         final TLRPC.MessageMedia media = MessageObject.getMedia(messageObject);
         if (media == null) return null;
         if (media.document != null && media.document.id == id)

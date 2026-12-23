@@ -48812,6 +48812,17 @@ public class ChatActivity extends BaseFragment implements
         page.local = new File("");
         webpage.cached_page = page;
         ArticleViewer viewer = createArticleViewer(false);
+        java.util.HashMap<Long, Object> mediaParents = new java.util.HashMap<>();
+        if (mediaCopy != null) {
+            for (MessageObject msg : mediaCopy) {
+                if (msg == null || msg.messageOwner == null || msg.messageOwner.media == null) continue;
+                TLRPC.MessageMedia mm = msg.messageOwner.media;
+                if (mm.photo != null) mediaParents.put(mm.photo.id, msg);
+                if (mm.document != null) mediaParents.put(mm.document.id, msg);
+                if (mm.webpage != null && mm.webpage.photo != null) mediaParents.put(mm.webpage.photo.id, msg);
+            }
+        }
+        viewer.setLocalMediaParentObjects(mediaParents);
         if (viewer.open(messageObject, webpage)) {
             View bar = createFullTextFloatingBar(viewer, messageObject, text);
             viewer.setFloatingView(bar);

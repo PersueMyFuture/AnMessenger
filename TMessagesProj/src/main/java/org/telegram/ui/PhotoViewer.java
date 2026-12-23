@@ -2240,6 +2240,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         TLRPC.PhotoSize getFileLocation(TLObject media, int[] size);
         void updateSlideshowCell(TL_iv.PageBlock currentPageBlock);
         Object getParentObject();
+        default Object getParentObject(int index) {
+            return getParentObject();
+        }
         boolean isHardwarePlayer(int index);
     }
 
@@ -5852,7 +5855,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         if (object instanceof TLRPC.Document) {
                             TLRPC.Document document = (TLRPC.Document) object;
                             MediaDataController.getInstance(currentAccount).addRecentGif(document, (int) (System.currentTimeMillis() / 1000), true);
-                            MessagesController.getInstance(currentAccount).saveGif(pageBlocksAdapter.getParentObject(), document);
+                            MessagesController.getInstance(currentAccount).saveGif(pageBlocksAdapter.getParentObject(currentIndex), document);
                         }
                     } else {
                         return;
@@ -17434,7 +17437,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
 
                     int pageBlocksCacheType = 1;
-                    Object pageBlocksParent = pageBlocksAdapter.getParentObject();
+                    Object pageBlocksParent = pageBlocksAdapter.getParentObject(index);
                     if (pageBlocksParent instanceof TLRPC.WebPage) {
                         TLRPC.WebPage wp = (TLRPC.WebPage) pageBlocksParent;
                         if (wp.cached_page != null && wp.cached_page.local != null) {
@@ -17448,7 +17451,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         : null;
                     BitmapDrawable thumbPlaceHolder = placeHolder != null ? new BitmapDrawable(placeHolder.bitmap) : null;
                     ImageLocation imageLocation = needFullImage ? ImageLocation.getForPhoto(fileLocation, photo) : null;
-                    imageReceiver.setImage(imageLocation, null, imageThumbLocation, "b", thumbPlaceHolder, size[0], null, pageBlocksAdapter.getParentObject(), pageBlocksCacheType);
+                    imageReceiver.setImage(imageLocation, null, imageThumbLocation, "b", thumbPlaceHolder, size[0], null, pageBlocksAdapter.getParentObject(index), pageBlocksCacheType);
                     imageReceiver.setMark(needFullImage ? null : MARK_DEFERRED_IMAGE_LOADING);
                 } else if (pageBlocksAdapter.isVideo(index) || pageBlocksAdapter.isHardwarePlayer(index)) {
                     if (!(fileLocation.location instanceof TLRPC.TL_fileLocationUnavailable)) {
@@ -17457,14 +17460,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             placeHolder = currentThumb;
                         }
                         int pageBlocksCacheType = 1;
-                        Object pageBlocksParent = pageBlocksAdapter.getParentObject();
+                        Object pageBlocksParent = pageBlocksAdapter.getParentObject(index);
                         if (pageBlocksParent instanceof TLRPC.WebPage) {
                             TLRPC.WebPage wp = (TLRPC.WebPage) pageBlocksParent;
                             if (wp.cached_page != null && wp.cached_page.local != null) {
                                 pageBlocksCacheType = 0;
                             }
                         }
-                        imageReceiver.setImage(null, null, placeHolder == null ? ImageLocation.getForDocument(fileLocation, (TLRPC.Document) media) : null, "b", placeHolder != null ? new BitmapDrawable(placeHolder.bitmap) : null, 0, null, pageBlocksAdapter.getParentObject(), pageBlocksCacheType);
+                        imageReceiver.setImage(null, null, placeHolder == null ? ImageLocation.getForDocument(fileLocation, (TLRPC.Document) media) : null, "b", placeHolder != null ? new BitmapDrawable(placeHolder.bitmap) : null, 0, null, pageBlocksAdapter.getParentObject(index), pageBlocksCacheType);
                     } else {
                         imageReceiver.setImageBitmap(parentActivity.getResources().getDrawable(R.drawable.photoview_placeholder));
                     }
@@ -19678,6 +19681,17 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     float longPressX;
     Runnable longPressRunnable = this::onLongPress;
 
+    private boolean mxPlayerGesturesEnabledForCurrentVideo() {
+        if (!OtherFeatures.isMxPlayerGestures() || videoPlayer == null || currentEditMode != EDIT_MODE_NONE
+                || (sendPhotoType != 0 && sendPhotoType != SELECT_TYPE_NO_SELECT) || scale > 1.35f) {
+            return false;
+        }
+        if (currentMessageObject != null) {
+            return mxIsVideoMessage(currentMessageObject);
+        }
+        return pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex));
+    }
+
     private boolean mxHandleTouch(MotionEvent ev) {
         int action = ev.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) {
@@ -19880,7 +19894,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return false;
         }
 
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && ev.getPointerCount() == 1 && scale <= 1.35f && !changingPage) {
+        if (mxPlayerGesturesEnabledForCurrentVideo() && ev.getPointerCount() == 1 && !changingPage) {
             if (mxHandleTouch(ev)) {
                 return true;
             }
@@ -21630,8 +21644,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             file = pageBlocksAdapter.getFile(currentIndex);
             if (file != null && !file.exists()) {
-                uri = FileStreamLoadOperation.prepareUri(currentAccount, (TLRPC.Document) media, pageBlocksAdapter.getParentObject());
-                isStreaming = true;
+                file = null;
+                if (SharedConfig.streamMedia) {
+                    uri = FileStreamLoadOperation.prepareUri(currentAccount, (TLRPC.Document) media, pageBlocksAdapter.getParentObject(currentIndex));
+                    isStreaming = true;
+                }
             }
         } else if (sendPhotoType == SELECT_TYPE_NO_SELECT) {
             if (!imagesArrLocals.isEmpty() && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
@@ -21668,7 +21685,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                     }
                 } else if (pageBlocksAdapter != null) {
                     if (!FileLoader.getInstance(currentAccount).isLoadingFile(currentFileNames[0])) {
-                        FileLoader.getInstance(currentAccount).loadFile((TLRPC.Document) pageBlocksAdapter.getMedia(currentIndex), pageBlocksAdapter.getParentObject(), FileLoader.PRIORITY_NORMAL, 1);
+                        FileLoader.getInstance(currentAccount).loadFile((TLRPC.Document) pageBlocksAdapter.getMedia(currentIndex), pageBlocksAdapter.getParentObject(currentIndex), FileLoader.PRIORITY_NORMAL, 1);
                     } else {
                         FileLoader.getInstance(currentAccount).cancelLoadFile((TLRPC.Document) pageBlocksAdapter.getMedia(currentIndex));
                     }
@@ -21767,7 +21784,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void onLongPress() {
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
+        if (mxPlayerGesturesEnabledForCurrentVideo()) {
             if (!mxLongPressActive) {
                 mxLongPressActive = true;
                 mxSavedSpeed = currentVideoSpeed;
@@ -21987,7 +22004,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
     @Override
     public boolean onDoubleTap(MotionEvent e) {
-        if (OtherFeatures.isMxPlayerGestures() && videoPlayer != null && currentMessageObject != null && mxIsVideoMessage(currentMessageObject) && currentEditMode == EDIT_MODE_NONE && (sendPhotoType == 0 || sendPhotoType == SELECT_TYPE_NO_SELECT) && scale <= 1.35f) {
+        if (mxPlayerGesturesEnabledForCurrentVideo()) {
             if (videoPlayer.isPlaying()) {
                 pauseVideoOrWeb();
                 photoProgressViews[0].setBackgroundState(PROGRESS_PLAY, true, true);

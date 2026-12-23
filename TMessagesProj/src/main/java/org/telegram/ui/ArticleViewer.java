@@ -14680,9 +14680,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     }
 
     private LocalMediaOpener localMediaOpener;
+    private java.util.Map<Long, Object> localMediaParentObjects;
 
     public void setLocalMediaOpener(LocalMediaOpener opener) {
         localMediaOpener = opener;
+    }
+
+    public void setLocalMediaParentObjects(java.util.Map<Long, Object> parentObjects) {
+        localMediaParentObjects = parentObjects;
     }
 
     @Override
@@ -14858,6 +14863,24 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         @Override
         public Object getParentObject() {
+            return page;
+        }
+
+        @Override
+        public Object getParentObject(int index) {
+            if (localMediaParentObjects != null && index >= 0 && index < pageBlocks.size()) {
+                TL_iv.PageBlock block = pageBlocks.get(index);
+                long mediaId = 0;
+                if (block instanceof TL_iv.pageBlockPhoto) {
+                    mediaId = ((TL_iv.pageBlockPhoto) block).photo_id;
+                } else if (block instanceof TL_iv.pageBlockVideo) {
+                    mediaId = ((TL_iv.pageBlockVideo) block).video_id;
+                }
+                if (mediaId != 0) {
+                    Object parent = localMediaParentObjects.get(mediaId);
+                    if (parent != null) return parent;
+                }
+            }
             return page;
         }
     }

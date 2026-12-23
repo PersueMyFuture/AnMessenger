@@ -50,6 +50,7 @@ import org.telegram.messenger.ChatThemeController;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
@@ -1359,6 +1360,10 @@ public class PreviewView extends FrameLayout {
     public boolean drawForThemeToggle = false;
 
     public void drawBackground(Canvas canvas) {
+        if (OtherFeatures.isStoriesNoBackground()) {
+            canvas.drawColor(Color.BLACK);
+            return;
+        }
         if (wallpaperDrawable != null) {
             if (drawForThemeToggle) {
                 Path path = new Path();

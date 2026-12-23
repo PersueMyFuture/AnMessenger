@@ -35,6 +35,7 @@ import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
@@ -272,7 +273,10 @@ public class StoryEntry {
         Bitmap finalBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(finalBitmap);
 
-        if (backgroundFile != null) {
+        final boolean noBackground = OtherFeatures.isStoriesNoBackground();
+        if (noBackground) {
+            // no background fill; transparent margins become black in JPEG
+        } else if (backgroundFile != null) {
             try {
                 Bitmap paintBitmap = getScaledBitmap(opts -> BitmapFactory.decodeFile(backgroundFile.getPath(), opts), w, h, false, true);
                 canvas.save();
@@ -461,6 +465,26 @@ public class StoryEntry {
             }
         }
 
+        if (noBackground && mainFileBitmap == null && backgroundFile == null && backgroundWallpaperEmoticon == null && backgroundWallpaperPeerId == Long.MIN_VALUE
+                && paintFile == null && messageFile == null && paintEntitiesFile == null && !isCollage() && !isRepostMessage) {
+            RectF rect = new RectF(0, 0, width, height);
+            tempMatrix.set(matrix);
+            tempMatrix.postScale(scale, scale);
+            tempMatrix.mapRect(rect);
+            int left = (int) Math.floor(Math.max(0, rect.left));
+            int top = (int) Math.floor(Math.max(0, rect.top));
+            int right = (int) Math.ceil(Math.min(w, rect.right));
+            int bottom = (int) Math.ceil(Math.min(h, rect.bottom));
+            int cw = right - left, ch = bottom - top;
+            if (cw > 0 && ch > 0 && (cw < w || ch < h)) {
+                Bitmap cropped = Bitmap.createBitmap(finalBitmap, left, top, cw, ch);
+                if (cropped != finalBitmap) {
+                    finalBitmap.recycle();
+                }
+                return cropped;
+            }
+        }
+
         return finalBitmap;
     }
 
@@ -470,7 +494,12 @@ public class StoryEntry {
             thumbBitmap.recycle();
             thumbBitmap = null;
         }
-        thumbBitmap = Bitmap.createScaledBitmap(finalBitmap, 40, 22, true);
+        int thumbW = 40;
+        int thumbH = Math.max(1, Math.round(thumbW * finalBitmap.getHeight() / (float) finalBitmap.getWidth()));
+        if (thumbH > 128) {
+            thumbH = 128;
+        }
+        thumbBitmap = Bitmap.createScaledBitmap(finalBitmap, thumbW, thumbH, true);
         try {
             FileOutputStream stream = new FileOutputStream(dest);
             finalBitmap.compress(Bitmap.CompressFormat.JPEG, 95, stream);

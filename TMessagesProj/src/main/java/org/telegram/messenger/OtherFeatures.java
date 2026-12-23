@@ -59,6 +59,7 @@ public class OtherFeatures {
     public static final String KEY_STORY_DATE_IN_LIST = "other_story_date_in_list";
     public static final String KEY_MEDIA_LIST_DATE = "other_media_list_date";
     public static final String KEY_HIDE_PROFILE_STORIES = "other_hide_profile_stories";
+    public static final String KEY_STORIES_NO_BACKGROUND = "other_stories_no_background";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -319,6 +320,14 @@ public class OtherFeatures {
 
     public static void setHideProfileStories(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_STORIES, value).apply();
+    }
+
+    public static boolean isStoriesNoBackground() {
+        return prefs().getBoolean(KEY_STORIES_NO_BACKGROUND, false);
+    }
+
+    public static void setStoriesNoBackground(boolean value) {
+        prefs().edit().putBoolean(KEY_STORIES_NO_BACKGROUND, value).apply();
     }
 
     public static void setDownloadBuiltinPlayer(boolean value) {

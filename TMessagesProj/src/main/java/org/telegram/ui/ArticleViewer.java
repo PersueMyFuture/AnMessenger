@@ -140,6 +140,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
@@ -3894,6 +3895,10 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
     @Override
     public void openWebpageUrl(String url, String anchor, Browser.Progress progress) {
         if (parentActivity == null || parentActivity.isFinishing()) return;
+        if (pages[0] != null && pages[0].isLocal() && OtherFeatures.isConfirmOpenLinkEnabled()) {
+            Browser.openUrl(parentActivity, Uri.parse(url), true, true, false, progress, null, false, true, false);
+            return;
+        }
         if (pages[0] != null && pages[0].isLocal()) {
             String format = LocaleController.getString(R.string.OpenUrlAlert2);
             int index = format.indexOf("%");

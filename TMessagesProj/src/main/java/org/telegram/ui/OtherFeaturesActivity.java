@@ -23,6 +23,7 @@ import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.TranslateController;
@@ -87,6 +88,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_CONFIRM_OPEN_LINK = 30;
     private static final int ID_HIDE_PREMIUM_PROFILE = 31;
     private static final int ID_SEND_ERROR_DIALOG = 32;
+    private static final int ID_STORY_DATE_IN_LIST = 33;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -201,6 +203,10 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_SEND_ERROR_DIALOG) {
                 OtherFeatures.setSendErrorDialogEnabled(!OtherFeatures.isSendErrorDialogEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isSendErrorDialogEnabled());
+            } else if (item.id == ID_STORY_DATE_IN_LIST) {
+                OtherFeatures.setStoryDateInListEnabled(!OtherFeatures.isStoryDateInListEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isStoryDateInListEnabled());
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.storiesUpdated);
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -331,6 +337,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORY_DATE_IN_LIST, "Stories 列表显示发布时间", "默认开启。在资料页等 Stories 缩略图左上角显示发布时间，避让右下角阅读量。"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "关于"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_GITHUB, "GitHub 源码", "PersueMyFuture/AnMessenger"));
@@ -451,6 +458,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHidePremiumProfileEnabled();
                 } else if (item.id == ID_SEND_ERROR_DIALOG) {
                     checked = OtherFeatures.isSendErrorDialogEnabled();
+                } else if (item.id == ID_STORY_DATE_IN_LIST) {
+                    checked = OtherFeatures.isStoryDateInListEnabled();
                 } else {
                     return;
                 }

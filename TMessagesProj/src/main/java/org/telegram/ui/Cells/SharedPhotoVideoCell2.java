@@ -103,6 +103,8 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
     boolean drawViews;
     AnimatedFloat viewsAlpha = new AnimatedFloat(this, 0, 350, CubicBezierInterpolator.EASE_OUT_QUINT);
     AnimatedTextView.AnimatedTextDrawable viewsText = new AnimatedTextView.AnimatedTextDrawable(false, true, true);
+    boolean drawDate;
+    AnimatedTextView.AnimatedTextDrawable dateText = new AnimatedTextView.AnimatedTextDrawable(false, true, true);
 
     private Text authorText;
 
@@ -184,6 +186,11 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         viewsText.setTextColor(Color.WHITE);
         viewsText.setTypeface(AndroidUtilities.bold());
         viewsText.setOverrideFullWidth(AndroidUtilities.displaySize.x);
+        dateText.setCallback(this);
+        dateText.setTextSize(dp(12));
+        dateText.setTextColor(Color.WHITE);
+        dateText.setTypeface(AndroidUtilities.bold());
+        dateText.setOverrideFullWidth(AndroidUtilities.displaySize.x);
 
         setWillNotDraw(false);
     }
@@ -294,6 +301,8 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             drawViews = false;
             viewsAlpha.set(0f, true);
             viewsText.setText("", false);
+            drawDate = false;
+            dateText.setText("", false);
             videoInfoLayot = null;
             showVideoLayout = false;
             showLivePhoto = false;
@@ -347,6 +356,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             viewsText.setText("", false);
         }
         viewsAlpha.set(drawViews ? 1f : 0f, true);
+        updateStoryDate(false);
         Object parentObject = messageObject.parentStoriesList != null ? messageObject.storyItem : messageObject;
         if (!TextUtils.isEmpty(restrictionReason)) {
             showImageStub = true;
@@ -794,6 +804,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         }
         drawDuration(canvas, bounds, customsAlpha);
         drawViews(canvas, bounds, customsAlpha);
+        drawDate(canvas, bounds, customsAlpha);
         if (!isSearchingHashtag) {
             drawPrivacy(canvas, bounds, customsAlpha);
         } else {
@@ -913,6 +924,19 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         canvas.restore();
     }
 
+    private void updateStoryDate(boolean animated) {
+        if (isStory && currentMessageObject != null && currentMessageObject.storyItem != null && !isSearchingHashtag
+                && org.telegram.messenger.OtherFeatures.isStoryDateInListEnabled()) {
+            String date = LocaleController.formatShortDate(currentMessageObject.storyItem.date);
+            drawDate = !TextUtils.isEmpty(date);
+            dateText.setText(date, animated);
+        } else {
+            drawDate = false;
+            dateText.setText("", false);
+        }
+        invalidate();
+    }
+
     public void updateViews() {
         if (isStory && currentMessageObject != null && currentMessageObject.storyItem != null && currentMessageObject.storyItem.views != null) {
             drawViews = currentMessageObject.storyItem.views.views_count > 0;
@@ -921,6 +945,36 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             drawViews = false;
             viewsText.setText("", false);
         }
+        updateStoryDate(true);
+    }
+
+    public void drawDate(Canvas canvas, RectF bounds, float alpha) {
+        if (!isStory || !drawDate || (imageReceiver != null && !imageReceiver.getVisible())) {
+            return;
+        }
+        final float fwidth = bounds.width() + dp(20) * checkBoxProgress;
+        final float scale = bounds.width() / fwidth;
+        if (alpha < 1) {
+            alpha = (float) Math.pow(alpha, 8);
+        }
+        canvas.save();
+        canvas.translate(bounds.left, bounds.top);
+        canvas.scale(scale, scale, 0, 0);
+        canvas.clipRect(0, 0, bounds.width(), bounds.height());
+        float width = dp(8) + dateText.getCurrentWidth();
+        canvas.translate(dp(5), dp(5));
+        AndroidUtilities.rectTmp.set(0, 0, width, dp(17));
+        int oldAlpha = Theme.chat_timeBackgroundPaint.getAlpha();
+        Theme.chat_timeBackgroundPaint.setAlpha((int) (oldAlpha * alpha));
+        canvas.drawRoundRect(AndroidUtilities.rectTmp, dp(4), dp(4), Theme.chat_timeBackgroundPaint);
+        Theme.chat_timeBackgroundPaint.setAlpha(oldAlpha);
+        canvas.save();
+        canvas.translate(dp(4), 0);
+        dateText.setBounds(0, 0, (int) width, dp(17));
+        dateText.setAlpha((int) (0xFF * alpha));
+        dateText.draw(canvas);
+        canvas.restore();
+        canvas.restore();
     }
 
     public boolean viewsOnLeft(float width) {
@@ -1301,7 +1355,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
 
     @Override
     protected boolean verifyDrawable(@NonNull Drawable who) {
-        return viewsText == who || super.verifyDrawable(who);
+        return viewsText == who || dateText == who || super.verifyDrawable(who);
     }
 
     private boolean reordering;

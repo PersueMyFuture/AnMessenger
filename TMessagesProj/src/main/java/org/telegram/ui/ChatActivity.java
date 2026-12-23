@@ -48557,7 +48557,7 @@ public class ChatActivity extends BaseFragment implements
         LinearLayout bar = new LinearLayout(context);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(0, 0, 0, AndroidUtilities.navigationBarHeight);
+        bar.setPadding(0, 0, 0, 0);
         bar.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
         bar.setElevation(AndroidUtilities.dp(6));
         Runnable dismiss = () -> {
@@ -48589,7 +48589,7 @@ public class ChatActivity extends BaseFragment implements
                 Runnable action = actions[actionIndex];
                 if (action != null) action.run();
             });
-            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(16), 1f));
+            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(36), 1f));
         }
         return bar;
     }

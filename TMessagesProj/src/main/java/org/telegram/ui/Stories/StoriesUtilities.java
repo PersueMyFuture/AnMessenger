@@ -98,7 +98,7 @@ public class StoriesUtilities {
 
     public static void drawAvatarWithStory(long dialogId, Canvas canvas, ImageReceiver avatarImage, AvatarStoryParams params) {
         StoriesController storiesController = MessagesController.getInstance(UserConfig.selectedAccount).getStoriesController();
-        boolean hasStories = storiesController.hasStories(dialogId);
+        boolean hasStories = storiesController.hasStories(dialogId) && !storiesController.isStoriesHidden(dialogId);
         drawAvatarWithStory(dialogId, canvas, avatarImage, UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId() != dialogId && hasStories, params);
     }
 
@@ -130,7 +130,10 @@ public class StoriesUtilities {
 
         int state;
         int unreadState = 0;
-        boolean showProgress = storiesController.isLoading(dialogId);
+        if (!params.drawHiddenStoriesAsSegments && storiesController.isStoriesHidden(dialogId)) {
+            hasStories = false;
+        }
+        boolean showProgress = storiesController.isLoading(dialogId) && (params.drawHiddenStoriesAsSegments || !storiesController.isStoriesHidden(dialogId));
         boolean isForum = ChatObject.isForum(UserConfig.selectedAccount, dialogId) && !params.isDialogStoriesCell;
         if (params.drawHiddenStoriesAsSegments) {
             hasStories = storiesController.hasHiddenStories();
@@ -558,6 +561,9 @@ public class StoriesUtilities {
 
     public static int getPredictiveUnreadState(StoriesController storiesController, long dialogId) {
         if (dialogId == 0) {
+            return STATE_EMPTY;
+        }
+        if (storiesController.isStoriesHidden(dialogId)) {
             return STATE_EMPTY;
         }
         if (dialogId > 0) {
@@ -1315,6 +1321,9 @@ public class StoriesUtilities {
                         hasStories = (MessagesController.getInstance(UserConfig.selectedAccount).getStoriesController().hasStories(dialogId) || chat != null && !chat.stories_unavailable && chat.stories_max_id != null && chat.stories_max_id.max_id > 0);
                     }
                 }
+                if (!drawHiddenStoriesAsSegments && storiesController.isStoriesHidden(dialogId)) {
+                    hasStories = false;
+                }
                 if (dialogId != UserConfig.getInstance(UserConfig.selectedAccount).clientUserId && hasStories) {
                     if (buttonBounce == null) {
                         buttonBounce = new ButtonBounce(view, 1.5f, 5f);
@@ -1392,6 +1401,9 @@ public class StoriesUtilities {
             StoriesController storiesController = messagesController.getStoriesController();
             if (drawHiddenStoriesAsSegments) {
                 openStory(0, null);
+                return;
+            }
+            if (storiesController.isStoriesHidden(dialogId)) {
                 return;
             }
             if (dialogId != UserConfig.getInstance(UserConfig.selectedAccount).getClientUserId()) {

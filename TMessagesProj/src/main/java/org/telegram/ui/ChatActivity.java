@@ -48589,7 +48589,7 @@ public class ChatActivity extends BaseFragment implements
                 Runnable action = actions[actionIndex];
                 if (action != null) action.run();
             });
-            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(36), 1f));
+            bar.addView(btn, new LinearLayout.LayoutParams(0, AndroidUtilities.dp(54), 1f));
         }
         return bar;
     }

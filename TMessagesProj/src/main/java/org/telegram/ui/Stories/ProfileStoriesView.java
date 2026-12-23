@@ -209,7 +209,7 @@ public class ProfileStoriesView extends View implements NotificationCenter.Notif
         TL_stories.PeerStories userFullStories = MessagesController.getInstance(currentAccount).getStoriesController().getStoriesFromFullPeer(dialogId);
         TL_stories.PeerStories stateStories = MessagesController.getInstance(currentAccount).getStoriesController().getStories(dialogId);
         final TL_stories.PeerStories userStories;
-        if (dialogId == 0) {
+        if (dialogId == 0 || (!me && storiesController.isStoriesHidden(dialogId))) {
             userStories = null;
         } else {
             userStories = userFullStories;

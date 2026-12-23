@@ -264,6 +264,24 @@ public class StoriesController {
         return stories != null && !stories.stories.isEmpty();
     }
 
+    public boolean isStoriesHidden(long dialogId) {
+        if (dialogId == 0) {
+            return false;
+        }
+        for (int i = 0; i < hiddenListStories.size(); i++) {
+            if (DialogObject.getPeerDialogId(hiddenListStories.get(i).peer) == dialogId) {
+                return true;
+            }
+        }
+        if (dialogId > 0) {
+            TLRPC.User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
+            return user != null && user.stories_hidden;
+        } else {
+            TLRPC.Chat chat = MessagesController.getInstance(currentAccount).getChat(-dialogId);
+            return chat != null && chat.stories_hidden;
+        }
+    }
+
     public TL_stories.PeerStories getStoriesFromFullPeer(long dialogId) {
         if (dialogId > 0) {
             TLRPC.UserFull userFull = MessagesController.getInstance(currentAccount).getUserFull(dialogId);

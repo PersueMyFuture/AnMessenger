@@ -6075,6 +6075,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             protected void onTap(StoryViewer.PlaceProvider provider) {
                 long did = getDialogId();
                 StoriesController storiesController = getMessagesController().getStoriesController();
+                if (did != getUserConfig().clientUserId && storiesController.isStoriesHidden(did)) {
+                    expandAvatar();
+                    return;
+                }
                 if (storiesController.hasStories(did) || storiesController.hasUploadingStories(did) || storiesController.isLastUploadingFailed(did)) {
                     getOrCreateStoryViewer().open(context, did, provider);
                 } else if (userInfo != null && userInfo.stories != null && !userInfo.stories.stories.isEmpty() && userId != getUserConfig().clientUserId) {
@@ -11436,7 +11440,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     }
 
     private boolean needInsetForStories() {
-        return getMessagesController().getStoriesController().hasStories(getDialogId()) && !isTopic;
+        StoriesController storiesController = getMessagesController().getStoriesController();
+        return storiesController.hasStories(getDialogId()) && !storiesController.isStoriesHidden(getDialogId()) && !isTopic;
     }
 
     public void setUserInfo(

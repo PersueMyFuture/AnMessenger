@@ -10,9 +10,10 @@ import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.TypedValue;
 import android.view.accessibility.AccessibilityNodeInfo;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.DefaultItemAnimator;
@@ -673,18 +674,19 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     private class Cell extends FrameLayout {
 
         SharedDocumentCell sharedDocumentCell;
-        ImageView previewButton;
+        TextView previewButton;
 
         public Cell(@NonNull Context context) {
             super(context);
             sharedDocumentCell = new SharedDocumentCell(context, SharedDocumentCell.VIEW_TYPE_GLOBAL_SEARCH);
             sharedDocumentCell.rightDateTextView.setVisibility(View.GONE);
             addView(sharedDocumentCell);
-            previewButton = new ImageView(context);
-            previewButton.setImageResource(R.drawable.ic_play);
-            previewButton.setScaleType(ImageView.ScaleType.CENTER);
-            previewButton.setColorFilter(Theme.getColor(Theme.key_chat_serviceText));
-            previewButton.setBackground(Theme.createCircleDrawable(AndroidUtilities.dp(36), Theme.getColor(Theme.key_chat_serviceBackground)));
+            previewButton = new TextView(context);
+            previewButton.setText("预览");
+            previewButton.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            previewButton.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlueText));
+            previewButton.setGravity(Gravity.CENTER);
+            previewButton.setSingleLine(true);
             previewButton.setVisibility(View.GONE);
             previewButton.setOnClickListener(v -> {
                 MessageObject message = sharedDocumentCell.getMessage();

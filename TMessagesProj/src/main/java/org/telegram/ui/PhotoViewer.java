@@ -10947,6 +10947,22 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
     }
 
+    private VideoPlayer.Quality findQualityForDocument(ArrayList<VideoPlayer.Quality> qualities, TLRPC.Document document) {
+        if (qualities == null || document == null) {
+            return null;
+        }
+        for (int i = 0; i < qualities.size(); i++) {
+            VideoPlayer.Quality quality = qualities.get(i);
+            for (int j = 0; j < quality.uris.size(); j++) {
+                VideoPlayer.VideoUri uri = quality.uris.get(j);
+                if (uri != null && ((uri.document != null && uri.document.id == document.id) || (uri.manifestDocument != null && uri.manifestDocument.id == document.id))) {
+                    return quality;
+                }
+            }
+        }
+        return null;
+    }
+
     private void preparePlayer(ArrayList<VideoPlayer.Quality> videoUrises, Uri uri, boolean playWhenReady, boolean preview, boolean livePhoto) {
         preparePlayer(videoUrises, uri, playWhenReady, preview, null, livePhoto, 0);
     }
@@ -11273,7 +11289,14 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
 
             if (videoUrises != null) {
-                videoPlayer.preparePlayer(videoUrises, VideoPlayer.getSavedQuality(videoUrises, currentMessageObject));
+                VideoPlayer.Quality quality = null;
+                if (currentMessageObject != null && currentMessageObject.putInDownloadsStore) {
+                    quality = findQualityForDocument(videoUrises, currentMessageObject.getDocument());
+                }
+                if (quality == null) {
+                    quality = VideoPlayer.getSavedQuality(videoUrises, currentMessageObject);
+                }
+                videoPlayer.preparePlayer(videoUrises, quality);
             } else {
                 videoPlayer.preparePlayer(uri, "other", FileLoader.PRIORITY_HIGH, videoByteOffset);
             }

@@ -10,6 +10,7 @@ import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.FrameLayout;
 import android.widget.Toast;
 
@@ -93,6 +94,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_HIDE_PROFILE_STORIES = 35;
     private static final int ID_STORIES_NO_BACKGROUND = 36;
     private static final int ID_HIDE_NAME_BADGES = 37;
+    private static final int ID_PROFILE_SANITIZE = 38;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -201,9 +203,8 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_CONFIRM_OPEN_LINK) {
                 OtherFeatures.setConfirmOpenLinkEnabled(!OtherFeatures.isConfirmOpenLinkEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isConfirmOpenLinkEnabled());
-            } else if (item.id == ID_HIDE_PREMIUM_PROFILE) {
-                OtherFeatures.setHidePremiumProfileEnabled(!OtherFeatures.isHidePremiumProfileEnabled());
-                ((TextCheckCell) view).setChecked(OtherFeatures.isHidePremiumProfileEnabled());
+            } else if (item.id == ID_PROFILE_SANITIZE) {
+                showProfileSanitizeDialog();
             } else if (item.id == ID_SEND_ERROR_DIALOG) {
                 OtherFeatures.setSendErrorDialogEnabled(!OtherFeatures.isSendErrorDialogEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isSendErrorDialogEnabled());
@@ -302,6 +303,65 @@ public class OtherFeaturesActivity extends BaseFragment {
     }
 
     private void showTimePicker(boolean start, TextSettingsCell cell) {
+    private String profileSanitizeSummary() {
+        int count = 0;
+        if (OtherFeatures.isHideProfileCollectibleStatus()) count++;
+        if (OtherFeatures.isHideProfilePremiumColors()) count++;
+        if (OtherFeatures.isHideProfileBackgroundEmoji()) count++;
+        if (OtherFeatures.isHideProfileGifts()) count++;
+        if (OtherFeatures.isHideProfileTonBalance()) count++;
+        return count == 0 ? "未启用" : "已启用 " + count + " 项";
+    }
+
+    private void showProfileSanitizeDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额"};
+        LinearLayout layout = new LinearLayout(getParentActivity());
+        layout.setOrientation(LinearLayout.VERTICAL);
+        layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+        final TextCheckCell[] cells = new TextCheckCell[titles.length];
+        final Runnable[] toggles = new Runnable[] {
+                () -> OtherFeatures.setHideProfileCollectibleStatus(!OtherFeatures.isHideProfileCollectibleStatus()),
+                () -> OtherFeatures.setHideProfilePremiumColors(!OtherFeatures.isHideProfilePremiumColors()),
+                () -> OtherFeatures.setHideProfileBackgroundEmoji(!OtherFeatures.isHideProfileBackgroundEmoji()),
+                () -> OtherFeatures.setHideProfileGifts(!OtherFeatures.isHideProfileGifts()),
+                () -> OtherFeatures.setHideProfileTonBalance(!OtherFeatures.isHideProfileTonBalance())
+        };
+        final boolean[] values = new boolean[] {
+                OtherFeatures.isHideProfileCollectibleStatus(),
+                OtherFeatures.isHideProfilePremiumColors(),
+                OtherFeatures.isHideProfileBackgroundEmoji(),
+                OtherFeatures.isHideProfileGifts(),
+                OtherFeatures.isHideProfileTonBalance()
+        };
+        for (int i = 0; i < titles.length; i++) {
+            final int idx = i;
+            TextCheckCell cell = new TextCheckCell(getParentActivity());
+            cell.setTextAndCheck(titles[i], values[i], i != titles.length - 1);
+            cell.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            cell.setOnClickListener(v -> {
+                toggles[idx].run();
+                boolean nv = !values[idx];
+                values[idx] = nv;
+                ((TextCheckCell) v).setChecked(nv);
+            });
+            cells[i] = cell;
+            layout.addView(cell, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        }
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle("个人资料页净化")
+                .setView(layout)
+                .setPositiveButton("完成", null)
+                .setOnDismissListener(d -> {
+                    NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateInterfaces,
+                            MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_CHAT_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS);
+                    rebuild();
+                })
+                .show();
+    }
+
         int minutes = start ? OtherFeatures.getDndStart() : OtherFeatures.getDndEnd();
         TimePickerDialog dialog = new TimePickerDialog(getParentActivity(), (view, hourOfDay, minute) -> {
             int value = hourOfDay * 60 + minute;
@@ -352,7 +412,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_REACTIONS, "隐藏消息回应", "隐藏消息气泡下方的回应数统计和回应按钮。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ALWAYS_SHOW_PAGEDOWN, "始终显示跳转最新消息按钮", "开启后聊天页右下角始终显示跳转到最新消息的悬浮按钮，不再仅在离开底部时出现。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CONFIRM_OPEN_LINK, "打开链接时确认", "默认关闭。开启后，打开链接前先弹窗确认并显示目标地址；若已启用应用内浏览器，可在弹窗中选择应用内或外部浏览器打开。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_PREMIUM_PROFILE, "屏蔽会员定制个人资料页", "默认关闭。开启后查看个人资料页时隐藏会员定制外观（资料颜色、背景表情、资料音乐、收藏礼物状态），恢复默认显示。"));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_PROFILE_SANITIZE, "个人资料页净化", profileSanitizeSummary()));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAME_BADGES, "隐藏昵称旁会员标识和定制emoji状态", "默认关闭。开启后隐藏昵称旁的会员星标和自定义emoji状态，已验证/官方标识保留。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
@@ -478,8 +538,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isAlwaysShowPagedownEnabled();
                 } else if (item.id == ID_CONFIRM_OPEN_LINK) {
                     checked = OtherFeatures.isConfirmOpenLinkEnabled();
-                } else if (item.id == ID_HIDE_PREMIUM_PROFILE) {
-                    checked = OtherFeatures.isHidePremiumProfileEnabled();
+                } else if (item.id == ID_PROFILE_SANITIZE) {
+                    return;
                 } else if (item.id == ID_SEND_ERROR_DIALOG) {
                     checked = OtherFeatures.isSendErrorDialogEnabled();
                 } else if (item.id == ID_STORY_DATE_IN_LIST) {

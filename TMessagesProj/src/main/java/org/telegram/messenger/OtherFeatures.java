@@ -61,6 +61,11 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_STORIES = "other_hide_profile_stories";
     public static final String KEY_STORIES_NO_BACKGROUND = "other_stories_no_background";
     public static final String KEY_HIDE_NAME_BADGES = "other_hide_name_badges";
+    public static final String KEY_HIDE_PROFILE_COLLECTIBLE_STATUS = "other_hide_profile_collectible_status";
+    public static final String KEY_HIDE_PROFILE_PREMIUM_COLORS = "other_hide_profile_premium_colors";
+    public static final String KEY_HIDE_PROFILE_BACKGROUND_EMOJI = "other_hide_profile_background_emoji";
+    public static final String KEY_HIDE_PROFILE_GIFTS = "other_hide_profile_gifts";
+    public static final String KEY_HIDE_PROFILE_TON_BALANCE = "other_hide_profile_ton_balance";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -639,6 +644,51 @@ public class OtherFeatures {
 
     public static void setHidePremiumProfileEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PREMIUM_PROFILE, value).apply();
+    }
+
+    private static boolean isProfileSanitizeEnabled(String key) {
+        SharedPreferences p = prefs();
+        return p.getBoolean(key, p.getBoolean(KEY_HIDE_PREMIUM_PROFILE, false));
+    }
+
+    public static boolean isHideProfileCollectibleStatus() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_COLLECTIBLE_STATUS);
+    }
+
+    public static void setHideProfileCollectibleStatus(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_COLLECTIBLE_STATUS, value).apply();
+    }
+
+    public static boolean isHideProfilePremiumColors() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_PREMIUM_COLORS);
+    }
+
+    public static void setHideProfilePremiumColors(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_PREMIUM_COLORS, value).apply();
+    }
+
+    public static boolean isHideProfileBackgroundEmoji() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_BACKGROUND_EMOJI);
+    }
+
+    public static void setHideProfileBackgroundEmoji(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_BACKGROUND_EMOJI, value).apply();
+    }
+
+    public static boolean isHideProfileGifts() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_GIFTS);
+    }
+
+    public static void setHideProfileGifts(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_GIFTS, value).apply();
+    }
+
+    public static boolean isHideProfileTonBalance() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_TON_BALANCE);
+    }
+
+    public static void setHideProfileTonBalance(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_TON_BALANCE, value).apply();
     }
 
     public static boolean isSendErrorDialogEnabled() {

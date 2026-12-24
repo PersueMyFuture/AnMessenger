@@ -6108,7 +6108,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         avatarContainer2.addView(storyView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
         giftsView = new ProfileGiftsView(context, currentAccount, getDialogId(), avatarContainer, avatarImage, resourcesProvider);
         giftsView.setBubbles(newDesign);
-        if (org.telegram.messenger.OtherFeatures.isHidePremiumProfileEnabled()) {
+        if (org.telegram.messenger.OtherFeatures.isHideProfileGifts()) {
             giftsView.setVisibility(View.GONE);
         }
         avatarContainer2.addView(giftsView, 0, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
@@ -11657,7 +11657,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         balanceDividerRow = -1;
         hasMusic = false;
         hasBalance = userId != 0 && userInfo != null && userInfo.wallet_card != null
-                && (imageUpdater == null || myProfile);
+                && (imageUpdater == null || myProfile) && !org.telegram.messenger.OtherFeatures.isHideProfileTonBalance();
 
         unblockRow = -1;
         joinRow = -1;
@@ -11687,7 +11687,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (!hasMedia && userInfo != null && userInfo.bot_info != null) {
             hasMedia = userInfo.bot_info.has_preview_medias;
         }
-        if (!hasMedia && (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0)) {
+        if (!hasMedia && (userInfo != null && userInfo.stargifts_count > 0 || chatInfo != null && chatInfo.stargifts_count > 0)
+                && !org.telegram.messenger.OtherFeatures.isHideProfileGifts()) {
             hasMedia = true;
         }
         if (!hasMedia && chatInfo != null) {
@@ -11703,7 +11704,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         if (userId != 0) {
             TLRPC.User user = getMessagesController().getUser(userId);
-            if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile) && !org.telegram.messenger.OtherFeatures.isHidePremiumProfileEnabled()) {
+            if (userInfo != null && userInfo.saved_music != null && (imageUpdater == null || myProfile)) {
                 hasMusic = true;
             }
 
@@ -12398,13 +12399,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
             avatarDrawable.setInfo(currentAccount, user);
             final TLRPC.EmojiStatus emojiStatus = getMessagesController().isSuspiciousPeer(user.id) ? null : user.emoji_status;
-            final boolean hidePremiumProfile = org.telegram.messenger.OtherFeatures.isHidePremiumProfileEnabled();
+            final boolean hideGifts = org.telegram.messenger.OtherFeatures.isHideProfileGifts();
+            final boolean hidePremiumColors = org.telegram.messenger.OtherFeatures.isHideProfilePremiumColors();
+            final boolean hideBackgroundEmoji = org.telegram.messenger.OtherFeatures.isHideProfileBackgroundEmoji();
+            final boolean hideCollectibleStatus = org.telegram.messenger.OtherFeatures.isHideProfileCollectibleStatus();
             if (giftsView != null) {
-                giftsView.setVisibility(hidePremiumProfile ? View.GONE : View.VISIBLE);
+                giftsView.setVisibility(hideGifts ? View.GONE : View.VISIBLE);
             }
 
             final MessagesController.PeerColor wasPeerColor = peerColor;
-            if (hidePremiumProfile) {
+            if (hidePremiumColors) {
                 peerColor = null;
             } else {
                 peerColor = MessagesController.PeerColor.fromCollectible(emojiStatus);
@@ -12418,7 +12422,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updatedPeerColor();
             }
             if (topView != null) {
-                if (hidePremiumProfile) {
+                if (hideBackgroundEmoji) {
                     topView.setBackgroundEmojiId(0, false, true);
                 } else {
                     topView.setBackgroundEmojiId(emojiStatus instanceof TLRPC.TL_emojiStatusCollectible ? ((TLRPC.TL_emojiStatusCollectible) emojiStatus).pattern_document_id : UserObject.getOnlyProfileEmojiId(user), emojiStatus instanceof TLRPC.TL_emojiStatusCollectible, true);
@@ -12427,7 +12431,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (ratingView != null) {
                 ratingView.updateColors(peerColor);
             }
-            setCollectibleGiftStatus(!hidePremiumProfile && emojiStatus instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) emojiStatus : null);
+            setCollectibleGiftStatus(!hideCollectibleStatus && emojiStatus instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) emojiStatus : null);
 
 
             final ImageLocation imageLocation = ImageLocation.getForUserOrChat(user, ImageLocation.TYPE_BIG);
@@ -12672,12 +12676,15 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 flagSecure.invalidate();
             }
 
-            final boolean hidePremiumProfile = org.telegram.messenger.OtherFeatures.isHidePremiumProfileEnabled();
+            final boolean hideGifts = org.telegram.messenger.OtherFeatures.isHideProfileGifts();
+            final boolean hidePremiumColors = org.telegram.messenger.OtherFeatures.isHideProfilePremiumColors();
+            final boolean hideBackgroundEmoji = org.telegram.messenger.OtherFeatures.isHideProfileBackgroundEmoji();
+            final boolean hideCollectibleStatus = org.telegram.messenger.OtherFeatures.isHideProfileCollectibleStatus();
             if (giftsView != null) {
-                giftsView.setVisibility(hidePremiumProfile ? View.GONE : View.VISIBLE);
+                giftsView.setVisibility(hideGifts ? View.GONE : View.VISIBLE);
             }
             final MessagesController.PeerColor wasPeerColor = peerColor;
-            if (hidePremiumProfile) {
+            if (hidePremiumColors) {
                 peerColor = null;
             } else {
                 peerColor = MessagesController.PeerColor.fromCollectible(chat.emoji_status);
@@ -12691,13 +12698,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updatedPeerColor();
             }
             if (topView != null) {
-                if (hidePremiumProfile) {
+                if (hideBackgroundEmoji) {
                     topView.setBackgroundEmojiId(0, false, true);
                 } else {
                     topView.setBackgroundEmojiId(ChatObject.getProfileEmojiId(chat), chat != null && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible, true);
                 }
             }
-            setCollectibleGiftStatus(!hidePremiumProfile && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) chat.emoji_status : null);
+            setCollectibleGiftStatus(!hideCollectibleStatus && chat.emoji_status instanceof TLRPC.TL_emojiStatusCollectible ? (TLRPC.TL_emojiStatusCollectible) chat.emoji_status : null);
 
             if (isTopic) {
                 topic = getMessagesController().getTopicsController().findTopic(chatId, topicId);

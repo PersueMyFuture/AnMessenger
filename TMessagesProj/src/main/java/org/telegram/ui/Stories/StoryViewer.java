@@ -295,6 +295,9 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     private void setLongPressed(boolean b) {
+        if (b && org.telegram.messenger.OtherFeatures.isStoriesTouch()) {
+            return;
+        }
         if (isLongpressed != b) {
             isLongpressed = b;
             if (b && !isInPinchToZoom) {
@@ -1097,7 +1100,8 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
                             delayedTapRunnable = () -> setInTouchMode(true);
                             AndroidUtilities.runOnUIThread(delayedTapRunnable, 150);
                         }
-                        if (allowIntercept && !keyboardVisible && !isRecording && !isInTextSelectionMode) {
+                        if (allowIntercept && !keyboardVisible && !isRecording && !isInTextSelectionMode
+                                && !org.telegram.messenger.OtherFeatures.isStoriesTouch()) {
                             AndroidUtilities.runOnUIThread(longPressRunnable, 400);
                         }
                     } else if (ev.getAction() == MotionEvent.ACTION_MOVE) {

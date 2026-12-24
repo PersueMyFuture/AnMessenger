@@ -1308,10 +1308,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             boolean divider = position != itemInners.size() - 1;
             holder.itemView.setTag(file);
             long date = file.file.lastModified();
-            String dateText = "";
-            if (OtherFeatures.isMediaListDateEnabled()) {
-                dateText = LocaleController.formatDateAudio(file.publishDate > 0 ? file.publishDate : date / 1000, true);
-            }
+            String dateText = LocaleController.formatDateAudio(file.publishDate > 0 ? file.publishDate : date / 1000, true);
 
             cell.setTextAndValueAndTypeAndThumb(file.messageType == MessageObject.TYPE_ROUND_VIDEO ? LocaleController.getString(R.string.AttachRound) : file.file.getName(), dateText, Utilities.getExtension(file.file.getName()), null, 0, divider);
             if (!animated) {

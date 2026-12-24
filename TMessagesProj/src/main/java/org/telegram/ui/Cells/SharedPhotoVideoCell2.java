@@ -105,6 +105,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
     AnimatedTextView.AnimatedTextDrawable viewsText = new AnimatedTextView.AnimatedTextDrawable(false, true, true);
     boolean drawDate;
     AnimatedTextView.AnimatedTextDrawable dateText = new AnimatedTextView.AnimatedTextDrawable(false, true, true);
+    private long cacheDate;
 
     private Text authorText;
 
@@ -302,6 +303,7 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
             viewsAlpha.set(0f, true);
             viewsText.setText("", false);
             drawDate = false;
+            cacheDate = 0;
             dateText.setText("", false);
             videoInfoLayot = null;
             showVideoLayout = false;
@@ -926,7 +928,9 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
 
     private void updateStoryDate(boolean animated) {
         String date = null;
-        if (isStory && currentMessageObject != null && currentMessageObject.storyItem != null && !isSearchingHashtag
+        if (style == STYLE_CACHE && cacheDate > 0 && org.telegram.messenger.OtherFeatures.isMediaListDateEnabled()) {
+            date = new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(cacheDate * 1000L));
+        } else if (isStory && currentMessageObject != null && currentMessageObject.storyItem != null && !isSearchingHashtag
                 && org.telegram.messenger.OtherFeatures.isStoryDateInListEnabled()) {
             date = new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(currentMessageObject.storyItem.date * 1000L));
         } else if (!isStory && currentMessageObject != null && currentMessageObject.messageOwner != null
@@ -936,6 +940,13 @@ public class SharedPhotoVideoCell2 extends FrameLayout {
         drawDate = !TextUtils.isEmpty(date);
         dateText.setText(drawDate ? date : "", animated);
         invalidate();
+    }
+
+    public void setCacheDate(long dateSeconds) {
+        if (cacheDate != dateSeconds) {
+            cacheDate = dateSeconds;
+            updateStoryDate(true);
+        }
     }
 
     public void updateViews() {

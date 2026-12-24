@@ -143,16 +143,32 @@ public class GithubUpdateHelper {
     private static UpdateInfo fetchFromAtom(String pkg) {
         String[] prefixes = {"https://ghproxy.homeboyc.cn/", "https://github.akams.cn/", "https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
         String path = "https://github.com/PersueMyFuture/AnMessenger/releases.atom";
-        for (String prefix : prefixes) {
+        SharedPreferences p = prefs();
+        long now = System.currentTimeMillis();
+        java.util.HashSet<Integer> skipped = new java.util.HashSet<>();
+        if (now - p.getLong("atom_skip_time", 0L) < 120000L) {
+            String saved = p.getString("atom_skip_mirrors", "");
+            if (!TextUtils.isEmpty(saved)) {
+                for (String part : saved.split(",")) {
+                    try { int idx = Integer.parseInt(part.trim()); if (idx >= 0 && idx < prefixes.length) skipped.add(idx); } catch (Throwable ignore) {}
+                }
+            }
+        }
+        if (skipped.size() >= prefixes.length) skipped.clear();
+        java.util.ArrayList<Integer> failed = new java.util.ArrayList<>();
+        for (int i = 0; i < prefixes.length; i++) {
+            if (skipped.contains(i)) continue;
+            String prefix = prefixes[i];
             try {
                 HttpURLConnection conn = (HttpURLConnection) new URL(prefix + path).openConnection();
                 conn.setConnectTimeout(3500);
                 conn.setReadTimeout(3500);
                 conn.setInstanceFollowRedirects(true);
                 conn.setRequestProperty("User-Agent", "TelegramAndroid");
-                if (conn.getResponseCode() != 200) { conn.disconnect(); continue; }
+                if (conn.getResponseCode() != 200) { conn.disconnect(); failed.add(i); continue; }
                 String xml = readAll(conn.getInputStream());
                 conn.disconnect();
+                if (xml == null || !xml.contains("<feed") || !xml.contains("<entry")) { failed.add(i); continue; }
                 Matcher em = Pattern.compile("<entry>([\\s\\S]*?)</entry>").matcher(xml);
                 UpdateInfo best = null;
                 while (em.find()) {
@@ -174,12 +190,38 @@ public class GithubUpdateHelper {
                     if (!entryContent.isEmpty()) info.body = stripHtml(entryContent);
                     best = info;
                 }
-                if (best != null) return best;
+                if (best != null) {
+                    saveAtomSkipped(p, now, failed);
+                    return best;
+                }
+                failed.add(i);
             } catch (Throwable e) {
                 FileLog.e(e);
+                failed.add(i);
             }
         }
+        saveAtomSkipped(p, now, failed);
         return null;
+    }
+
+    private static void saveAtomSkipped(SharedPreferences p, long now, java.util.ArrayList<Integer> failed) {
+        if (failed.isEmpty()) return;
+        java.util.HashSet<Integer> all = new java.util.HashSet<>(failed);
+        if (now - p.getLong("atom_skip_time", 0L) < 120000L) {
+            String saved = p.getString("atom_skip_mirrors", "");
+            if (!TextUtils.isEmpty(saved)) {
+                for (String part : saved.split(",")) {
+                    try { all.add(Integer.parseInt(part.trim())); } catch (Throwable ignore) {}
+                }
+            }
+        }
+        StringBuilder sb = new StringBuilder();
+        for (Integer idx : all) {
+            if (idx < 0 || idx > 10) continue;
+            if (sb.length() > 0) sb.append(',');
+            sb.append(idx);
+        }
+        p.edit().putLong("atom_skip_time", now).putString("atom_skip_mirrors", sb.toString()).apply();
     }
 
     private static UpdateInfo fetchFromJsDelivr(String pkg) {
@@ -379,12 +421,14 @@ public class GithubUpdateHelper {
                     if (left <= 0) break;
                     try { t.join(left); } catch (Throwable ignore) {}
                 }
-                int best = candidates.get(0);
-                for (int i = 1; i < candidates.size(); i++) {
-                    int idx = candidates.get(i);
-                    if (speeds[idx] > speeds[best]) best = idx;
+                int best = -1;
+                for (Integer idx : candidates) {
+                    if (speeds[idx] > 0 && (best == -1 || speeds[idx] > speeds[best])) best = idx;
                 }
-                skipped.add(best);
+                if (best == -1) best = candidates.get(0);
+                for (Integer idx : candidates) {
+                    if (speeds[idx] <= 0) skipped.add(idx);
+                }
                 if (skipped.size() >= mirrors.length) {
                     skipped.clear();
                 }
@@ -416,14 +460,31 @@ public class GithubUpdateHelper {
             conn.connect();
             int code = conn.getResponseCode();
             if (code != 200 && code != 206) return -1;
+            String contentType = conn.getContentType();
+            if (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).contains("text/html")) return -1;
+            long contentLength = -1L;
+            try {
+                String cl = conn.getHeaderField("Content-Length");
+                if (cl != null) contentLength = Long.parseLong(cl.trim());
+            } catch (Throwable ignore) {}
+            if (contentLength > 0 && contentLength < 1048576L) return -1;
             long start = System.nanoTime();
             InputStream in = conn.getInputStream();
             byte[] buf = new byte[8192];
             long total = 0;
             long deadline = System.currentTimeMillis() + 2500;
+            boolean first = true;
             while (total < 524288 && System.currentTimeMillis() < deadline) {
                 int n = in.read(buf);
                 if (n <= 0) break;
+                if (first) {
+                    first = false;
+                    String head = new String(buf, 0, Math.min(n, 256), java.nio.charset.StandardCharsets.UTF_8).trim().toLowerCase(java.util.Locale.ROOT);
+                    if (head.startsWith("<!doctype html") || head.startsWith("<html") || head.contains("just a moment") || head.contains("attention required")) {
+                        in.close();
+                        return -1;
+                    }
+                }
                 total += n;
             }
             in.close();

@@ -19,6 +19,8 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.ActionBar.ThemeBind;
@@ -43,6 +45,9 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
     LinearLayout linearLayout;
     CachedMediaLayout cachedMediaLayout;
     long dialogId;
+    private ActionBarMenuSubItem sortSizeItem;
+    private ActionBarMenuSubItem sortDownloadItem;
+    private ActionBarMenuSubItem sortPublishItem;
 
     private final CacheModel cacheModel;
 
@@ -314,9 +319,39 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
         }
     }
 
+    private void updateSortMenu() {
+        int mode = CacheModel.getSortMode();
+        if (sortSizeItem != null) sortSizeItem.setChecked(mode == CacheModel.SORT_MODE_SIZE);
+        if (sortDownloadItem != null) sortDownloadItem.setChecked(mode == CacheModel.SORT_MODE_DOWNLOAD);
+        if (sortPublishItem != null) sortPublishItem.setChecked(mode == CacheModel.SORT_MODE_PUBLISH);
+    }
+
     @Override
     public void onViewCreated(FrameLayout containerView) {
         super.onViewCreated(containerView);
+        if (actionBar != null) {
+            ActionBarMenuItem sortItem = actionBar.createMenu().addItem(9, R.drawable.ic_ab_other);
+            sortSizeItem = sortItem.addSubItem(10, 0, "按大小排序", true);
+            sortDownloadItem = sortItem.addSubItem(11, 0, "按下载时间排序", true);
+            sortPublishItem = sortItem.addSubItem(12, 0, "按发布时间排序", true);
+            updateSortMenu();
+            actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
+                @Override
+                public void onItemClick(int id) {
+                    if (id == -1) {
+                        dismiss();
+                    } else if (id == 10 || id == 11 || id == 12) {
+                        int mode = id == 10 ? CacheModel.SORT_MODE_SIZE : (id == 11 ? CacheModel.SORT_MODE_DOWNLOAD : CacheModel.SORT_MODE_PUBLISH);
+                        CacheModel.setSortMode(mode);
+                        cacheModel.sortByCurrentMode();
+                        updateSortMenu();
+                        if (cachedMediaLayout != null) {
+                            cachedMediaLayout.update();
+                        }
+                    }
+                }
+            });
+        }
         recyclerListView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {

@@ -14,6 +14,7 @@ import android.graphics.drawable.ColorDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.MotionEvent;
@@ -72,7 +73,10 @@ import org.telegram.ui.Stories.StoriesListPlaceProvider;
 import org.telegram.utils.glass.GlassEngine;
 
 import java.io.File;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Date;
+import java.util.Locale;
 import java.util.Objects;
 
 public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, NestedSizeNotifierLayout.ChildLayout {
@@ -86,6 +90,21 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     private static final int VIEW_TYPE_CHAT = 1;
     private static final int VIEW_TYPE_FILE_ENTRY = 2;
+    private static final int VIEW_TYPE_MONTH = 3;
+
+    private static String formatMonthKey(long dateSeconds) {
+        return new SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(new Date(dateSeconds * 1000L));
+    }
+
+    private static String formatMonthTitle(long dateSeconds) {
+        return new SimpleDateFormat("yyyy年M月", Locale.getDefault()).format(new Date(dateSeconds * 1000L));
+    }
+
+    private static long getFileDate(CacheModel.FileInfo file) {
+        if (file == null) return 0L;
+        if (file.publishDate > 0) return file.publishDate;
+        return file.file != null ? file.file.lastModified() / 1000L : 0L;
+    }
     private final LinearLayout actionModeLayout;
     private final ImageView closeButton;
     private final BackDrawable backDrawable;
@@ -204,6 +223,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     public void onItemClick(View view, int position) {
                         BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                         ItemInner itemInner = adapter.itemInners.get(position);
+                        if (itemInner == null || itemInner.file == null) {
+                            return;
+                        }
                         //if (cacheModel.getSelectedFiles() == 0) {
                         if (view instanceof SharedPhotoVideoCell2) {
                             boolean isStory = ((MediaAdapter) adapter).isStories;
@@ -229,6 +251,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 recyclerListView.setOnItemLongClickListener((view, position, x, y) -> {
                     BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                     ItemInner itemInner = adapter.itemInners.get(position);
+                    if (itemInner == null || itemInner.file == null) {
+                        return true;
+                    }
                     if (view instanceof CacheCell || view instanceof SharedPhotoVideoCell2) {
                         ActionBarPopupWindow.ActionBarPopupWindowLayout popupWindowLayout = new ActionBarPopupWindow.ActionBarPopupWindowLayout(getContext());
                         if (view instanceof SharedPhotoVideoCell2) {
@@ -298,7 +323,19 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 RecyclerListView recyclerListView = getPageListView(view);
                 recyclerListView.setAdapter(pages.get(position).adapter);
                 if (pages.get(position).type == PAGE_TYPE_MEDIA || pages.get(position).type == PAGE_TYPE_STORIES) {
-                    recyclerListView.setLayoutManager(new GridLayoutManager(view.getContext(), 3));
+                    GridLayoutManager gridLayoutManager = new GridLayoutManager(view.getContext(), 3);
+                    gridLayoutManager.setSpanSizeLookup(new GridLayoutManager.SpanSizeLookup() {
+                        @Override
+                        public int getSpanSize(int pos) {
+                            BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
+                            if (adapter != null && pos >= 0 && pos < adapter.itemInners.size()
+                                    && adapter.itemInners.get(pos).viewType == VIEW_TYPE_MONTH) {
+                                return 3;
+                            }
+                            return 1;
+                        }
+                    });
+                    recyclerListView.setLayoutManager(gridLayoutManager);
                 } else {
                     recyclerListView.setLayoutManager(new LinearLayoutManager(view.getContext()));
                 }
@@ -362,9 +399,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             placeProvider = new BasePlaceProvider();
         }
         placeProvider.setRecyclerListView(recyclerListView);
-        int p = adapter.itemInners.indexOf(itemInner);
+        int p = adapter.getFileIndex(itemInner);
         if (p >= 0) {
-            PhotoViewer.getInstance().openPhotoForSelect(mediaAdapter.getPhotos(), adapter.itemInners.indexOf(itemInner), PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
+            PhotoViewer.getInstance().openPhotoForSelect(mediaAdapter.getPhotos(), p, PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
         }
     }
 
@@ -406,9 +443,13 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     private SharedPhotoVideoCell2 getCellForIndex(int index) {
         RecyclerListView listView = getListView();
+        int adapterPosition = index;
+        if (listView != null && listView.getAdapter() instanceof MediaAdapter) {
+            adapterPosition = ((MediaAdapter) listView.getAdapter()).getAdapterPositionForFileIndex(index);
+        }
         for (int i = 0; i < listView.getChildCount(); i++) {
             View child = listView.getChildAt(i);
-            if (listView.getChildAdapterPosition(child) == index && child instanceof SharedPhotoVideoCell2) {
+            if (listView.getChildAdapterPosition(child) == adapterPosition && child instanceof SharedPhotoVideoCell2) {
                 return (SharedPhotoVideoCell2) child;
             }
         }
@@ -712,6 +753,29 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             super(type);
         }
 
+        int getFileIndex(ItemInner target) {
+            int idx = 0;
+            for (ItemInner it : itemInners) {
+                if (it.viewType == VIEW_TYPE_FILE_ENTRY) {
+                    if (it == target) return idx;
+                    idx++;
+                }
+            }
+            return -1;
+        }
+
+        int getAdapterPositionForFileIndex(int fileIndex) {
+            if (fileIndex < 0) return -1;
+            int idx = 0;
+            for (int i = 0; i < itemInners.size(); i++) {
+                if (itemInners.get(i).viewType == VIEW_TYPE_FILE_ENTRY) {
+                    if (idx == fileIndex) return i;
+                    idx++;
+                }
+            }
+            return -1;
+        }
+
         @Override
         void update() {
             oldItems.clear();
@@ -731,8 +795,18 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     files = cacheModel.stories;
                 }
                 if (files != null) {
+                    String lastMonth = null;
                     for (int i = 0; i < files.size(); i++) {
-                        itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, files.get(i)));
+                        CacheModel.FileInfo file = files.get(i);
+                        long dateSeconds = getFileDate(file);
+                        if (dateSeconds > 0) {
+                            String monthKey = formatMonthKey(dateSeconds);
+                            if (!TextUtils.equals(lastMonth, monthKey)) {
+                                itemInners.add(new ItemInner(VIEW_TYPE_MONTH, monthKey, formatMonthTitle(dateSeconds)));
+                                lastMonth = monthKey;
+                            }
+                        }
+                        itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, file));
                     }
                 }
             }
@@ -749,6 +823,8 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         CacheControlActivity.DialogFileEntities entities;
         CacheModel.FileInfo file;
+        String monthKey;
+        String monthTitle;
 
         public ItemInner(int viewType, CacheControlActivity.DialogFileEntities entities) {
             super(viewType, true);
@@ -758,6 +834,12 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         public ItemInner(int viewType, CacheModel.FileInfo file) {
             super(viewType, true);
             this.file = file;
+        }
+
+        public ItemInner(int viewType, String monthKey, String monthTitle) {
+            super(viewType, true);
+            this.monthKey = monthKey;
+            this.monthTitle = monthTitle;
         }
 
         @Override
@@ -771,6 +853,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 if (viewType == VIEW_TYPE_FILE_ENTRY && file != null && itemInner.file != null) {
                     return Objects.equals(file.file, itemInner.file.file);
+                }
+                if (viewType == VIEW_TYPE_MONTH) {
+                    return Objects.equals(monthKey, itemInner.monthKey);
                 }
                 return false;
             }
@@ -795,13 +880,18 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             super.update();
             photoEntries.clear();
             for (int i = 0; i < itemInners.size(); i++) {
-                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, itemInners.get(i).file.file.getPath(), 0, itemInners.get(i).file.type == TYPE_VIDEOS, 0, 0, 0));
+                CacheModel.FileInfo file = itemInners.get(i).file;
+                if (file == null) continue;
+                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, file.file.getPath(), 0, file.type == TYPE_VIDEOS, 0, 0, 0));
             }
         }
 
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_TYPE_MONTH) {
+                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+            }
             if (sharedResources == null) {
                 sharedResources = new SharedPhotoVideoCell2.SharedResources(parent.getContext(), null);
             }
@@ -821,6 +911,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
+                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                return;
+            }
             if (thumb == null) {
                 thumb = new CombinedDrawable(new ColorDrawable(Theme.getColor(Theme.key_chat_attachPhotoBackground)), Theme.chat_attachEmptyDrawable);
                 thumb.setFullsize(true);
@@ -847,6 +941,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 cell.imageReceiver.setImage(ImageLocation.getForPath("thumb://" + 0 + ":" + file.file.getAbsolutePath()), size + "_" + size, thumb, null, null, 0);
                 cell.setVideoText(AndroidUtilities.formatFileSize(file.size), false);
             }
+            cell.setCacheDate(getFileDate(file));
             cell.setChecked(cacheModel.isSelected(file), animated);
         }
 
@@ -874,13 +969,18 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             super.update();
             photoEntries.clear();
             for (int i = 0; i < itemInners.size(); i++) {
-                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, itemInners.get(i).file.file.getPath(), 0, itemInners.get(i).file.type == TYPE_VIDEOS, 0, 0, 0));
+                CacheModel.FileInfo file = itemInners.get(i).file;
+                if (file == null) continue;
+                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, file.file.getPath(), 0, file.type == TYPE_VIDEOS, 0, 0, 0));
             }
         }
 
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_TYPE_MONTH) {
+                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+            }
             CacheCell cacheCell = new CacheCell(parent.getContext()) {
                 @Override
                 public void onCheckBoxPressed() {
@@ -896,6 +996,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
+                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                return;
+            }
             CacheCell cacheCell = (CacheCell) holder.itemView;
             SharedDocumentCell cell = (SharedDocumentCell) cacheCell.container.getChildAt(0);
             CacheModel.FileInfo file = itemInners.get(position).file;
@@ -934,6 +1038,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_TYPE_MONTH) {
+                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+            }
             CacheCell cacheCell = new CacheCell(parent.getContext()) {
                 @Override
                 public void onCheckBoxPressed() {
@@ -955,6 +1062,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
+                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                return;
+            }
             CacheCell cacheCell = (CacheCell) holder.itemView;
             SharedAudioCell cell = (SharedAudioCell) cacheCell.container.getChildAt(0);
             CacheModel.FileInfo fileInfo = itemInners.get(position).file;
@@ -973,8 +1084,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         public ArrayList<MessageObject> createPlaylist() {
             ArrayList<MessageObject> playlist = new ArrayList<>();
             for (int i = 0; i < itemInners.size(); i++) {
-                checkMessageObjectForAudio(itemInners.get(i).file, i);
-                playlist.add(itemInners.get(i).file.messageObject);
+                CacheModel.FileInfo info = itemInners.get(i).file;
+                if (info == null) continue;
+                checkMessageObjectForAudio(info, i);
+                playlist.add(info.messageObject);
             }
             return playlist;
         }
@@ -1064,7 +1177,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (recyclerListView != null && ((BaseAdapter)recyclerListView.getAdapter()).type == pageType) {
                 BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                 for (int k = 0; k < adapter.itemInners.size(); k++) {
-                    if (adapter.itemInners.get(k).file == fileInfo) {
+                    if (adapter.itemInners.get(k).file == fileInfo && fileInfo != null) {
                         adapter.notifyItemChanged(k);
                         break;
                     }
@@ -1127,12 +1240,19 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            if (viewType == VIEW_TYPE_MONTH) {
+                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+            }
             SharedDocumentCell cell = new SharedDocumentCell(parent.getContext(), SharedDocumentCell.VIEW_TYPE_DEFAULT, null);
             return new RecyclerListView.Holder(cell);
         }
 
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
+                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                return;
+            }
             SharedDocumentCell cell = (SharedDocumentCell) holder.itemView;
             CacheModel.FileInfo file = itemInners.get(position).file;
             boolean animated = file == cell.getTag();
@@ -1140,6 +1260,17 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             cell.setTextAndValueAndTypeAndThumb(file.file.getName(), AndroidUtilities.formatFileSize(file.size), Utilities.getExtension(file.file.getName()), null, 0, true);
             cell.setPhoto(file.file.getPath());
             cell.setChecked(cacheModel.isSelected(file), animated);
+        }
+    }
+
+    private class MonthHeaderCell extends TextView {
+        public MonthHeaderCell(Context context) {
+            super(context);
+            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            setTypeface(AndroidUtilities.bold());
+            setPadding(dp(16), dp(12), dp(16), dp(6));
+            setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
+            ThemeBind.textColor(this, Theme.key_windowBackgroundWhiteGrayText2);
         }
     }
 

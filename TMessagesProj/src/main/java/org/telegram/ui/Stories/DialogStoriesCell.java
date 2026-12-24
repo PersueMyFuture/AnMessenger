@@ -2178,14 +2178,8 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
         if (statusDrawable == null || actionBar == null) {
             return;
         }
-        if (OtherFeatures.isHideNameBadges()) {
-            statusDrawable.set((Drawable) null, animated);
-            statusDrawable.setParticles(false, animated);
-            emojiStatusView.invalidate();
-            return;
-        }
-        Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);
-        if (emojiStatusId != null) {
+        Long emojiStatusId = user != null ? UserObject.getEmojiStatusDocumentId(user) : null;
+        if (!OtherFeatures.isHideNameBadges() && emojiStatusId != null) {
             final boolean isCollectible = user.emoji_status instanceof TLRPC.TL_emojiStatusCollectible;
             statusDrawable.set(emojiStatusId, animated);
             statusDrawable.setParticles(isCollectible, animated);

@@ -12549,8 +12549,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     nameTextViewRightDrawable2ContentDescription = null;
                 }
                 if (hideNameBadges) {
-                    nameTextView.setRightDrawable(null);
-                    nameTextViewRightDrawableContentDescription = null;
+                    if (user != null && getMessagesController().isPremiumUser(user)) {
+                        rightIconIsPremium = true;
+                        nameTextView.setRightDrawable(getEmojiStatusDrawable(null, true, true));
+                        nameTextViewRightDrawableContentDescription = LocaleController.getString(R.string.AccDescrPremium);
+                    } else {
+                        nameTextView.setRightDrawable(null);
+                        nameTextViewRightDrawableContentDescription = null;
+                    }
                 } else if (user != null && !MessagesController.isSupportUser(user) && DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {
                     rightIconIsStatus = true;
                     nameTextView.setRightDrawable(getEmojiStatusDrawable(emojiStatus, true, true));

@@ -17308,6 +17308,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
     private Object getAuthorStatus() {
         if (OtherFeatures.isHideNameBadges()) {
+            if (currentUser != null && currentUser.premium) {
+                return ContextCompat.getDrawable(ApplicationLoader.applicationContext, R.drawable.msg_premium_liststar).mutate();
+            }
             return null;
         }
         if (currentUser != null) {

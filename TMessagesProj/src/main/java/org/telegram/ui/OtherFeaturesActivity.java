@@ -413,7 +413,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ALWAYS_SHOW_PAGEDOWN, "始终显示跳转最新消息按钮", "开启后聊天页右下角始终显示跳转到最新消息的悬浮按钮，不再仅在离开底部时出现。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CONFIRM_OPEN_LINK, "打开链接时确认", "默认关闭。开启后，打开链接前先弹窗确认并显示目标地址；若已启用应用内浏览器，可在弹窗中选择应用内或外部浏览器打开。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_PROFILE_SANITIZE, "个人资料页净化", profileSanitizeSummary()));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAME_BADGES, "隐藏昵称旁会员标识和定制emoji状态", "默认关闭。开启后隐藏昵称旁的会员星标和自定义emoji状态，已验证/官方标识保留。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAME_BADGES, "昵称旁定制emoji替换为会员星号", "默认关闭。开启后昵称旁的自定义emoji状态替换为会员星号标识，会员星标正常显示，已验证/官方标识保留。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));

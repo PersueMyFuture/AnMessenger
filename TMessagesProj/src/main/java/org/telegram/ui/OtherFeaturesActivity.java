@@ -309,6 +309,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (OtherFeatures.isHideProfileBackgroundEmoji()) count++;
         if (OtherFeatures.isHideProfileGifts()) count++;
         if (OtherFeatures.isHideProfileTonBalance()) count++;
+        if (OtherFeatures.isHideProfileMusic()) count++;
         return count == 0 ? "未启用" : "已启用 " + count + " 项";
     }
 
@@ -316,7 +317,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (getParentActivity() == null) {
             return;
         }
-        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额"};
+        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额", "资料音乐"};
         LinearLayout layout = new LinearLayout(getParentActivity());
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
@@ -326,14 +327,16 @@ public class OtherFeaturesActivity extends BaseFragment {
                 () -> OtherFeatures.setHideProfilePremiumColors(!OtherFeatures.isHideProfilePremiumColors()),
                 () -> OtherFeatures.setHideProfileBackgroundEmoji(!OtherFeatures.isHideProfileBackgroundEmoji()),
                 () -> OtherFeatures.setHideProfileGifts(!OtherFeatures.isHideProfileGifts()),
-                () -> OtherFeatures.setHideProfileTonBalance(!OtherFeatures.isHideProfileTonBalance())
+                () -> OtherFeatures.setHideProfileTonBalance(!OtherFeatures.isHideProfileTonBalance()),
+                () -> OtherFeatures.setHideProfileMusic(!OtherFeatures.isHideProfileMusic())
         };
         final boolean[] values = new boolean[] {
                 OtherFeatures.isHideProfileCollectibleStatus(),
                 OtherFeatures.isHideProfilePremiumColors(),
                 OtherFeatures.isHideProfileBackgroundEmoji(),
                 OtherFeatures.isHideProfileGifts(),
-                OtherFeatures.isHideProfileTonBalance()
+                OtherFeatures.isHideProfileTonBalance(),
+                OtherFeatures.isHideProfileMusic()
         };
         for (int i = 0; i < titles.length; i++) {
             final int idx = i;

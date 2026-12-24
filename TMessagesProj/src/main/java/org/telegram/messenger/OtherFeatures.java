@@ -66,6 +66,7 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_BACKGROUND_EMOJI = "other_hide_profile_background_emoji";
     public static final String KEY_HIDE_PROFILE_GIFTS = "other_hide_profile_gifts";
     public static final String KEY_HIDE_PROFILE_TON_BALANCE = "other_hide_profile_ton_balance";
+    public static final String KEY_HIDE_PROFILE_MUSIC = "other_hide_profile_music";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -689,6 +690,14 @@ public class OtherFeatures {
 
     public static void setHideProfileTonBalance(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_TON_BALANCE, value).apply();
+    }
+
+    public static boolean isHideProfileMusic() {
+        return prefs().getBoolean(KEY_HIDE_PROFILE_MUSIC, false);
+    }
+
+    public static void setHideProfileMusic(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_MUSIC, value).apply();
     }
 
     public static boolean isSendErrorDialogEnabled() {

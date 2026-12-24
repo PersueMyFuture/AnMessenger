@@ -221,6 +221,10 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
     private static final int sort_download_id = 11;
     private static final int sort_publish_id = 12;
     private static final int sort_gap_id = 13;
+    private static final int media_filter_all_id = 20;
+    private static final int media_filter_photo_id = 21;
+    private static final int media_filter_video_id = 22;
+    private static final int media_filter_gap_id = 23;
     private boolean loadingDialogs;
     private SiblingRecyclerPagerLayout scrollCoordinator;
 
@@ -229,6 +233,17 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
     private ActionBarMenuSubItem sortSizeItem;
     private ActionBarMenuSubItem sortDownloadItem;
     private ActionBarMenuSubItem sortPublishItem;
+    private ActionBarMenuSubItem mediaFilterAllItem;
+    private ActionBarMenuSubItem mediaFilterPhotoItem;
+    private ActionBarMenuSubItem mediaFilterVideoItem;
+
+    private void updateMediaFilterMenu() {
+        int filter = cachedMediaLayout != null ? cachedMediaLayout.getMediaFilter() : 0;
+        if (mediaFilterAllItem != null) mediaFilterAllItem.setChecked(filter == 0);
+        if (mediaFilterPhotoItem != null) mediaFilterPhotoItem.setChecked(filter == 1);
+        if (mediaFilterVideoItem != null) mediaFilterVideoItem.setChecked(filter == 2);
+    }
+
     private void updateSortMenu() {
         int mode = CacheModel.getSortMode();
         if (sortSizeItem != null) {
@@ -1260,6 +1275,12 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     clearDatabase(false);
                 } else if (id == reset_database_id) {
                     clearDatabase(true);
+                } else if (id == media_filter_all_id || id == media_filter_photo_id || id == media_filter_video_id) {
+                    int filter = id == media_filter_photo_id ? 1 : (id == media_filter_video_id ? 2 : 0);
+                    if (cachedMediaLayout != null) {
+                        cachedMediaLayout.setMediaFilter(filter);
+                    }
+                    updateMediaFilterMenu();
                 } else if (id == sort_size_id || id == sort_download_id || id == sort_publish_id) {
                     int mode = id == sort_size_id ? CacheModel.SORT_MODE_SIZE : (id == sort_download_id ? CacheModel.SORT_MODE_DOWNLOAD : CacheModel.SORT_MODE_PUBLISH);
                     CacheModel.setSortMode(mode);
@@ -1284,6 +1305,11 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         sortPublishItem = otherItem.addSubItem(sort_publish_id, 0, "按发布时间排序", true);
         otherItem.addGap(sort_gap_id);
         updateSortMenu();
+        mediaFilterAllItem = otherItem.addSubItem(media_filter_all_id, 0, "全部媒体", true);
+        mediaFilterPhotoItem = otherItem.addSubItem(media_filter_photo_id, 0, "仅图片", true);
+        mediaFilterVideoItem = otherItem.addSubItem(media_filter_video_id, 0, "仅视频", true);
+        otherItem.addGap(media_filter_gap_id);
+        updateMediaFilterMenu();
         clearDatabaseItem = otherItem.addSubItem(clear_database_id, R.drawable.msg_delete, LocaleController.getString(R.string.ClearLocalDatabase));
         clearDatabaseItem.setIconColor(Theme.getColor(Theme.key_text_RedRegular));
         clearDatabaseItem.setTextColor(Theme.getColor(Theme.key_text_RedBold));
@@ -1638,6 +1664,10 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         for (CacheModel.FileInfo fileInfo : filesToRemove) {
             this.cacheModel.onFileDeleted(fileInfo);
         }
+        if (cachedMediaLayout != null) {
+            cachedMediaLayout.update();
+        }
+        updateRows();
 
         final Bulletin b = BulletinFactory.of(this).createSimpleBulletin(R.raw.ic_delete, formatString(R.string.CacheWasCleared, AndroidUtilities.formatFileSize(totalSizeBefore - totalSize)));
         b.hideAfterBottomSheet = false;

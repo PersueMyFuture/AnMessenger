@@ -76,6 +76,7 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -126,6 +127,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private int listPaddingTop;
     private int listPaddingBottom;
     private final SiblingRecyclerPagerLayout scrollCoordinator;
+    private int mediaFilter;
 
     /** Creates the legacy embedded layout used by bottom sheets and existing callers. */
     public CachedMediaLayout(@NonNull Context context, BaseFragment parentFragment, GlassEngine glassEngine) {
@@ -208,6 +210,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 itemAnimator.setDelayAnimations(false);
                 itemAnimator.setSupportsChangeAnimations(false);
                 recyclerListView.setClipToPadding(false);
+                recyclerListView.setVerticalScrollBarEnabled(true);
+                recyclerListView.setScrollbarFadingEnabled(false);
+                recyclerListView.setScrollBarStyle(View.SCROLLBARS_INSIDE_OVERLAY);
                 if (viewType != PAGE_TYPE_MEDIA && viewType != PAGE_TYPE_STORIES && glassEngine != null) {
                     recyclerListView.setSections(false);
                 }
@@ -223,7 +228,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     public void onItemClick(View view, int position) {
                         BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                         ItemInner itemInner = adapter.itemInners.get(position);
-                        if (itemInner == null || itemInner.file == null) {
+                        if (itemInner == null || itemInner.viewType == VIEW_TYPE_MONTH) {
                             return;
                         }
                         //if (cacheModel.getSelectedFiles() == 0) {
@@ -251,7 +256,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 recyclerListView.setOnItemLongClickListener((view, position, x, y) -> {
                     BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                     ItemInner itemInner = adapter.itemInners.get(position);
-                    if (itemInner == null || itemInner.file == null) {
+                    if (itemInner == null || itemInner.viewType == VIEW_TYPE_MONTH) {
                         return true;
                     }
                     if (view instanceof CacheCell || view instanceof SharedPhotoVideoCell2) {
@@ -315,7 +320,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     return true;
                 });
 
-                return scrollCoordinator == null ? recyclerListView : new PageView(context, recyclerListView);
+                return new PageView(context, recyclerListView);
             }
 
             @Override
@@ -341,6 +346,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 recyclerListView.setTag(pages.get(position).type);
                 view.setTag(pages.get(position).type);
+                if (view instanceof PageView) {
+                    ((PageView) view).list.post(((PageView) view)::updateSticky);
+                }
                 if (scrollCoordinator != null) {
                     ((RecyclerPagerView) viewPagerFixed).onPageBound(view);
                 }
@@ -456,6 +464,16 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return null;
     }
 
+    public int getMediaFilter() {
+        return mediaFilter;
+    }
+
+    public void setMediaFilter(int filter) {
+        if (mediaFilter == filter) return;
+        mediaFilter = filter;
+        update();
+    }
+
     public void setCacheModel(CacheModel cacheModel) {
         this.cacheModel = cacheModel;
         update();
@@ -557,6 +575,12 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 pages.get(i).adapter.update();
             }
         }
+        for (int i = 0; i < viewPagerFixed.getViewPages().length; i++) {
+            View pg = viewPagerFixed.getViewPages()[i];
+            if (pg instanceof PageView) {
+                ((PageView) pg).list.post(((PageView) pg)::updateSticky);
+            }
+        }
         if (scrollCoordinator != null) {
             scrollCoordinator.onPagerChanged();
         }
@@ -621,8 +645,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 //        return actionModeLayout.getVisibility() == View.VISIBLE;
 //    }
 
-    private static final class PageView extends FrameLayout {
+    private final class PageView extends FrameLayout {
         final RecyclerListView list;
+        final MonthHeaderCell stickyHeader;
 
         PageView(Context context, RecyclerListView list) {
             super(context);
@@ -631,6 +656,55 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             setClipToPadding(false);
             setLayoutParams(new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
             addView(list, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            stickyHeader = new MonthHeaderCell(context);
+            stickyHeader.setVisibility(View.GONE);
+            stickyHeader.setClickable(true);
+            addView(stickyHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+            list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                    updateSticky();
+                }
+            });
+            list.post(this::updateSticky);
+        }
+
+        void updateSticky() {
+            if (!(list.getAdapter() instanceof BaseFilesAdapter)) {
+                stickyHeader.setVisibility(View.GONE);
+                return;
+            }
+            BaseFilesAdapter adapter = (BaseFilesAdapter) list.getAdapter();
+            RecyclerView.LayoutManager lm = list.getLayoutManager();
+            int first = RecyclerView.NO_POSITION;
+            if (lm instanceof LinearLayoutManager) {
+                first = ((LinearLayoutManager) lm).findFirstVisibleItemPosition();
+            }
+            if (first == RecyclerView.NO_POSITION || first >= adapter.itemInners.size()) {
+                stickyHeader.setVisibility(View.GONE);
+                return;
+            }
+            int monthPos = -1;
+            for (int i = Math.min(first, adapter.itemInners.size() - 1); i >= 0; i--) {
+                if (adapter.itemInners.get(i).viewType == VIEW_TYPE_MONTH) {
+                    monthPos = i;
+                    break;
+                }
+            }
+            if (monthPos < 0 || lm == null) {
+                stickyHeader.setVisibility(View.GONE);
+                return;
+            }
+            View monthView = lm.findViewByPosition(monthPos);
+            int top = list.getPaddingTop();
+            if (monthView != null && monthView.getTop() >= top - 1) {
+                stickyHeader.setVisibility(View.GONE);
+                return;
+            }
+            ItemInner item = adapter.itemInners.get(monthPos);
+            stickyHeader.setTranslationY(top);
+            adapter.bindMonthHeader(stickyHeader, item);
+            stickyHeader.setVisibility(View.VISIBLE);
         }
     }
 
@@ -748,6 +822,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private abstract class BaseFilesAdapter extends BaseAdapter {
 
         ArrayList<ItemInner> oldItems = new ArrayList<>();
+        final HashSet<String> collapsedMonths = new HashSet<>();
 
         protected BaseFilesAdapter(int type) {
             super(type);
@@ -796,21 +871,43 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 if (files != null) {
                     String lastMonth = null;
+                    boolean lastCollapsed = false;
                     for (int i = 0; i < files.size(); i++) {
                         CacheModel.FileInfo file = files.get(i);
+                        if (type == PAGE_TYPE_MEDIA && mediaFilter != 0) {
+                            if (mediaFilter == 1 && file.type == TYPE_VIDEOS) continue;
+                            if (mediaFilter == 2 && file.type != TYPE_VIDEOS) continue;
+                        }
                         long dateSeconds = getFileDate(file);
                         if (dateSeconds > 0) {
                             String monthKey = formatMonthKey(dateSeconds);
                             if (!TextUtils.equals(lastMonth, monthKey)) {
                                 itemInners.add(new ItemInner(VIEW_TYPE_MONTH, monthKey, formatMonthTitle(dateSeconds)));
                                 lastMonth = monthKey;
+                                lastCollapsed = collapsedMonths.contains(monthKey);
                             }
                         }
-                        itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, file));
+                        if (!lastCollapsed) {
+                            itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, file));
+                        }
                     }
                 }
             }
             setItems(oldItems, itemInners);
+        }
+
+        void bindMonthHeader(MonthHeaderCell cell, ItemInner item) {
+            String key = item.monthKey;
+            boolean collapsed = collapsedMonths.contains(key);
+            cell.setText((collapsed ? "▸ " : "▾ ") + item.monthTitle);
+            cell.setOnClickListener(v -> {
+                if (collapsedMonths.contains(key)) {
+                    collapsedMonths.remove(key);
+                } else {
+                    collapsedMonths.add(key);
+                }
+                update();
+            });
         }
 
         @Override
@@ -912,7 +1009,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
-                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                bindMonthHeader((MonthHeaderCell) holder.itemView, itemInners.get(position));
                 return;
             }
             if (thumb == null) {
@@ -997,7 +1094,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
-                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                bindMonthHeader((MonthHeaderCell) holder.itemView, itemInners.get(position));
                 return;
             }
             CacheCell cacheCell = (CacheCell) holder.itemView;
@@ -1063,7 +1160,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
-                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                bindMonthHeader((MonthHeaderCell) holder.itemView, itemInners.get(position));
                 return;
             }
             CacheCell cacheCell = (CacheCell) holder.itemView;
@@ -1250,7 +1347,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             if (holder.getItemViewType() == VIEW_TYPE_MONTH) {
-                ((MonthHeaderCell) holder.itemView).setText(itemInners.get(position).monthTitle);
+                bindMonthHeader((MonthHeaderCell) holder.itemView, itemInners.get(position));
                 return;
             }
             SharedDocumentCell cell = (SharedDocumentCell) holder.itemView;

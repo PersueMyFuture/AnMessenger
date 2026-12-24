@@ -1008,7 +1008,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             oldItems.clear();
             oldItems.addAll(itemInners);
             itemInners.clear();
-            ensureMonthCache();
+            boolean showMonthHeaders = CacheModel.getSortMode() != CacheModel.SORT_MODE_SIZE;
+            if (showMonthHeaders) {
+                ensureMonthCache();
+            }
             if (cacheModel != null) {
                 ArrayList<CacheModel.FileInfo> files = null;
                 if (type == PAGE_TYPE_MEDIA) {
@@ -1035,13 +1038,15 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                             break;
                         }
                         matched++;
-                        long dateSeconds = getFileDateCached(file);
-                        if (dateSeconds > 0) {
-                            String monthKey = formatMonthKey(dateSeconds);
-                            if (!TextUtils.equals(lastMonth, monthKey)) {
-                                itemInners.add(new ItemInner(VIEW_TYPE_MONTH, monthKey, formatMonthTitle(dateSeconds)));
-                                lastMonth = monthKey;
-                                lastCollapsed = collapsedMonths.contains(monthKey);
+                        if (showMonthHeaders) {
+                            long dateSeconds = getFileDateCached(file);
+                            if (dateSeconds > 0) {
+                                String monthKey = formatMonthKey(dateSeconds);
+                                if (!TextUtils.equals(lastMonth, monthKey)) {
+                                    itemInners.add(new ItemInner(VIEW_TYPE_MONTH, monthKey, formatMonthTitle(dateSeconds)));
+                                    lastMonth = monthKey;
+                                    lastCollapsed = collapsedMonths.contains(monthKey);
+                                }
                             }
                         }
                         if (!lastCollapsed) {

@@ -77,6 +77,7 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Objects;
@@ -94,12 +95,25 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private static final int VIEW_TYPE_FILE_ENTRY = 2;
     private static final int VIEW_TYPE_MONTH = 3;
 
+    private static final ThreadLocal<SimpleDateFormat> MONTH_KEY_FORMAT = new ThreadLocal<SimpleDateFormat>() {
+        @Override
+        protected SimpleDateFormat initialValue() {
+            return new SimpleDateFormat("yyyy-MM", Locale.getDefault());
+        }
+    };
+    private static final ThreadLocal<SimpleDateFormat> MONTH_TITLE_FORMAT = new ThreadLocal<SimpleDateFormat>() {
+        @Override
+        protected SimpleDateFormat initialValue() {
+            return new SimpleDateFormat("yyyy年M月", Locale.getDefault());
+        }
+    };
+
     private static String formatMonthKey(long dateSeconds) {
-        return new SimpleDateFormat("yyyy-MM", Locale.getDefault()).format(new Date(dateSeconds * 1000L));
+        return MONTH_KEY_FORMAT.get().format(new Date(dateSeconds * 1000L));
     }
 
     private static String formatMonthTitle(long dateSeconds) {
-        return new SimpleDateFormat("yyyy年M月", Locale.getDefault()).format(new Date(dateSeconds * 1000L));
+        return MONTH_TITLE_FORMAT.get().format(new Date(dateSeconds * 1000L));
     }
 
     private static long getFileDate(CacheModel.FileInfo file) {
@@ -858,6 +872,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         static final int PAGE_SIZE = 120;
         ArrayList<ItemInner> oldItems = new ArrayList<>();
         final HashSet<String> collapsedMonths = new HashSet<>();
+        final HashMap<String, ArrayList<CacheModel.FileInfo>> monthFilesCache = new HashMap<>();
+        final HashMap<CacheModel.FileInfo, Long> fileDateCache = new HashMap<>();
+        boolean monthCacheDirty = true;
         int loadedCount = PAGE_SIZE;
         boolean hasMore;
         boolean loadingMore;
@@ -871,6 +888,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             loadedCount = PAGE_SIZE;
             hasMore = false;
             loadingMore = false;
+            monthFilesCache.clear();
+            fileDateCache.clear();
+            monthCacheDirty = true;
         }
 
         void loadMore() {
@@ -897,36 +917,58 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             return true;
         }
 
-        CacheModel.FileInfo[] getMonthFiles(String monthKey) {
+        long getFileDateCached(CacheModel.FileInfo file) {
+            Long cached = fileDateCache.get(file);
+            if (cached != null) return cached;
+            long date = getFileDate(file);
+            fileDateCache.put(file, date);
+            return date;
+        }
+
+        void ensureMonthCache() {
+            if (!monthCacheDirty) return;
+            monthFilesCache.clear();
             ArrayList<CacheModel.FileInfo> files = getFiles();
-            ArrayList<CacheModel.FileInfo> result = new ArrayList<>();
             if (files != null) {
                 for (int i = 0; i < files.size(); i++) {
                     CacheModel.FileInfo file = files.get(i);
                     if (!matchesFilter(file)) continue;
-                    long dateSeconds = getFileDate(file);
-                    if (dateSeconds > 0 && TextUtils.equals(monthKey, formatMonthKey(dateSeconds))) {
-                        result.add(file);
+                    long dateSeconds = getFileDateCached(file);
+                    if (dateSeconds > 0) {
+                        String key = formatMonthKey(dateSeconds);
+                        ArrayList<CacheModel.FileInfo> list = monthFilesCache.get(key);
+                        if (list == null) {
+                            list = new ArrayList<>();
+                            monthFilesCache.put(key, list);
+                        }
+                        list.add(file);
                     }
                 }
             }
-            return result.toArray(new CacheModel.FileInfo[0]);
+            monthCacheDirty = false;
+        }
+
+        ArrayList<CacheModel.FileInfo> getMonthFilesList(String monthKey) {
+            ensureMonthCache();
+            return monthFilesCache.get(monthKey);
         }
 
         boolean isMonthAllSelected(String monthKey) {
-            CacheModel.FileInfo[] files = getMonthFiles(monthKey);
-            if (files.length == 0) return false;
-            for (CacheModel.FileInfo file : files) {
-                if (!cacheModel.isSelected(file)) return false;
+            ArrayList<CacheModel.FileInfo> files = getMonthFilesList(monthKey);
+            if (files == null || files.isEmpty()) return false;
+            for (int i = 0; i < files.size(); i++) {
+                if (!cacheModel.isSelected(files.get(i))) return false;
             }
             return true;
         }
 
         void toggleMonthSelection(String monthKey) {
             if (cacheModel == null) return;
-            CacheModel.FileInfo[] files = getMonthFiles(monthKey);
+            ArrayList<CacheModel.FileInfo> files = getMonthFilesList(monthKey);
+            if (files == null || files.isEmpty()) return;
             boolean select = !isMonthAllSelected(monthKey);
-            for (CacheModel.FileInfo file : files) {
+            for (int i = 0; i < files.size(); i++) {
+                CacheModel.FileInfo file = files.get(i);
                 boolean selected = cacheModel.isSelected(file);
                 if (selected != select) {
                     cacheModel.toggleSelect(file);
@@ -966,6 +1008,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             oldItems.clear();
             oldItems.addAll(itemInners);
             itemInners.clear();
+            ensureMonthCache();
             if (cacheModel != null) {
                 ArrayList<CacheModel.FileInfo> files = null;
                 if (type == PAGE_TYPE_MEDIA) {
@@ -992,7 +1035,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                             break;
                         }
                         matched++;
-                        long dateSeconds = getFileDate(file);
+                        long dateSeconds = getFileDateCached(file);
                         if (dateSeconds > 0) {
                             String monthKey = formatMonthKey(dateSeconds);
                             if (!TextUtils.equals(lastMonth, monthKey)) {
@@ -1153,7 +1196,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 cell.imageReceiver.setImage(ImageLocation.getForPath("thumb://" + 0 + ":" + file.file.getAbsolutePath()), size + "_" + size, thumb, null, null, 0);
                 cell.setVideoText(AndroidUtilities.formatFileSize(file.size), false);
             }
-            cell.setCacheDate(getFileDate(file));
+            cell.setCacheDate(getFileDateCached(file));
             cell.setChecked(cacheModel.isSelected(file), animated);
         }
 

@@ -302,7 +302,6 @@ public class OtherFeaturesActivity extends BaseFragment {
                 .show();
     }
 
-    private void showTimePicker(boolean start, TextSettingsCell cell) {
     private String profileSanitizeSummary() {
         int count = 0;
         if (OtherFeatures.isHideProfileCollectibleStatus()) count++;
@@ -362,6 +361,7 @@ public class OtherFeaturesActivity extends BaseFragment {
                 .show();
     }
 
+    private void showTimePicker(boolean start, TextSettingsCell cell) {
         int minutes = start ? OtherFeatures.getDndStart() : OtherFeatures.getDndEnd();
         TimePickerDialog dialog = new TimePickerDialog(getParentActivity(), (view, hourOfDay, minute) -> {
             int value = hourOfDay * 60 + minute;

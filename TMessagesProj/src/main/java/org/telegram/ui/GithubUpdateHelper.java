@@ -498,7 +498,19 @@ public class GithubUpdateHelper {
                 String cl = conn.getHeaderField("Content-Length");
                 if (cl != null) contentLength = Long.parseLong(cl.trim());
             } catch (Throwable ignore) {}
-            if (contentLength > 0 && contentLength < 1048576L) return -1;
+            if (code == 206) {
+                String cr = conn.getHeaderField("Content-Range");
+                long totalSize = -1L;
+                if (cr != null) {
+                    int slash = cr.lastIndexOf('/');
+                    if (slash >= 0) {
+                        try { totalSize = Long.parseLong(cr.substring(slash + 1).trim()); } catch (Throwable ignore) {}
+                    }
+                }
+                if (totalSize > 0 && totalSize < 1048576L) return -1;
+            } else if (contentLength > 0 && contentLength < 1048576L) {
+                return -1;
+            }
             long start = System.nanoTime();
             InputStream in = conn.getInputStream();
             byte[] buf = new byte[8192];

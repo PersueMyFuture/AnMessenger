@@ -19740,7 +19740,16 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (currentMessageObject != null) {
             return mxIsVideoMessage(currentMessageObject);
         }
-        return pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex));
+        if (pageBlocksAdapter != null) {
+            return pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex);
+        }
+        if (sendPhotoType == SELECT_TYPE_NO_SELECT && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
+            Object object = imagesArrLocals.get(currentIndex);
+            if (object instanceof MediaController.PhotoEntry) {
+                return ((MediaController.PhotoEntry) object).isVideo;
+            }
+        }
+        return false;
     }
 
     private boolean mxHandleTouch(MotionEvent ev) {

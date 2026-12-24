@@ -9121,7 +9121,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void checkStarRatingVisible() {
         if (ratingView != null) {
-            ratingView.setVisibility(!mediaHeaderVisible && isStarRatingVisible1);
+            ratingView.setVisibility(!mediaHeaderVisible && isStarRatingVisible1 && !OtherFeatures.isHideProfileActivityRating());
         }
     }
 

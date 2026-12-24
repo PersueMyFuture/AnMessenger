@@ -3,6 +3,7 @@ package org.telegram.ui.Storage;
 import android.util.LongSparseArray;
 
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesController;
 import org.telegram.ui.CacheControlActivity;
 
 import java.io.File;
@@ -11,6 +12,18 @@ import java.util.Collections;
 import java.util.HashSet;
 
 public class CacheModel {
+
+    public static final int SORT_MODE_SIZE = 0;
+    public static final int SORT_MODE_DOWNLOAD = 1;
+    public static final int SORT_MODE_PUBLISH = 2;
+
+    public static int getSortMode() {
+        return MessagesController.getGlobalMainSettings().getInt("storage_sort_mode", SORT_MODE_SIZE);
+    }
+
+    public static void setSortMode(int mode) {
+        MessagesController.getGlobalMainSettings().edit().putInt("storage_sort_mode", mode).apply();
+    }
 
     public final boolean isDialog;
     public ArrayList<CacheControlActivity.DialogFileEntities> entities = new ArrayList<>();
@@ -79,21 +92,40 @@ public class CacheModel {
     }
 
     public void sortBySize() {
-        sort(media);
-        sort(documents);
-        sort(music);
-        sort(voice);
-        sort(stories);
+        sortByMode(SORT_MODE_SIZE);
     }
 
-    private void sort(ArrayList<FileInfo> entities) {
+    public void sortByCurrentMode() {
+        sortByMode(getSortMode());
+    }
+
+    private void sortByMode(int mode) {
+        sort(media, mode);
+        sort(documents, mode);
+        sort(music, mode);
+        sort(voice, mode);
+        sort(stories, mode);
+    }
+
+    private void sort(ArrayList<FileInfo> entities, int mode) {
         Collections.sort(entities, (o1, o2) -> {
-            if (o2.size > o1.size) {
-                return 1;
-            } else if (o2.size < o1.size) {
-                return -1;
+            long t1;
+            long t2;
+            if (mode == SORT_MODE_DOWNLOAD) {
+                t1 = o1.file.lastModified();
+                t2 = o2.file.lastModified();
+            } else if (mode == SORT_MODE_PUBLISH) {
+                t1 = o1.publishDate > 0 ? o1.publishDate * 1000L : o1.file.lastModified();
+                t2 = o2.publishDate > 0 ? o2.publishDate * 1000L : o2.file.lastModified();
+            } else {
+                t1 = o1.size;
+                t2 = o2.size;
             }
-            return 0;
+            int result = Long.compare(t2, t1);
+            if (result == 0 && mode != SORT_MODE_SIZE) {
+                result = Long.compare(o2.size, o1.size);
+            }
+            return result;
         });
     }
 
@@ -378,6 +410,7 @@ public class CacheModel {
         public MessageObject messageObject;
         public int messageId;
         public int messageType;
+        public long publishDate;
 
         public FileInfo(File cacheFileTemp) {
             file = cacheFileTemp;

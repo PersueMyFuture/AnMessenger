@@ -214,11 +214,31 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
     private static final int other_id = 2;
     private static final int clear_database_id = 3;
     private static final int reset_database_id = 4;
+    private static final int sort_size_id = 10;
+    private static final int sort_download_id = 11;
+    private static final int sort_publish_id = 12;
+    private static final int sort_gap_id = 13;
     private boolean loadingDialogs;
     private SiblingRecyclerPagerLayout scrollCoordinator;
 
     private ActionBarMenuSubItem clearDatabaseItem;
     private ActionBarMenuSubItem resetDatabaseItem;
+    private ActionBarMenuSubItem sortSizeItem;
+    private ActionBarMenuSubItem sortDownloadItem;
+    private ActionBarMenuSubItem sortPublishItem;
+    private void updateSortMenu() {
+        int mode = CacheModel.getSortMode();
+        if (sortSizeItem != null) {
+            sortSizeItem.setChecked(mode == CacheModel.SORT_MODE_SIZE);
+        }
+        if (sortDownloadItem != null) {
+            sortDownloadItem.setChecked(mode == CacheModel.SORT_MODE_DOWNLOAD);
+        }
+        if (sortPublishItem != null) {
+            sortPublishItem.setChecked(mode == CacheModel.SORT_MODE_PUBLISH);
+        }
+    }
+
     private void updateDatabaseItemSize() {
         if (clearDatabaseItem != null) {
             SpannableStringBuilder string = new SpannableStringBuilder();
@@ -486,7 +506,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     }
                 }
             }
-            cacheModel.sortBySize();
             getMessagesStorage().getStorageQueue().postRunnable(() -> {
                 ArrayList<TLRPC.User> users = new ArrayList<>();
                 ArrayList<TLRPC.Chat> chats = new ArrayList<>();
@@ -510,6 +529,14 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                         i--;
                     }
                 }
+                ArrayList<CacheModel.FileInfo> allFiles = new ArrayList<>();
+                allFiles.addAll(cacheModel.media);
+                allFiles.addAll(cacheModel.documents);
+                allFiles.addAll(cacheModel.music);
+                allFiles.addAll(cacheModel.voice);
+                allFiles.addAll(cacheModel.stories);
+                getMessagesStorage().fillFilesPublishDate(allFiles);
+                cacheModel.sortByCurrentMode();
                 sort(entities);
                 AndroidUtilities.runOnUIThread(() -> {
                     loadingDialogs = false;
@@ -1230,6 +1257,16 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     clearDatabase(false);
                 } else if (id == reset_database_id) {
                     clearDatabase(true);
+                } else if (id == sort_size_id || id == sort_download_id || id == sort_publish_id) {
+                    int mode = id == sort_size_id ? CacheModel.SORT_MODE_SIZE : (id == sort_download_id ? CacheModel.SORT_MODE_DOWNLOAD : CacheModel.SORT_MODE_PUBLISH);
+                    CacheModel.setSortMode(mode);
+                    updateSortMenu();
+                    if (cacheModel != null) {
+                        cacheModel.sortByCurrentMode();
+                        if (cachedMediaLayout != null) {
+                            cachedMediaLayout.update();
+                        }
+                    }
                 }
             }
         });
@@ -1239,6 +1276,11 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         clearItem.getTextView().setTextColor(Theme.getColor(Theme.key_featuredStickers_addButton));
 
         ActionBarMenuItem otherItem = simpleActionBar.createMenu().addItem(other_id, R.drawable.ic_ab_other);
+        sortSizeItem = otherItem.addSubItem(sort_size_id, 0, "按大小排序", true);
+        sortDownloadItem = otherItem.addSubItem(sort_download_id, 0, "按下载时间排序", true);
+        sortPublishItem = otherItem.addSubItem(sort_publish_id, 0, "按发布时间排序", true);
+        otherItem.addGap(sort_gap_id);
+        updateSortMenu();
         clearDatabaseItem = otherItem.addSubItem(clear_database_id, R.drawable.msg_delete, LocaleController.getString(R.string.ClearLocalDatabase));
         clearDatabaseItem.setIconColor(Theme.getColor(Theme.key_text_RedRegular));
         clearDatabaseItem.setTextColor(Theme.getColor(Theme.key_text_RedBold));
@@ -3026,7 +3068,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                 cacheModel.voice.addAll(entitiesByType.get(TYPE_VOICE).files);
             }
             cacheModel.selectAllFiles();
-            cacheModel.sortBySize();
+            cacheModel.sortByCurrentMode();
             return cacheModel;
         }
     }

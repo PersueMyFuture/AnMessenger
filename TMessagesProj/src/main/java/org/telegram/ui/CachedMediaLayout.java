@@ -39,6 +39,7 @@ import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
 import org.telegram.messenger.Utilities;
@@ -902,8 +903,12 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             boolean divider = position != itemInners.size() - 1;
             holder.itemView.setTag(file);
             long date = file.file.lastModified();
+            String dateText = "";
+            if (OtherFeatures.isMediaListDateEnabled()) {
+                dateText = LocaleController.formatDateAudio(file.publishDate > 0 ? file.publishDate : date / 1000, true);
+            }
 
-            cell.setTextAndValueAndTypeAndThumb(file.messageType == MessageObject.TYPE_ROUND_VIDEO ? LocaleController.getString(R.string.AttachRound) : file.file.getName(), LocaleController.formatDateAudio(date / 1000, true), Utilities.getExtension(file.file.getName()), null, 0, divider);
+            cell.setTextAndValueAndTypeAndThumb(file.messageType == MessageObject.TYPE_ROUND_VIDEO ? LocaleController.getString(R.string.AttachRound) : file.file.getName(), dateText, Utilities.getExtension(file.file.getName()), null, 0, divider);
             if (!animated) {
                 cell.setPhoto(file.file.getPath());
             }

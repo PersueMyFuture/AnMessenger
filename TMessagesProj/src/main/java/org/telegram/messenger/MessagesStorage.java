@@ -61,6 +61,7 @@ import org.telegram.ui.Components.VideoPlayer;
 import org.telegram.ui.DialogsActivity;
 import org.telegram.ui.EditWidgetActivity;
 import org.telegram.ui.Stories.StoriesController;
+import org.telegram.ui.Storage.CacheModel;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -8802,6 +8803,69 @@ public class MessagesStorage extends BaseController {
             checkSQLException(e);
         }
         return ref.get();
+    }
+
+    public void fillFilesPublishDate(ArrayList<CacheModel.FileInfo> files) {
+        if (files == null || files.isEmpty()) {
+            return;
+        }
+        HashMap<Long, HashMap<Integer, Long>> datesByDialog = new HashMap<>();
+        for (int i = 0; i < files.size(); i++) {
+            CacheModel.FileInfo fileInfo = files.get(i);
+            if (fileInfo == null || fileInfo.messageId == 0) {
+                continue;
+            }
+            HashMap<Integer, Long> dates = datesByDialog.get(fileInfo.dialogId);
+            if (dates == null) {
+                dates = new HashMap<>();
+                datesByDialog.put(fileInfo.dialogId, dates);
+            }
+            dates.put(fileInfo.messageId, 0L);
+        }
+        for (HashMap.Entry<Long, HashMap<Integer, Long>> entry : datesByDialog.entrySet()) {
+            long dialogId = entry.getKey();
+            ArrayList<Integer> mids = new ArrayList<>(entry.getValue().keySet());
+            for (int start = 0; start < mids.size(); start += 900) {
+                int end = Math.min(mids.size(), start + 900);
+                StringBuilder ids = new StringBuilder();
+                for (int i = start; i < end; i++) {
+                    if (i > start) {
+                        ids.append(",");
+                    }
+                    ids.append(mids.get(i));
+                }
+                SQLiteCursor cursor = null;
+                try {
+                    cursor = database.queryFinalized("SELECT mid, date FROM messages_v2 WHERE uid = " + dialogId + " AND mid IN (" + ids + ")");
+                    while (cursor.next()) {
+                        int mid = cursor.intValue(0);
+                        int date = cursor.intValue(1);
+                        if (date > 0) {
+                            entry.getValue().put(mid, (long) date);
+                        }
+                    }
+                } catch (Exception e) {
+                    checkSQLException(e);
+                } finally {
+                    if (cursor != null) {
+                        cursor.dispose();
+                    }
+                }
+            }
+        }
+        for (int i = 0; i < files.size(); i++) {
+            CacheModel.FileInfo fileInfo = files.get(i);
+            if (fileInfo == null || fileInfo.messageId == 0) {
+                continue;
+            }
+            HashMap<Integer, Long> dates = datesByDialog.get(fileInfo.dialogId);
+            if (dates != null) {
+                Long date = dates.get(fileInfo.messageId);
+                if (date != null && date > 0) {
+                    fileInfo.publishDate = date;
+                }
+            }
+        }
     }
 
     private TLRPC.Message getMessageInternal(long dialogId, long msgId) {

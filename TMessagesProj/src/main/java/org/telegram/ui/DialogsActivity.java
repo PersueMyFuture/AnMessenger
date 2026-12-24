@@ -6053,7 +6053,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 MessagesController.getInstance(currentAccount).removeSuggestion(0, "PREMIUM_GRACE");
                 updateDialogsHint();
             });
-        } else if (folderId == 0 && communityId == 0 && getMessagesController().customPendingSuggestion != null) {
+        } else if (folderId == 0 && communityId == 0 && getMessagesController().customPendingSuggestion != null && !OtherFeatures.isHideChatListHotBanner()) {
             final TLRPC.TL_pendingSuggestion suggestion = getMessagesController().customPendingSuggestion;
             dialogsHintCellVisible = true;
 
@@ -6220,7 +6220,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     .setDuration(Bulletin.DURATION_PROLONG)
                     .show();
             });
-        } else if (isPremiumChristmasHintVisible()) {
+        } else if (isPremiumChristmasHintVisible() && !OtherFeatures.isHideChatListHotBanner()) {
             dialogsHintCellVisible = true;
             dialogsHintCell.setOnClickListener(v -> GiftRecipientSheet.open());
             dialogsHintCell.setText(Emoji.replaceEmoji(AndroidUtilities.replaceSingleTag(
@@ -6401,6 +6401,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final boolean isVisible = !isInPreviewMode()
             && folderId == 0 && communityId == 0 && initialDialogsType == DIALOGS_TYPE_DEFAULT
             && getGiftAuctionsController().hasActiveAuctions()
+            && !OtherFeatures.isHideChatListHotBanner()
             && (rightSlidingDialogContainer == null || !rightSlidingDialogContainer.hasFragment())
             && !animatorSearchVisible.getValue();
 

@@ -67,6 +67,7 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_GIFTS = "other_hide_profile_gifts";
     public static final String KEY_HIDE_PROFILE_TON_BALANCE = "other_hide_profile_ton_balance";
     public static final String KEY_HIDE_PROFILE_MUSIC = "other_hide_profile_music";
+    public static final String KEY_HIDE_CHATLIST_HOT_BANNER = "other_hide_chatlist_hot_banner";
     public static final String KEY_HIDE_PROFILE_ACTIVITY_RATING = "other_hide_profile_activity_rating";
     public static final String KEY_HIDE_PROFILE_BUSINESS_HOURS = "other_hide_profile_business_hours";
     public static final String KEY_HIDE_PROFILE_BIRTHDAY = "other_hide_profile_birthday";
@@ -695,6 +696,14 @@ public class OtherFeatures {
 
     public static void setHideProfileTonBalance(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_TON_BALANCE, value).apply();
+    }
+
+    public static boolean isHideChatListHotBanner() {
+        return prefs().getBoolean(KEY_HIDE_CHATLIST_HOT_BANNER, false);
+    }
+
+    public static void setHideChatListHotBanner(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_CHATLIST_HOT_BANNER, value).apply();
     }
 
     public static boolean isHideProfileMusic() {

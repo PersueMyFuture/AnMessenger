@@ -9,6 +9,7 @@ import static org.telegram.ui.CacheControlActivity.UNKNOWN_CHATS_DIALOG_ID;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.media.MediaMetadataRetriever;
@@ -471,11 +472,21 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     public void setMediaFilter(int filter) {
         if (mediaFilter == filter) return;
         mediaFilter = filter;
+        for (int i = 0; i < allPages.length; i++) {
+            if (allPages[i] != null && allPages[i].adapter != null) {
+                allPages[i].adapter.resetPaging();
+            }
+        }
         update();
     }
 
     public void setCacheModel(CacheModel cacheModel) {
         this.cacheModel = cacheModel;
+        for (int i = 0; i < allPages.length; i++) {
+            if (allPages[i] != null && allPages[i].adapter != null) {
+                allPages[i].adapter.resetPaging();
+            }
+        }
         update();
     }
 
@@ -648,6 +659,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private final class PageView extends FrameLayout {
         final RecyclerListView list;
         final MonthHeaderCell stickyHeader;
+        final FastScrollBar fastScrollBar;
 
         PageView(Context context, RecyclerListView list) {
             super(context);
@@ -660,13 +672,32 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             stickyHeader.setVisibility(View.GONE);
             stickyHeader.setClickable(true);
             addView(stickyHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+            fastScrollBar = new FastScrollBar(context, list);
+            addView(fastScrollBar, LayoutHelper.createFrame(dp(14), LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP, 0, dp(4), 0, dp(4)));
+            fastScrollBar.bringToFront();
             list.addOnScrollListener(new RecyclerView.OnScrollListener() {
                 @Override
                 public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                     updateSticky();
+                    fastScrollBar.invalidate();
+                    if (list.getAdapter() instanceof BaseFilesAdapter) {
+                        BaseFilesAdapter adapter = (BaseFilesAdapter) list.getAdapter();
+                        if (adapter.hasMore) {
+                            RecyclerView.LayoutManager lm = list.getLayoutManager();
+                            if (lm instanceof LinearLayoutManager) {
+                                int last = ((LinearLayoutManager) lm).findLastVisibleItemPosition();
+                                if (last >= adapter.getItemCount() - 12) {
+                                    adapter.loadMore();
+                                }
+                            }
+                        }
+                    }
                 }
             });
-            list.post(this::updateSticky);
+            list.post(() -> {
+                updateSticky();
+                fastScrollBar.invalidate();
+            });
         }
 
         void updateSticky() {
@@ -742,6 +773,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         }
 
         abstract void update();
+
+        void resetPaging() {
+        }
 
         public ArrayList<Object> getPhotos() {
             return null;
@@ -821,11 +855,87 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
     private abstract class BaseFilesAdapter extends BaseAdapter {
 
+        static final int PAGE_SIZE = 120;
         ArrayList<ItemInner> oldItems = new ArrayList<>();
         final HashSet<String> collapsedMonths = new HashSet<>();
+        int loadedCount = PAGE_SIZE;
+        boolean hasMore;
+        boolean loadingMore;
 
         protected BaseFilesAdapter(int type) {
             super(type);
+        }
+
+        @Override
+        void resetPaging() {
+            loadedCount = PAGE_SIZE;
+            hasMore = false;
+            loadingMore = false;
+        }
+
+        void loadMore() {
+            if (!hasMore || loadingMore) return;
+            loadingMore = true;
+            loadedCount += PAGE_SIZE;
+            loadingMore = false;
+            update();
+        }
+
+        ArrayList<CacheModel.FileInfo> getFiles() {
+            if (type == PAGE_TYPE_MEDIA) return cacheModel == null ? null : cacheModel.media;
+            if (type == PAGE_TYPE_DOCUMENTS) return cacheModel == null ? null : cacheModel.documents;
+            if (type == PAGE_TYPE_MUSIC) return cacheModel == null ? null : cacheModel.music;
+            if (type == PAGE_TYPE_VOICE) return cacheModel == null ? null : cacheModel.voice;
+            if (type == PAGE_TYPE_STORIES) return cacheModel == null ? null : cacheModel.stories;
+            return null;
+        }
+
+        boolean matchesFilter(CacheModel.FileInfo file) {
+            if (type != PAGE_TYPE_MEDIA || mediaFilter == 0) return true;
+            if (mediaFilter == 1) return file.type != TYPE_VIDEOS;
+            if (mediaFilter == 2) return file.type == TYPE_VIDEOS;
+            return true;
+        }
+
+        CacheModel.FileInfo[] getMonthFiles(String monthKey) {
+            ArrayList<CacheModel.FileInfo> files = getFiles();
+            ArrayList<CacheModel.FileInfo> result = new ArrayList<>();
+            if (files != null) {
+                for (int i = 0; i < files.size(); i++) {
+                    CacheModel.FileInfo file = files.get(i);
+                    if (!matchesFilter(file)) continue;
+                    long dateSeconds = getFileDate(file);
+                    if (dateSeconds > 0 && TextUtils.equals(monthKey, formatMonthKey(dateSeconds))) {
+                        result.add(file);
+                    }
+                }
+            }
+            return result.toArray(new CacheModel.FileInfo[0]);
+        }
+
+        boolean isMonthAllSelected(String monthKey) {
+            CacheModel.FileInfo[] files = getMonthFiles(monthKey);
+            if (files.length == 0) return false;
+            for (CacheModel.FileInfo file : files) {
+                if (!cacheModel.isSelected(file)) return false;
+            }
+            return true;
+        }
+
+        void toggleMonthSelection(String monthKey) {
+            if (cacheModel == null) return;
+            CacheModel.FileInfo[] files = getMonthFiles(monthKey);
+            boolean select = !isMonthAllSelected(monthKey);
+            for (CacheModel.FileInfo file : files) {
+                boolean selected = cacheModel.isSelected(file);
+                if (selected != select) {
+                    cacheModel.toggleSelect(file);
+                }
+            }
+            if (delegate != null) {
+                delegate.onSelectionChanged();
+            }
+            update();
         }
 
         int getFileIndex(ItemInner target) {
@@ -872,12 +982,16 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 if (files != null) {
                     String lastMonth = null;
                     boolean lastCollapsed = false;
+                    int matched = 0;
+                    hasMore = false;
                     for (int i = 0; i < files.size(); i++) {
                         CacheModel.FileInfo file = files.get(i);
-                        if (type == PAGE_TYPE_MEDIA && mediaFilter != 0) {
-                            if (mediaFilter == 1 && file.type == TYPE_VIDEOS) continue;
-                            if (mediaFilter == 2 && file.type != TYPE_VIDEOS) continue;
+                        if (!matchesFilter(file)) continue;
+                        if (matched >= loadedCount) {
+                            hasMore = true;
+                            break;
                         }
+                        matched++;
                         long dateSeconds = getFileDate(file);
                         if (dateSeconds > 0) {
                             String monthKey = formatMonthKey(dateSeconds);
@@ -899,8 +1013,8 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         void bindMonthHeader(MonthHeaderCell cell, ItemInner item) {
             String key = item.monthKey;
             boolean collapsed = collapsedMonths.contains(key);
-            cell.setText((collapsed ? "▸ " : "▾ ") + item.monthTitle);
-            cell.setOnClickListener(v -> {
+            cell.bind(item.monthTitle, collapsed, isMonthAllSelected(key));
+            cell.setOnArrowClickListener(v -> {
                 if (collapsedMonths.contains(key)) {
                     collapsedMonths.remove(key);
                 } else {
@@ -908,6 +1022,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 update();
             });
+            cell.setOnSelectAllClickListener(v -> toggleMonthSelection(key));
         }
 
         @Override
@@ -1299,6 +1414,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         default void dismiss() {
 
         }
+
+        default void onSelectionChanged() {
+
+        }
     }
 
     private class BasePlaceProvider extends PhotoViewer.EmptyPhotoViewerProvider {
@@ -1360,14 +1479,119 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         }
     }
 
-    private class MonthHeaderCell extends TextView {
+    private class FastScrollBar extends View {
+        final RecyclerListView list;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean dragging;
+
+        FastScrollBar(Context context, RecyclerListView list) {
+            super(context);
+            this.list = list;
+            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            paint.setAlpha(150);
+            setClickable(true);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            int offset = list.computeVerticalScrollOffset();
+            if (range <= 0 || extent <= 0 || range <= extent || getHeight() <= 0) return;
+            float h = getHeight();
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float maxScroll = range - extent;
+            float top = maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0;
+            float w = dp(4);
+            float left = getWidth() - w - dp(2);
+            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, paint);
+        }
+
+        void updateScroll(float y) {
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            if (range <= extent || getHeight() <= 0) return;
+            float h = getHeight();
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float fraction = (y - thumbH / 2f) / Math.max(1f, h - thumbH);
+            fraction = Math.max(0f, Math.min(1f, fraction));
+            int target = (int) (fraction * (range - extent));
+            int delta = target - list.computeVerticalScrollOffset();
+            if (delta != 0) list.scrollBy(0, delta);
+            invalidate();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragging = true;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    updateScroll(event.getY());
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (dragging) updateScroll(event.getY());
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
+            }
+            return super.onTouchEvent(event);
+        }
+    }
+
+    private class MonthHeaderCell extends FrameLayout {
+        final TextView arrowView;
+        final TextView titleView;
+        final TextView selectAllView;
+
         public MonthHeaderCell(Context context) {
             super(context);
-            setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
-            setTypeface(AndroidUtilities.bold());
-            setPadding(dp(16), dp(12), dp(16), dp(6));
-            setGravity(LocaleController.isRTL ? Gravity.RIGHT : Gravity.LEFT);
-            ThemeBind.textColor(this, Theme.key_windowBackgroundWhiteGrayText2);
+            setPadding(dp(4), dp(4), dp(4), dp(4));
+            setBackground(Theme.createRoundRectDrawable(dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            addView(row, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            arrowView = new TextView(context);
+            arrowView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            arrowView.setGravity(Gravity.CENTER);
+            arrowView.setPadding(dp(8), dp(4), dp(8), dp(4));
+            ThemeBind.textColor(arrowView, Theme.key_windowBackgroundWhiteGrayText2);
+            arrowView.setClickable(true);
+            row.addView(arrowView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setSingleLine(true);
+            titleView.setPadding(dp(4), dp(4), 0, dp(4));
+            ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteGrayText2);
+            row.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+            selectAllView = new TextView(context);
+            selectAllView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            selectAllView.setPadding(dp(10), dp(4), dp(10), dp(4));
+            ThemeBind.textColor(selectAllView, Theme.key_windowBackgroundWhiteBlueText);
+            selectAllView.setClickable(true);
+            row.addView(selectAllView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        }
+
+        void bind(String title, boolean collapsed, boolean allSelected) {
+            arrowView.setText(collapsed ? "▸" : "▾");
+            titleView.setText(title);
+            selectAllView.setText(allSelected ? "取消全选" : "全选");
+        }
+
+        void setOnArrowClickListener(OnClickListener listener) {
+            arrowView.setOnClickListener(listener);
+        }
+
+        void setOnSelectAllClickListener(OnClickListener listener) {
+            selectAllView.setOnClickListener(listener);
         }
     }
 

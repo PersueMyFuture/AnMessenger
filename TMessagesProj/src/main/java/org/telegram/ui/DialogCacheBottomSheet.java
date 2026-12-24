@@ -48,6 +48,10 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
     private ActionBarMenuSubItem sortSizeItem;
     private ActionBarMenuSubItem sortDownloadItem;
     private ActionBarMenuSubItem sortPublishItem;
+    private ActionBarMenuSubItem filterAllItem;
+    private ActionBarMenuSubItem filterPhotoItem;
+    private ActionBarMenuSubItem filterVideoItem;
+    private int mediaFilter;
 
     private final CacheModel cacheModel;
 
@@ -275,6 +279,17 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
             }
 
             @Override
+            public void onSelectionChanged() {
+                if (cachedMediaLayout != null) {
+                    cachedMediaLayout.updateVisibleRows();
+                }
+                syncCheckBoxes();
+                long totalSize = circleDiagramView.updateDescription();
+                button.setSize(true, totalSize);
+                circleDiagramView.update(true);
+            }
+
+            @Override
             public void dismiss() {
                 DialogCacheBottomSheet.this.dismiss();
             }
@@ -326,6 +341,12 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
         if (sortPublishItem != null) sortPublishItem.setChecked(mode == CacheModel.SORT_MODE_PUBLISH);
     }
 
+    private void updateMediaFilterMenu() {
+        if (filterAllItem != null) filterAllItem.setChecked(mediaFilter == 0);
+        if (filterPhotoItem != null) filterPhotoItem.setChecked(mediaFilter == 1);
+        if (filterVideoItem != null) filterVideoItem.setChecked(mediaFilter == 2);
+    }
+
     @Override
     public void onViewCreated(FrameLayout containerView) {
         super.onViewCreated(containerView);
@@ -335,6 +356,11 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
             sortDownloadItem = sortItem.addSubItem(11, 0, "按下载时间排序", true);
             sortPublishItem = sortItem.addSubItem(12, 0, "按发布时间排序", true);
             updateSortMenu();
+            ActionBarMenuItem filterItem = actionBar.createMenu().addItem(13, R.drawable.ic_ab_other);
+            filterAllItem = filterItem.addSubItem(20, 0, "全部媒体", true);
+            filterPhotoItem = filterItem.addSubItem(21, 0, "仅图片", true);
+            filterVideoItem = filterItem.addSubItem(22, 0, "仅视频", true);
+            updateMediaFilterMenu();
             actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
                 @Override
                 public void onItemClick(int id) {
@@ -347,6 +373,12 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
                         updateSortMenu();
                         if (cachedMediaLayout != null) {
                             cachedMediaLayout.update();
+                        }
+                    } else if (id == 20 || id == 21 || id == 22) {
+                        mediaFilter = id == 21 ? 1 : (id == 22 ? 2 : 0);
+                        updateMediaFilterMenu();
+                        if (cachedMediaLayout != null) {
+                            cachedMediaLayout.setMediaFilter(mediaFilter);
                         }
                     }
                 }

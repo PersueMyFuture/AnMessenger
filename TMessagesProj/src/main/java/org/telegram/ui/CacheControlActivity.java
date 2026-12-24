@@ -1503,6 +1503,14 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
             }
 
             @Override
+            public void onSelectionChanged() {
+                if (cachedMediaLayout != null) {
+                    cachedMediaLayout.updateVisibleRows();
+                }
+                updateActionMode();
+            }
+
+            @Override
             public void clear() {
                 clearSelectedFiles();
             }

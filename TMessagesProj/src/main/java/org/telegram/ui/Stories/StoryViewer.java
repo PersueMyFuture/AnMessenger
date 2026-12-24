@@ -243,7 +243,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
     public boolean fromBottomSheet;
     private boolean paused;
     private StorySeekBar seekBar;
-    private ImageView centerPlayButton;
     private boolean seekBarDragging;
     private long lastTapTime;
     private float lastTapX, lastTapY;
@@ -1886,20 +1885,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             }
         });
         windowView.addView(seekBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 26, Gravity.BOTTOM | Gravity.LEFT, 24, 0, 24, 78));
-        centerPlayButton = new ImageView(context);
-        centerPlayButton.setScaleType(ImageView.ScaleType.CENTER);
-        centerPlayButton.setImageResource(R.drawable.ic_play);
-        centerPlayButton.setColorFilter(0xFFFFFFFF);
-        centerPlayButton.setBackground(Theme.createRoundRectDrawable(AndroidUtilities.dp(28), 0x66000000));
-        centerPlayButton.setVisibility(View.GONE);
-        centerPlayButton.setOnClickListener(v -> {
-            final PeerStoriesView peerView = getCurrentPeerView();
-            if (peerView != null) {
-                manuallyPaused = !manuallyPaused;
-                updatePlayingMode();
-            }
-        });
-        windowView.addView(centerPlayButton, LayoutHelper.createFrame(56, 56, Gravity.CENTER));
         AndroidUtilities.cancelRunOnUIThread(seekBarUpdater);
         AndroidUtilities.runOnUIThread(seekBarUpdater, 100);
         windowView.setClipChildren(false);
@@ -2492,11 +2477,6 @@ public class StoryViewer implements NotificationCenter.NotificationCenterDelegat
             pause = true;
         }
 
-        if (centerPlayButton != null) {
-            final PeerStoriesView currentPeerView = getCurrentPeerView();
-            centerPlayButton.setVisibility(manuallyPaused && currentPeerView != null && currentPeerView.currentStory.isVideo() && !currentPeerView.isUiHidden() ? View.VISIBLE : View.GONE);
-            centerPlayButton.setImageResource(manuallyPaused ? R.drawable.ic_play : R.drawable.ic_pause);
-        }
         storiesViewPager.setPaused(pause);
         if (playerHolder != null) {
             if (pause) {

@@ -350,7 +350,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "关闭后 Stories 不支持双指缩放、单击暂停和双击切换播放。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORIES, "Stories 触控增强", "开启后单击显示/隐藏界面，视频双击切换播放/暂停，并支持双指缩放拖动。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STORY_DATE_IN_LIST, "Stories 列表显示发布时间", "默认开启。在资料页等 Stories 缩略图左上角显示发布时间，避让右下角阅读量。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MEDIA_LIST_DATE, "媒体列表显示发送时间", "默认开启。在聊天/资料页的媒体列表缩略图左上角显示消息发送时间。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_PROFILE_STORIES, "资料页屏蔽故事和头像标记位置", "默认关闭。开启后资料页不显示故事列表，也不显示头像上的故事标记位置。"));

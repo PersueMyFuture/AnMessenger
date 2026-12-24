@@ -50,6 +50,7 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BotWebViewVibrationEffect;
 import org.telegram.messenger.BuildConfig;
@@ -2175,6 +2176,12 @@ public class DialogStoriesCell extends FrameLayout implements NotificationCenter
 
     public void updateStatus(TLRPC.User user, boolean animated) {
         if (statusDrawable == null || actionBar == null) {
+            return;
+        }
+        if (OtherFeatures.isHideNameBadges()) {
+            statusDrawable.set((Drawable) null, animated);
+            statusDrawable.setParticles(false, animated);
+            emojiStatusView.invalidate();
             return;
         }
         Long emojiStatusId = UserObject.getEmojiStatusDocumentId(user);

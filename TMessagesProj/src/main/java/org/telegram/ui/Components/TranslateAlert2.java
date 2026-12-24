@@ -1355,14 +1355,15 @@ public class TranslateAlert2 extends BottomSheet implements NotificationCenter.N
             ThemeBind.textColor(toLanguageTextView, Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider);
             toLanguageTextView.setTextSize(dp(14));
             toLanguageTextView.setText(capitalFirst(languageName(toLanguage)));
-            toLanguageTextView.setPadding(dp(4), dp(2), dp(18), dp(2));
+            toLanguageTextView.setPadding(dp(4), dp(2), dp(14), dp(2));
             final android.widget.FrameLayout toLanguageButton = new android.widget.FrameLayout(context);
             toLanguageButton.addView(toLanguageTextView, LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL));
             final ImageView toLanguageArrow = new ImageView(context);
             toLanguageArrow.setImageResource(R.drawable.news_chevron_down);
             ThemeBind.colorFilter(toLanguageArrow, Theme.key_player_actionBarSubtitle, TranslateAlert2.this.resourcesProvider, PorterDuff.Mode.MULTIPLY);
-            toLanguageButton.addView(toLanguageArrow, LayoutHelper.createFrame(dp(14), dp(14), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, dp(3), 0));
+            toLanguageButton.addView(toLanguageArrow, LayoutHelper.createFrame(dp(7), dp(7), Gravity.CENTER_VERTICAL | Gravity.RIGHT, 0, 0, dp(4), 0));
             toLanguageButton.setOnClickListener(e -> openLanguagesSelect());
+            toLanguageTextView.setOnClickListener(e -> openLanguagesSelect());
             toLanguageArrow.setOnClickListener(e -> openLanguagesSelect());
 
             if (LocaleController.isRTL) {

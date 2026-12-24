@@ -92,6 +92,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_MEDIA_LIST_DATE = 34;
     private static final int ID_HIDE_PROFILE_STORIES = 35;
     private static final int ID_STORIES_NO_BACKGROUND = 36;
+    private static final int ID_HIDE_NAME_BADGES = 37;
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -221,6 +222,11 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_STORIES_NO_BACKGROUND) {
                 OtherFeatures.setStoriesNoBackground(!OtherFeatures.isStoriesNoBackground());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isStoriesNoBackground());
+            } else if (item.id == ID_HIDE_NAME_BADGES) {
+                OtherFeatures.setHideNameBadges(!OtherFeatures.isHideNameBadges());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isHideNameBadges());
+                NotificationCenter.getGlobalInstance().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_CHAT_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS);
+                if (getParentActivity() != null) getParentActivity().recreate();
             } else if (item.id == ID_DOWNLOAD_BUILTIN_PLAYER) {
                 OtherFeatures.setDownloadBuiltinPlayer(!OtherFeatures.isDownloadBuiltinPlayer());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isDownloadBuiltinPlayer());
@@ -347,6 +353,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_ALWAYS_SHOW_PAGEDOWN, "始终显示跳转最新消息按钮", "开启后聊天页右下角始终显示跳转到最新消息的悬浮按钮，不再仅在离开底部时出现。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CONFIRM_OPEN_LINK, "打开链接时确认", "默认关闭。开启后，打开链接前先弹窗确认并显示目标地址；若已启用应用内浏览器，可在弹窗中选择应用内或外部浏览器打开。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_PREMIUM_PROFILE, "屏蔽会员定制个人资料页", "默认关闭。开启后查看个人资料页时隐藏会员定制外观（资料颜色、背景表情、资料音乐、收藏礼物状态），恢复默认显示。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAME_BADGES, "隐藏昵称旁会员标识和定制emoji状态", "默认关闭。开启后隐藏昵称旁的会员星标和自定义emoji状态，已验证/官方标识保留。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "Stories"));
@@ -483,6 +490,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHideProfileStories();
                 } else if (item.id == ID_STORIES_NO_BACKGROUND) {
                     checked = OtherFeatures.isStoriesNoBackground();
+                } else if (item.id == ID_HIDE_NAME_BADGES) {
+                    checked = OtherFeatures.isHideNameBadges();
                 } else {
                     return;
                 }

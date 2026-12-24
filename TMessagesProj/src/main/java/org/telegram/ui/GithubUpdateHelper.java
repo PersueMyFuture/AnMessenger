@@ -140,8 +140,34 @@ public class GithubUpdateHelper {
         return "AnMessenger-" + ver + "-arm64.apk";
     }
 
+    private static final String XGET_PREFIX = "https://xget.xi-xu.me/gh/";
+    private static final String[] ATOM_MIRROR_PREFIXES = {
+            "https://ghproxy.monkeyray.net/",
+            "https://github.boki.moe/",
+            "https://gh-proxy.com/",
+            "https://ghfast.top/",
+            "https://ghproxy.net/",
+            "https://ghfile.geekertao.top/",
+            "https://ghp.keleyaa.com/",
+            "https://wget.la/",
+            "https://gh.monlor.com/",
+            "https://gh.chjina.com/",
+            XGET_PREFIX
+    };
+
+    private static String mirrorUrl(String mirror, String githubUrl) {
+        if (githubUrl == null) return mirror;
+        if (XGET_PREFIX.equals(mirror)) {
+            if (githubUrl.startsWith("https://github.com/")) {
+                return mirror + githubUrl.substring("https://github.com/".length());
+            }
+            return mirror + githubUrl;
+        }
+        return mirror + githubUrl;
+    }
+
     private static UpdateInfo fetchFromAtom(String pkg) {
-        String[] prefixes = {"https://ghproxy.homeboyc.cn/", "https://github.akams.cn/", "https://gh-proxy.com/", "https://ghfast.top/", "https://gh.chjina.com/"};
+        String[] prefixes = ATOM_MIRROR_PREFIXES;
         String path = "https://github.com/PersueMyFuture/AnMessenger/releases.atom";
         SharedPreferences p = prefs();
         long now = System.currentTimeMillis();
@@ -160,7 +186,7 @@ public class GithubUpdateHelper {
             if (skipped.contains(i)) continue;
             String prefix = prefixes[i];
             try {
-                HttpURLConnection conn = (HttpURLConnection) new URL(prefix + path).openConnection();
+                HttpURLConnection conn = (HttpURLConnection) new URL(mirrorUrl(prefix, path)).openConnection();
                 conn.setConnectTimeout(3500);
                 conn.setReadTimeout(3500);
                 conn.setInstanceFollowRedirects(true);
@@ -377,10 +403,15 @@ public class GithubUpdateHelper {
                     "",
                     "https://gh-proxy.com/",
                     "https://ghfast.top/",
-                    "https://ghproxy.homeboyc.cn/",
                     "https://ghproxy.net/",
-                    "https://github.akams.cn/",
-                    "https://gh.chjina.com/"
+                    "https://ghproxy.monkeyray.net/",
+                    "https://github.boki.moe/",
+                    "https://ghfile.geekertao.top/",
+                    "https://ghp.keleyaa.com/",
+                    "https://wget.la/",
+                    "https://gh.monlor.com/",
+                    "https://gh.chjina.com/",
+                    XGET_PREFIX
             };
             synchronized (GithubUpdateHelper.class) {
                 final SharedPreferences p = prefs();
@@ -411,7 +442,7 @@ public class GithubUpdateHelper {
                 Thread[] threads = new Thread[candidates.size()];
                 for (int ti = 0; ti < candidates.size(); ti++) {
                     final int idx = candidates.get(ti);
-                    threads[ti] = new Thread(() -> speeds[idx] = probeSpeed(mirrors[idx] + githubUrl));
+                    threads[ti] = new Thread(() -> speeds[idx] = probeSpeed(mirrorUrl(mirrors[idx], githubUrl)));
                     threads[ti].setDaemon(true);
                     threads[ti].start();
                 }
@@ -441,7 +472,7 @@ public class GithubUpdateHelper {
                         .putLong("download_skip_time", now)
                         .putString("download_skip_mirrors", sb.toString())
                         .apply();
-                final String chosen = mirrors[best] + githubUrl;
+                final String chosen = mirrorUrl(mirrors[best], githubUrl);
                 AndroidUtilities.runOnUIThread(() -> Browser.openUrl(context, chosen));
             }
         }).start();

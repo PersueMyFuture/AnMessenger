@@ -4,11 +4,13 @@ import static org.telegram.ui.CacheControlActivity.KEEP_MEDIA_TYPE_STORIES;
 
 import org.telegram.messenger.FileLog;
 import android.content.Context;
+import android.text.InputType;
 import android.os.Bundle;
 import android.text.method.LinkMovementMethod;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -17,6 +19,7 @@ import org.telegram.messenger.CacheByChatsController;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBarMenuItem;
+import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.ActionBarMenuSubItem;
 import org.telegram.ui.ActionBar.ActionBarPopupWindow;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -40,6 +43,7 @@ public class KeepMediaPopupView extends ActionBarPopupWindow.ActionBarPopupWindo
     ActionBarMenuSubItem oneDay;
     ActionBarMenuSubItem twoDay;
     ActionBarMenuSubItem oneMinute;
+    ActionBarMenuSubItem customDays;
     ArrayList<CheckItem> checkItems = new ArrayList<>();
 
     ExceptionsView exceptionsView;
@@ -66,6 +70,7 @@ public class KeepMediaPopupView extends ActionBarPopupWindow.ActionBarPopupWindo
         oneWeek = ActionBarMenuItem.addItem(this, R.drawable.msg_autodelete_1w, LocaleController.formatPluralString("Weeks", 1), false, null);
         oneMonth = ActionBarMenuItem.addItem(this, R.drawable.msg_autodelete_1m, LocaleController.formatPluralString("Months", 1), false, null);
         forever = ActionBarMenuItem.addItem(this, R.drawable.msg_cancel, LocaleController.getString(R.string.AutoDeleteMediaNever), false, null);
+        customDays = ActionBarMenuItem.addItem(this, R.drawable.msg_edit, "自定义天数…", false, null);
         delete = ActionBarMenuItem.addItem(this, R.drawable.msg_delete, LocaleController.getString(R.string.DeleteException), false, null);
         delete.setColors(Theme.getColor(Theme.key_text_RedRegular), Theme.getColor(Theme.key_text_RedRegular));
         checkItems.add(new CheckItem(oneDay, CacheByChatsController.KEEP_MEDIA_ONE_DAY));
@@ -156,6 +161,11 @@ public class KeepMediaPopupView extends ActionBarPopupWindow.ActionBarPopupWindo
             });
         }
 
+        customDays.setOnClickListener(v -> {
+            window.dismiss();
+            showCustomDaysDialog();
+        });
+
         description = new LinkSpanDrawable.LinksTextView(context);
         description.setTag(R.id.fit_width_tag, 1);
         description.setPadding(AndroidUtilities.dp(13), 0, AndroidUtilities.dp(13), AndroidUtilities.dp(8));
@@ -168,6 +178,50 @@ public class KeepMediaPopupView extends ActionBarPopupWindow.ActionBarPopupWindo
 
     }
 
+
+    private void showCustomDaysDialog() {
+        Context context = getContext();
+        if (context == null) {
+            return;
+        }
+        FrameLayout container = new FrameLayout(context);
+        EditText editText = new EditText(context);
+        editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+        editText.setSingleLine(true);
+        editText.setTextSize(16);
+        int days = currentType >= 0 ? CacheByChatsController.getCustomKeepMediaDays(cacheByChatsController.getKeepMedia(currentType)) : 0;
+        editText.setHint("天（0 = 不清理）");
+        if (days > 0) {
+            editText.setText(String.valueOf(days));
+            editText.setSelection(editText.getText().length());
+        }
+        container.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 20, 8, 20, 8));
+        AlertDialog.Builder builder = new AlertDialog.Builder(parentFragment.getParentActivity() != null ? parentFragment.getParentActivity() : context);
+        builder.setTitle("自定义清理时间");
+        builder.setMessage("输入保留天数，0 表示不清理");
+        builder.setView(container);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.setPositiveButton(LocaleController.getString(R.string.Done), (dialog, which) -> {
+            int inputDays;
+            try {
+                inputDays = Integer.parseInt(editText.getText().toString().trim());
+            } catch (Exception e) {
+                inputDays = 0;
+            }
+            if (inputDays < 0) {
+                inputDays = 0;
+            }
+            int keepMedia = CacheByChatsController.makeCustomKeepMedia(inputDays);
+            if (currentType >= 0) {
+                cacheByChatsController.setKeepMedia(currentType, keepMedia);
+            }
+            if (callback != null) {
+                callback.onKeepMediaChange(currentType, keepMedia);
+            }
+        });
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
 
     public void update(int type) {
         currentType = type;

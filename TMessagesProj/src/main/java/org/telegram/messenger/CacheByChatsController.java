@@ -20,6 +20,8 @@ public class CacheByChatsController {
     public static int KEEP_MEDIA_TWO_DAY = 6;
     //TEST VALUE
     public static int KEEP_MEDIA_ONE_MINUTE = 5;
+    public static final int KEEP_MEDIA_CUSTOM_BASE = 1000;
+    public static final int KEEP_MEDIA_CUSTOM_MAX_DAYS = 36500;
 
     public static final int KEEP_MEDIA_TYPE_USER = 0;
     public static final int KEEP_MEDIA_TYPE_GROUP = 1;
@@ -43,8 +45,28 @@ public class CacheByChatsController {
         return SharedConfig.keepMedia;
     }
 
+    public static boolean isCustomKeepMedia(int keepMedia) {
+        return keepMedia >= KEEP_MEDIA_CUSTOM_BASE;
+    }
+
+    public static int getCustomKeepMediaDays(int keepMedia) {
+        return keepMedia >= KEEP_MEDIA_CUSTOM_BASE ? keepMedia - KEEP_MEDIA_CUSTOM_BASE : 0;
+    }
+
+    public static int makeCustomKeepMedia(int days) {
+        if (days <= 0) {
+            return KEEP_MEDIA_FOREVER;
+        }
+        if (days > KEEP_MEDIA_CUSTOM_MAX_DAYS) {
+            days = KEEP_MEDIA_CUSTOM_MAX_DAYS;
+        }
+        return KEEP_MEDIA_CUSTOM_BASE + days;
+    }
+
     public static String getKeepMediaString(int keepMedia) {
-        if (keepMedia == KEEP_MEDIA_ONE_MINUTE) {
+        if (isCustomKeepMedia(keepMedia)) {
+            return LocaleController.formatPluralString("Days", getCustomKeepMediaDays(keepMedia));
+        } else if (keepMedia == KEEP_MEDIA_ONE_MINUTE) {
             return LocaleController.formatPluralString("Minutes", 1);
         } else if (keepMedia == KEEP_MEDIA_ONE_DAY) {
             return LocaleController.formatPluralString("Days", 1);
@@ -70,6 +92,8 @@ public class CacheByChatsController {
             seconds = 60L * 60L * 24L * 2;
         }else if (keepMedia == CacheByChatsController.KEEP_MEDIA_ONE_MINUTE && BuildVars.DEBUG_PRIVATE_VERSION) { //one min
             seconds = 60L;
+        } else if (isCustomKeepMedia(keepMedia)) {
+            seconds = 60L * 60L * 24L * getCustomKeepMediaDays(keepMedia);
         } else {
             seconds = Long.MAX_VALUE;
         }

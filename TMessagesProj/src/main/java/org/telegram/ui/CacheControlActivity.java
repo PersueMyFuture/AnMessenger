@@ -16,6 +16,7 @@ import android.animation.Animator;
 import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.DialogInterface;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -28,6 +29,7 @@ import android.os.Environment;
 import android.os.StatFs;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
+import android.text.InputType;
 import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.RelativeSizeSpan;
@@ -39,6 +41,7 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
@@ -1378,6 +1381,8 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                 windowLayout.setCallback((type, keepMedia) -> {
                     AndroidUtilities.updateVisibleRows(listView);
                 });
+            } else if (item.viewType == VIEW_TYPE_MAX_CACHE_SIZE) {
+                showMaxCacheSizeDialog();
             }
         });
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
@@ -2434,6 +2439,70 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         updateChart();
     }
 
+    private long getMaxCacheSizeMb() {
+        SharedPreferences prefs = SharedConfig.getPreferences();
+        long mb = prefs.getLong("cache_limit_mb", -1);
+        if (mb >= 0) {
+            return mb;
+        }
+        int oldLimit = prefs.getInt("cache_limit", Integer.MAX_VALUE);
+        if (oldLimit == Integer.MAX_VALUE) {
+            return 0;
+        }
+        if (oldLimit == 1) {
+            return 300;
+        }
+        return oldLimit * 1000L;
+    }
+
+    private String getMaxCacheSizeString() {
+        long mb = getMaxCacheSizeMb();
+        if (mb <= 0) {
+            return LocaleController.getString(R.string.NoLimit);
+        }
+        return AndroidUtilities.formatFileSize(mb * 1024L * 1024L);
+    }
+
+    private void showMaxCacheSizeDialog() {
+        Context context = getParentActivity() != null ? getParentActivity() : getContext();
+        if (context == null) {
+            return;
+        }
+        FrameLayout container = new FrameLayout(context);
+        EditText editText = new EditText(context);
+        editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+        editText.setSingleLine(true);
+        editText.setTextSize(16);
+        long currentMb = getMaxCacheSizeMb();
+        editText.setText(String.valueOf(currentMb > 0 ? currentMb : 0));
+        editText.setSelection(editText.getText().length());
+        container.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 20, 8, 20, 8));
+        AlertDialog.Builder builder = new AlertDialog.Builder(context);
+        builder.setTitle(LocaleController.getString(R.string.MaxCacheSize));
+        builder.setMessage("输入最大缓存大小（MB），0 表示不清理");
+        builder.setView(container);
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        builder.setPositiveButton(LocaleController.getString(R.string.Save), (dialog, which) -> {
+            String value = editText.getText().toString().trim();
+            long mb;
+            try {
+                mb = Long.parseLong(value);
+            } catch (Exception e) {
+                mb = 0;
+            }
+            if (mb < 0) {
+                mb = 0;
+            }
+            if (mb > 100000000L) {
+                mb = 100000000L;
+            }
+            SharedConfig.getPreferences().edit().putLong("cache_limit_mb", mb).apply();
+            AndroidUtilities.updateVisibleRows(listView);
+        });
+        AlertDialog dialog = builder.create();
+        dialog.show();
+    }
+
     private class ListAdapter extends AdapterWithDiffUtils {
 
         private Context mContext;
@@ -2445,7 +2514,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int position = holder.getAdapterPosition();
-            return position == migrateOldFolderRow || (holder.getItemViewType() == VIEW_TYPE_STORAGE && (totalSize > 0) && !calculating) || holder.getItemViewType() == VIEW_TYPE_CHAT || holder.getItemViewType() == VIEW_TYPE_KEEP_MEDIA_CELL || holder.getItemViewType() == VIEW_TYPE_SECTION;
+            return position == migrateOldFolderRow || (holder.getItemViewType() == VIEW_TYPE_STORAGE && (totalSize > 0) && !calculating) || holder.getItemViewType() == VIEW_TYPE_CHAT || holder.getItemViewType() == VIEW_TYPE_KEEP_MEDIA_CELL || holder.getItemViewType() == VIEW_TYPE_MAX_CACHE_SIZE || holder.getItemViewType() == VIEW_TYPE_SECTION;
         }
 
         @Override
@@ -2577,46 +2646,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     view = clearCacheButton = new ClearCacheButtonInternal(mContext);
                     break;
                 case VIEW_TYPE_MAX_CACHE_SIZE:
-                    SlideChooseView slideChooseView2 = new SlideChooseView(mContext);
-                    view = slideChooseView2;
-
-                    float totalSizeInGb = (int) (totalDeviceSize / 1024L / 1024L) / 1000.0f;
-                    ArrayList<Integer> options = new ArrayList<>();
-//                    if (BuildVars.DEBUG_PRIVATE_VERSION) {
-//                        options.add(1);
-//                    }
-                    if (totalSizeInGb <= 17) {
-                        options.add(2);
-                    }
-                    if (totalSizeInGb > 5) {
-                        options.add(5);
-                    }
-                    if (totalSizeInGb > 16) {
-                        options.add(16);
-                    }
-                    if (totalSizeInGb > 32) {
-                        options.add(32);
-                    }
-                    options.add(Integer.MAX_VALUE);
-                    String[] values = new String[options.size()];
-                    for (int i = 0; i < options.size(); i++) {
-                        if (options.get(i) == 1) {
-                            values[i] = String.format("300 MB");
-                        } else if (options.get(i) == Integer.MAX_VALUE) {
-                            values[i] = LocaleController.getString(R.string.NoLimit);
-                        } else {
-                            values[i] = String.format("%d GB", options.get(i));
-                        }
-                    }
-                    slideChooseView2.setCallback(i -> {
-                        SharedConfig.getPreferences().edit().putInt("cache_limit", options.get(i)).apply();
-                    });
-                    int currentLimit = SharedConfig.getPreferences().getInt("cache_limit", Integer.MAX_VALUE);
-                    int i = options.indexOf(currentLimit);
-                    if (i < 0) {
-                        i = options.size() - 1;
-                    }
-                    slideChooseView2.setOptions(i, values);
+                    view = new TextSettingsCell(mContext);
                     break;
             }
             return new RecyclerListView.Holder(view);
@@ -2681,6 +2711,11 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     }
                     textCell2.setSubtitle(subtitle);
                     break;
+                case VIEW_TYPE_MAX_CACHE_SIZE: {
+                    TextSettingsCell maxCacheCell = (TextSettingsCell) holder.itemView;
+                    maxCacheCell.setTextAndValue(LocaleController.getString(R.string.MaxCacheSize), getMaxCacheSizeString(), true);
+                    break;
+                }
                 case VIEW_TYPE_TEXT_SETTINGS:
                     TextSettingsCell textCell = (TextSettingsCell) holder.itemView;
 //                    if (position == databaseRow) {

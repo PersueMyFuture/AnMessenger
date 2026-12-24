@@ -1,13 +1,16 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.os.Bundle;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.util.TypedValue;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -222,6 +225,29 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
             lastCreatedCheckbox.setNeedDivider(false);
         }
         circleDiagramView.setData(cacheModel, clearViewData);
+        TextView openChatView = new TextView(context);
+        openChatView.setText("打开对话");
+        openChatView.setGravity(Gravity.CENTER);
+        openChatView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        openChatView.setTypeface(AndroidUtilities.getTypeface("fonts/rmedium.ttf"));
+        openChatView.setBackgroundDrawable(Theme.getSelectorDrawable(false));
+        ThemeBind.textColor(openChatView, Theme.key_windowBackgroundWhiteBlueText);
+        openChatView.setOnClickListener(v -> {
+            if (dialogId == 0) {
+                return;
+            }
+            dismiss();
+            Bundle args = new Bundle();
+            if (dialogId > 0) {
+                args.putLong("user_id", dialogId);
+            } else {
+                args.putLong("chat_id", -dialogId);
+            }
+            if (getBaseFragment() != null) {
+                getBaseFragment().presentFragment(new ChatActivity(args));
+            }
+        });
+        linearLayout.addView(openChatView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 48));
         cachedMediaLayout = new CachedMediaLayout(getContext(), baseFragment, null) {
             @Override
             protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {

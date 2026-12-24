@@ -979,6 +979,16 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             return true;
         }
 
+        int getMonthSelectedCount(String monthKey) {
+            ArrayList<CacheModel.FileInfo> files = getMonthFilesList(monthKey);
+            if (files == null || files.isEmpty()) return 0;
+            int count = 0;
+            for (int i = 0; i < files.size(); i++) {
+                if (cacheModel.isSelected(files.get(i))) count++;
+            }
+            return count;
+        }
+
         void toggleMonthSelection(String monthKey) {
             if (cacheModel == null) return;
             ArrayList<CacheModel.FileInfo> files = getMonthFilesList(monthKey);
@@ -1081,7 +1091,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         void bindMonthHeader(MonthHeaderCell cell, ItemInner item) {
             String key = item.monthKey;
             boolean collapsed = collapsedMonths.contains(key);
-            cell.bind(item.monthTitle, collapsed, isMonthAllSelected(key));
+            ArrayList<CacheModel.FileInfo> monthFiles = getMonthFilesList(key);
+            int monthTotal = monthFiles == null ? 0 : monthFiles.size();
+            cell.bind(item.monthTitle, collapsed, isMonthAllSelected(key), getMonthSelectedCount(key), monthTotal);
             cell.setOnArrowClickListener(v -> {
                 if (collapsedMonths.contains(key)) {
                     collapsedMonths.remove(key);
@@ -1667,6 +1679,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private class MonthHeaderCell extends FrameLayout {
         final TextView arrowView;
         final TextView titleView;
+        final TextView countView;
         final TextView selectAllView;
 
         public MonthHeaderCell(Context context) {
@@ -1694,6 +1707,13 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteGrayText2);
             row.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
 
+            countView = new TextView(context);
+            countView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 12);
+            countView.setSingleLine(true);
+            countView.setPadding(dp(6), dp(4), dp(2), dp(4));
+            ThemeBind.textColor(countView, Theme.key_windowBackgroundWhiteGrayText2);
+            row.addView(countView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
             selectAllView = new TextView(context);
             selectAllView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
             selectAllView.setPadding(dp(10), dp(4), dp(10), dp(4));
@@ -1702,9 +1722,10 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             row.addView(selectAllView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
         }
 
-        void bind(String title, boolean collapsed, boolean allSelected) {
+        void bind(String title, boolean collapsed, boolean allSelected, int selectedCount, int totalCount) {
             arrowView.setText(collapsed ? "▸" : "▾");
             titleView.setText(title);
+            countView.setText("已选 " + selectedCount + "/" + totalCount);
             selectAllView.setText(allSelected ? "取消全选" : "全选");
         }
 

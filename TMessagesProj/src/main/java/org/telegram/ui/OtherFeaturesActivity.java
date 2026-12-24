@@ -311,6 +311,10 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (OtherFeatures.isHideProfileTonBalance()) count++;
         if (OtherFeatures.isHideProfileMusic()) count++;
         if (OtherFeatures.isHideProfileActivityRating()) count++;
+        if (OtherFeatures.isHideProfileBusinessHours()) count++;
+        if (OtherFeatures.isHideProfileBirthday()) count++;
+        if (OtherFeatures.isHideProfileLocation()) count++;
+        if (OtherFeatures.isHideProfilePersonalChannel()) count++;
         return count == 0 ? "未启用" : "已启用 " + count + " 项";
     }
 
@@ -318,7 +322,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (getParentActivity() == null) {
             return;
         }
-        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额", "资料音乐", "活跃度评级标识"};
+        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额", "资料音乐", "活跃度评级标识", "营业时间", "生日", "定位", "个人频道"};
         LinearLayout layout = new LinearLayout(getParentActivity());
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
@@ -330,7 +334,11 @@ public class OtherFeaturesActivity extends BaseFragment {
                 () -> OtherFeatures.setHideProfileGifts(!OtherFeatures.isHideProfileGifts()),
                 () -> OtherFeatures.setHideProfileTonBalance(!OtherFeatures.isHideProfileTonBalance()),
                 () -> OtherFeatures.setHideProfileMusic(!OtherFeatures.isHideProfileMusic()),
-                () -> OtherFeatures.setHideProfileActivityRating(!OtherFeatures.isHideProfileActivityRating())
+                () -> OtherFeatures.setHideProfileActivityRating(!OtherFeatures.isHideProfileActivityRating()),
+                () -> OtherFeatures.setHideProfileBusinessHours(!OtherFeatures.isHideProfileBusinessHours()),
+                () -> OtherFeatures.setHideProfileBirthday(!OtherFeatures.isHideProfileBirthday()),
+                () -> OtherFeatures.setHideProfileLocation(!OtherFeatures.isHideProfileLocation()),
+                () -> OtherFeatures.setHideProfilePersonalChannel(!OtherFeatures.isHideProfilePersonalChannel())
         };
         final boolean[] values = new boolean[] {
                 OtherFeatures.isHideProfileCollectibleStatus(),
@@ -339,7 +347,11 @@ public class OtherFeaturesActivity extends BaseFragment {
                 OtherFeatures.isHideProfileGifts(),
                 OtherFeatures.isHideProfileTonBalance(),
                 OtherFeatures.isHideProfileMusic(),
-                OtherFeatures.isHideProfileActivityRating()
+                OtherFeatures.isHideProfileActivityRating(),
+                OtherFeatures.isHideProfileBusinessHours(),
+                OtherFeatures.isHideProfileBirthday(),
+                OtherFeatures.isHideProfileLocation(),
+                OtherFeatures.isHideProfilePersonalChannel()
         };
         for (int i = 0; i < titles.length; i++) {
             final int idx = i;

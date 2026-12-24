@@ -11799,7 +11799,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     unofficialSecurityRiskDividerRow = rowCount++;
                 }
 
-                if (userInfo != null && (userInfo.flags2 & 64) != 0 && (profileChannelMessageFetcher == null || !profileChannelMessageFetcher.loaded || !profileChannelMessageFetcher.messageObjects.isEmpty())) {
+                if (userInfo != null && (userInfo.flags2 & 64) != 0 && !OtherFeatures.isHideProfilePersonalChannel() && (profileChannelMessageFetcher == null || !profileChannelMessageFetcher.loaded || !profileChannelMessageFetcher.messageObjects.isEmpty())) {
                     final TLRPC.Chat channel = getMessagesController().getChat(userInfo.personal_channel_id);
                     if (channel != null && (ChatObject.isPublic(channel) || !ChatObject.isNotInChat(channel))) {
                         channelRow = rowCount++;
@@ -11817,13 +11817,13 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     usernameRow = rowCount++;
                 }
                 if (userInfo != null) {
-                    if (userInfo.birthday != null) {
+                    if (userInfo.birthday != null && !OtherFeatures.isHideProfileBirthday()) {
                         birthdayRow = rowCount++;
                     }
-                    if (userInfo.business_work_hours != null) {
+                    if (userInfo.business_work_hours != null && !OtherFeatures.isHideProfileBusinessHours()) {
                         bizHoursRow = rowCount++;
                     }
-                    if (userInfo.business_location != null) {
+                    if (userInfo.business_location != null && !OtherFeatures.isHideProfileLocation()) {
                         bizLocationRow = rowCount++;
                     }
                     if (userInfo.note != null) {
@@ -11972,7 +11972,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     if (!TextUtils.isEmpty(chatInfo.about)) {
                         channelInfoRow = rowCount++;
                     }
-                    if (chatInfo.location instanceof TLRPC.TL_channelLocation) {
+                    if (chatInfo.location instanceof TLRPC.TL_channelLocation && !OtherFeatures.isHideProfileLocation()) {
                         locationRow = rowCount++;
                     }
                 }
@@ -17149,7 +17149,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private ProfileBirthdayEffect birthdayEffect;
 
     private void createBirthdayEffect() {
-        if (fragmentView == null || !fullyVisible || birthdayFetcher == null || getContext() == null)
+        if (fragmentView == null || !fullyVisible || birthdayFetcher == null || getContext() == null || OtherFeatures.isHideProfileBirthday())
             return;
 
         if (birthdayEffect != null) {

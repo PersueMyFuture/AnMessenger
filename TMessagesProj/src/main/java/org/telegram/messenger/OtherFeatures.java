@@ -68,6 +68,10 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_TON_BALANCE = "other_hide_profile_ton_balance";
     public static final String KEY_HIDE_PROFILE_MUSIC = "other_hide_profile_music";
     public static final String KEY_HIDE_PROFILE_ACTIVITY_RATING = "other_hide_profile_activity_rating";
+    public static final String KEY_HIDE_PROFILE_BUSINESS_HOURS = "other_hide_profile_business_hours";
+    public static final String KEY_HIDE_PROFILE_BIRTHDAY = "other_hide_profile_birthday";
+    public static final String KEY_HIDE_PROFILE_LOCATION = "other_hide_profile_location";
+    public static final String KEY_HIDE_PROFILE_PERSONAL_CHANNEL = "other_hide_profile_personal_channel";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -707,6 +711,38 @@ public class OtherFeatures {
 
     public static void setHideProfileActivityRating(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_ACTIVITY_RATING, value).apply();
+    }
+
+    public static boolean isHideProfileBusinessHours() {
+        return prefs().getBoolean(KEY_HIDE_PROFILE_BUSINESS_HOURS, false);
+    }
+
+    public static void setHideProfileBusinessHours(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_BUSINESS_HOURS, value).apply();
+    }
+
+    public static boolean isHideProfileBirthday() {
+        return prefs().getBoolean(KEY_HIDE_PROFILE_BIRTHDAY, false);
+    }
+
+    public static void setHideProfileBirthday(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_BIRTHDAY, value).apply();
+    }
+
+    public static boolean isHideProfileLocation() {
+        return prefs().getBoolean(KEY_HIDE_PROFILE_LOCATION, false);
+    }
+
+    public static void setHideProfileLocation(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_LOCATION, value).apply();
+    }
+
+    public static boolean isHideProfilePersonalChannel() {
+        return prefs().getBoolean(KEY_HIDE_PROFILE_PERSONAL_CHANNEL, false);
+    }
+
+    public static void setHideProfilePersonalChannel(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_PERSONAL_CHANNEL, value).apply();
     }
 
     public static boolean isSendErrorDialogEnabled() {

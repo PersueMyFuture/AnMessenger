@@ -199,6 +199,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
     private View bottomSheetView;
     private BottomSheet bottomSheet;
+    private DialogFileEntities pendingReopenCacheEntities;
     private View actionTextView;
 
     long fragmentCreateTime;
@@ -1573,6 +1574,7 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         bottomSheet = new DialogCacheBottomSheet(CacheControlActivity.this, entities, entities.createCacheModel(), new DialogCacheBottomSheet.Delegate() {
             @Override
             public void onAvatarClick() {
+                pendingReopenCacheEntities = entities;
                 bottomSheet.dismiss();
                 Bundle args = new Bundle();
                 if (entities.dialogId > 0) {
@@ -1581,6 +1583,11 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
                     args.putLong("chat_id", -entities.dialogId);
                 }
                 presentFragment(new ProfileActivity(args, null));
+            }
+
+            @Override
+            public void onOpenChatFromCacheDetails() {
+                pendingReopenCacheEntities = entities;
             }
 
             @Override
@@ -1768,6 +1775,11 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         listAdapter.notifyDataSetChanged();
         if (!calculating) {
 //            loadDialogEntities();
+        }
+        if (pendingReopenCacheEntities != null) {
+            DialogFileEntities entities = pendingReopenCacheEntities;
+            pendingReopenCacheEntities = null;
+            showClearCacheDialog(entities);
         }
     }
 

@@ -963,6 +963,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     break;
                 case VIEW_TYPE_CHAT_CATEGORY:
                     view = new CategoryHeaderCell(getContext());
+                    view.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
                     break;
             }
             return new RecyclerListView.Holder(view);
@@ -1329,7 +1330,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             if (viewType == VIEW_TYPE_MONTH) {
-                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+                MonthHeaderCell header = new MonthHeaderCell(parent.getContext());
+                header.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(header);
             }
             if (viewType == VIEW_TYPE_LOAD_MORE) {
                 return createLoadMoreHolder(parent);
@@ -1425,7 +1428,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             if (viewType == VIEW_TYPE_MONTH) {
-                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+                MonthHeaderCell header = new MonthHeaderCell(parent.getContext());
+                header.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(header);
             }
             if (viewType == VIEW_TYPE_LOAD_MORE) {
                 return createLoadMoreHolder(parent);
@@ -1489,7 +1494,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             if (viewType == VIEW_TYPE_MONTH) {
-                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+                MonthHeaderCell header = new MonthHeaderCell(parent.getContext());
+                header.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(header);
             }
             if (viewType == VIEW_TYPE_LOAD_MORE) {
                 return createLoadMoreHolder(parent);
@@ -1718,7 +1725,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             if (viewType == VIEW_TYPE_MONTH) {
-                return new RecyclerListView.Holder(new MonthHeaderCell(parent.getContext()));
+                MonthHeaderCell header = new MonthHeaderCell(parent.getContext());
+                header.setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                return new RecyclerListView.Holder(header);
             }
             if (viewType == VIEW_TYPE_LOAD_MORE) {
                 return createLoadMoreHolder(parent);

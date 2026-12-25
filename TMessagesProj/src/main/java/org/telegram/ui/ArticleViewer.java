@@ -5622,7 +5622,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         fullScreenSheet = webpage != null && webpage.cached_page != null && webpage.cached_page.local != null;
         if (bulletinContainer != null) {
             FrameLayout.LayoutParams blp = (FrameLayout.LayoutParams) bulletinContainer.getLayoutParams();
-            int targetBottom = fullScreenSheet ? AndroidUtilities.navigationBarHeight + dp(56) + dp(8) : (BOTTOM_ACTION_BAR && sheet != null && !sheet.halfSize() ? dp(24) : 0);
+            int targetBottom = fullScreenSheet ? dp(56) : (BOTTOM_ACTION_BAR && sheet != null && !sheet.halfSize() ? dp(24) : 0);
             if (blp.bottomMargin != targetBottom) {
                 blp.bottomMargin = targetBottom;
                 bulletinContainer.setLayoutParams(blp);

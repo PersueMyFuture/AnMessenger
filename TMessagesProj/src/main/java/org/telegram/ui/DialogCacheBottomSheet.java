@@ -245,6 +245,9 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
             if (dialogId == 0) {
                 return;
             }
+            if (cacheDelegate != null) {
+                cacheDelegate.onOpenChatFromCacheDetails();
+            }
             dismiss();
             Bundle args = new Bundle();
             if (dialogId > 0) {
@@ -291,6 +294,9 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
 
             @Override
             public void dismiss() {
+                if (cacheDelegate != null) {
+                    cacheDelegate.onOpenChatFromCacheDetails();
+                }
                 DialogCacheBottomSheet.this.dismiss();
             }
 
@@ -425,6 +431,9 @@ public class DialogCacheBottomSheet extends BottomSheetWithRecyclerListView {
 
     public interface Delegate {
         void onAvatarClick();
+
+        default void onOpenChatFromCacheDetails() {
+        }
 
         void cleanupDialogFiles(CacheControlActivity.DialogFileEntities entities, StorageDiagramView.ClearViewData[] clearViewData, CacheModel cacheModel);
     }

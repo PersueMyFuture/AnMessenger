@@ -20,11 +20,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # 原版 release 包，包名 org.telegram.messenger，无混淆，支持 FCM
+          # release 包改用 standalone 构建，包名 An.Messenger，支持 FCM
           - label: release
-            package: org.telegram.messenger
-            variant: release
-            task: assembleAfatRelease
+            package: An.Messenger
+            variant: standalone
+            task: assembleAfatStandalone
             suffix: ""
             file_suffix: ""
           # standalone 包，包名 org.telegram.messenger.web
@@ -177,8 +177,28 @@ jobs:
           pkg = os.environ["PKG"]
           suffix = os.environ["SUFFIX"]
 
-          # 1) standalone 构建类型使用目标包名后缀（release 包沿用默认 applicationId）
-          if suffix:
+          # 1) standalone 构建类型使用目标包名后缀（release 包为 An.Messenger，不走后缀）
+          if pkg == "An.Messenger":
+              props = pathlib.Path("gradle.properties")
+              pt = props.read_text()
+              if not re.search(r'^APP_PACKAGE=', pt, re.M):
+                  raise SystemExit("gradle.properties 中未找到 APP_PACKAGE")
+              pt = re.sub(r'^APP_PACKAGE=.*$', 'APP_PACKAGE=An.Messenger', pt, count=1, flags=re.M)
+              props.write_text(pt)
+
+              gradle = pathlib.Path("TMessagesProj_App/build.gradle")
+              text = gradle.read_text()
+              match = re.search(r"(standalone\s*\{)(.*?)(\n    \})", text, re.S)
+              if not match:
+                  raise SystemExit("未找到 TMessagesProj_App/build.gradle 中的 standalone 构建类型")
+              block = match.group(2)
+              new_block, count = re.subn(
+                  r'\n\s*applicationIdSuffix\s+"[^"]*"', '', block, count=1
+              )
+              if count != 1:
+                  raise SystemExit("standalone 构建类型中未找到 applicationIdSuffix")
+              gradle.write_text(text[:match.start(2)] + new_block + text[match.end(2):])
+          elif suffix:
               gradle = pathlib.Path("TMessagesProj_App/build.gradle")
               text = gradle.read_text()
               match = re.search(r"(standalone\s*\{)(.*?)(\n    \})", text, re.S)
@@ -211,9 +231,11 @@ jobs:
               bv.write_text(src)
 
           # 2.5) google-services.json 里没有新包名的 client，临时改写为当前包名，否则插件会因找不到 client 失败
-          if pkg == "org.telegram.messenger.debug":
-              for gs in pathlib.Path(".").glob("**/google-services.json"):
-                  text = gs.read_text()
+          for gs in pathlib.Path(".").glob("**/google-services.json"):
+              text = gs.read_text()
+              if pkg not in text:
+                  if "org.telegram.messenger.beta" not in text:
+                      raise SystemExit(f"google-services.json 中既没有 {pkg}，也没有可替换的 beta client")
                   gs.write_text(text.replace("org.telegram.messenger.beta", pkg))
 
           # 3) beta 包不打签名，产物为 unsigned，便于手动 apksigner 签名

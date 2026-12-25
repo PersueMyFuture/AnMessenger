@@ -12,9 +12,12 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.MessagesController;
+import org.telegram.tgnet.ConnectionsManager;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Paint.Views.EditTextOutline;
 import org.telegram.ui.Dictation.DictationAsr;
@@ -23,6 +26,7 @@ import org.telegram.ui.Stories.recorder.StoryCaptions;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashMap;
 
 /**
  * Live captions of a video being watched (the media viewer's player), made on the device as the captions of a story's
@@ -65,20 +69,26 @@ public class VideoPlayerCaptions {
     }
 
     private final Host host;
+    private int account;
     private StoryCaptions captions;
     private String video; // its source's key
     private boolean active;
     private CaptionsDownloadToast toast;
+    private LinearLayout captionsContainer;
     private EditTextOutline textView;
+    private EditTextOutline translationView;
     private ArrayList<StoryCaptions.Segment> segments;
     private StoryCaptions.Segment current;
     private boolean shown;
+    private final HashMap<String, String> translationCache = new HashMap<>();
+    private final java.util.HashSet<String> translationPending = new java.util.HashSet<>();
+    private int translationGeneration;
     private final Runnable tick = new Runnable() {
         @Override
         public void run() {
-            if (!active || textView == null || !textView.isAttachedToWindow()) return;
+            if (!active || captionsContainer == null || !captionsContainer.isAttachedToWindow()) return;
             update();
-            textView.postOnAnimation(this);
+            captionsContainer.postOnAnimation(this);
         }
     };
 
@@ -94,10 +104,13 @@ public class VideoPlayerCaptions {
      * it's needed). Null: none.
      */
     public void setVideo(int account, StoryCaptions.Source source) {
+        this.account = account;
         if (source != null && !DictationAsr.isLocalTranscriptionAvailable(account)) source = null;
         final String key = source == null ? null : source.key();
         if (TextUtils.equals(key, video)) return;
         stop();
+        translationCache.clear();
+        translationPending.clear();
         if (captions != null) {
             captions.destroy();
             captions = null;
@@ -172,11 +185,12 @@ public class VideoPlayerCaptions {
                 host.onCaptionsStateChanged();
             }
         });
-        textView.removeCallbacks(tick);
-        textView.postOnAnimation(tick);
+        captionsContainer.removeCallbacks(tick);
+        captionsContainer.postOnAnimation(tick);
     }
 
     private void stop() {
+        translationGeneration++;
         if (captions != null) captions.stop();
         if (toast != null) {
             toast.hide();
@@ -185,10 +199,13 @@ public class VideoPlayerCaptions {
         active = false;
         segments = null;
         current = null;
-        if (textView != null) {
-            textView.removeCallbacks(tick);
-            textView.animate().cancel();
-            textView.setAlpha(0f);
+        if (translationView != null) {
+            translationView.setVisibility(View.GONE);
+        }
+        if (captionsContainer != null) {
+            captionsContainer.removeCallbacks(tick);
+            captionsContainer.animate().cancel();
+            captionsContainer.setAlpha(0f);
             shown = false;
         }
     }
@@ -196,9 +213,11 @@ public class VideoPlayerCaptions {
     /** The viewer is closed. */
     public void destroy() {
         setVideoNull();
-        if (textView != null) {
-            AndroidUtilities.removeFromParent(textView);
+        if (captionsContainer != null) {
+            AndroidUtilities.removeFromParent(captionsContainer);
+            captionsContainer = null;
             textView = null;
+            translationView = null;
         }
     }
 
@@ -212,11 +231,16 @@ public class VideoPlayerCaptions {
     }
 
     private void createView() {
-        if (textView != null) {
-            if (textView.getParent() == null) host.getContainer().addView(textView, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
+        if (captionsContainer != null) {
+            if (captionsContainer.getParent() == null) host.getContainer().addView(captionsContainer, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
             return;
         }
-        // a story's captions' own text view: its frame behind the lines, the word being said highlighted
+        // a story's captions' own text view: its frame behind the lines, the word being said highlighted; the
+        // translation goes under it, in the same frame
+        captionsContainer = new LinearLayout(host.getContainer().getContext());
+        captionsContainer.setOrientation(LinearLayout.VERTICAL);
+        captionsContainer.setGravity(Gravity.CENTER_HORIZONTAL);
+        captionsContainer.setAlpha(0f);
         textView = new EditTextOutline(host.getContainer().getContext()) {
             @Override
             public boolean dispatchTouchEvent(MotionEvent event) {
@@ -238,12 +262,68 @@ public class VideoPlayerCaptions {
         textView.setFrameColor(0x7f000000); // white text on a dark frame, as dark as the player's controls
         textView.setTextColor(Color.WHITE);
         textView.setTallFrame(true);
-        textView.setAlpha(0f);
         textView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        host.getContainer().addView(textView, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
+        captionsContainer.addView(textView, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+        translationView = new EditTextOutline(host.getContainer().getContext()) {
+            @Override
+            public boolean dispatchTouchEvent(MotionEvent event) {
+                return false; // only shown
+            }
+        };
+        translationView.setEnabled(false);
+        translationView.setFocusable(false);
+        translationView.setClickable(false);
+        translationView.setBackgroundColor(Color.TRANSPARENT);
+        translationView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, TEXT_DP - 2);
+        translationView.setTypeface(AndroidUtilities.bold());
+        translationView.setGravity(Gravity.CENTER);
+        translationView.setTextAlignment(View.TEXT_ALIGNMENT_CENTER);
+        translationView.setHorizontallyScrolling(false);
+        translationView.setMaxLines(3);
+        if (Build.VERSION.SDK_INT >= 23) translationView.setBreakStrategy(Layout.BREAK_STRATEGY_SIMPLE);
+        translationView.setPadding(dp(6), dp(5), dp(6), dp(5));
+        translationView.setFrameColor(0x7f000000);
+        translationView.setTextColor(Color.WHITE);
+        translationView.setTallFrame(true);
+        translationView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        translationView.setVisibility(View.GONE);
+        final LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
+        translationParams.gravity = Gravity.CENTER_HORIZONTAL;
+        translationParams.topMargin = dp(4);
+        captionsContainer.addView(translationView, translationParams);
+
+        host.getContainer().addView(captionsContainer, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
     }
 
-    /** The caption of the video's moment (asking for it to be made, if it isn't yet), in its place. */
+    private void requestTranslation(final String source, final String target, final String key) {
+        if (account < 0 || translationPending.contains(key)) return;
+        translationPending.add(key);
+        final int generation = translationGeneration;
+        final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
+        req.flags |= 2;
+        final TLRPC.TL_textWithEntities text = new TLRPC.TL_textWithEntities();
+        text.text = source;
+        req.text.add(text);
+        req.to_lang = target;
+        ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
+            String translated = "";
+            if (res instanceof TLRPC.TL_messages_translateResult) {
+                final TLRPC.TL_messages_translateResult result = (TLRPC.TL_messages_translateResult) res;
+                if (result.result != null && !result.result.isEmpty() && result.result.get(0) != null && result.result.get(0).text != null) {
+                    translated = result.result.get(0).text;
+                }
+            }
+            final String result = translated;
+            AndroidUtilities.runOnUIThread(() -> {
+                translationPending.remove(key);
+                translationCache.put(key, result);
+                if (generation == translationGeneration && active) update();
+            });
+        });
+    }
+
+    /** The caption of the video's moment (asking for it to be made and translated, if not yet), in its place. */
     private void update() {
         final long ms = host.getVideoPosition();
         if (captions != null) captions.isPendingAt(ms); // made where the video is first
@@ -258,20 +338,46 @@ public class VideoPlayerCaptions {
             }
         }
         final boolean show = now != null && !TextUtils.isEmpty(now.text);
+        String source = null;
+        String translation = null;
         if (show) {
+            source = now.text.toString();
             if (now != current || !TextUtils.equals(now.text, textView.getText())) {
                 current = now;
                 textView.setText(now.text);
             }
             textView.setSpokenWords(now.words);
             textView.setSpokenTime(ms);
+            final String target = TranslateController.normalizeLanguage(TranslateAlert2.getToLanguage());
+            if (!TextUtils.isEmpty(target)) {
+                final String key = target + "\n" + source;
+                String cached = translationCache.get(key);
+                if (cached == null) {
+                    requestTranslation(source, target, key);
+                } else {
+                    translation = cached;
+                }
+                if (translation != null && !TextUtils.isEmpty(translation) && TextUtils.equals(translation.trim(), source.trim())) {
+                    translation = null;
+                }
+            }
+        }
+        if (show && translation != null && !TextUtils.isEmpty(translation)) {
+            if (!TextUtils.equals(translation, translationView.getText())) {
+                translationView.setText(translation);
+                translationView.setSpokenWords(null);
+                translationView.setSpokenTime(0);
+            }
+            translationView.setVisibility(View.VISIBLE);
+        } else {
+            translationView.setVisibility(View.GONE);
         }
         if (show != shown) {
             shown = show;
-            textView.animate().cancel();
-            textView.animate().alpha(show ? 1f : 0f).setDuration(show ? 120 : 180).start();
+            captionsContainer.animate().cancel();
+            captionsContainer.animate().alpha(show ? 1f : 0f).setDuration(show ? 120 : 180).start();
         }
-        final float y = host.getCaptionsBottom() - dp(8) - textView.getHeight();
-        if (textView.getTranslationY() != y) textView.setTranslationY(y);
+        final float y = host.getCaptionsBottom() - dp(8) - captionsContainer.getHeight();
+        if (captionsContainer.getTranslationY() != y) captionsContainer.setTranslationY(y);
     }
 }

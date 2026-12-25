@@ -4831,6 +4831,31 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         showAlertDialog(builder);
     }
 
+    private MediaController.PhotoEntry getCachePhotoEntry(int index) {
+        if (imagesArrLocals != null && sendPhotoType == SELECT_TYPE_NO_SELECT && index >= 0 && index < imagesArrLocals.size()) {
+            Object object = imagesArrLocals.get(index);
+            if (object instanceof MediaController.PhotoEntry) {
+                MediaController.PhotoEntry entry = (MediaController.PhotoEntry) object;
+                if (entry.isCacheFile) {
+                    return entry;
+                }
+            }
+        }
+        return null;
+    }
+
+    private MediaController.PhotoEntry getCurrentCachePhotoEntry() {
+        return getCachePhotoEntry(currentIndex);
+    }
+
+    private MessageObject getCacheMessageObject(MediaController.PhotoEntry entry) {
+        if (entry == null || entry.cacheDialogId == 0 || entry.cacheMessageId == 0 || entry.cacheMessageType == MessageObject.TYPE_STORY) {
+            return null;
+        }
+        TLRPC.Message message = MessagesStorage.getInstance(currentAccount).getMessage(entry.cacheDialogId, entry.cacheMessageId);
+        return message != null ? new MessageObject(currentAccount, message, false, true) : null;
+    }
+
     private void onSharePressed() {
         if (parentActivity == null || !allowShare) {
             return;
@@ -4861,6 +4886,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             } else if (pageBlocksAdapter != null) {
                 f = pageBlocksAdapter.getFile(currentIndex);
+            } else if (getCurrentCachePhotoEntry() != null) {
+                MediaController.PhotoEntry cacheEntry = getCurrentCachePhotoEntry();
+                f = new File(cacheEntry.path);
+                isVideo = cacheEntry.isVideo;
             }
             if (f != null && !f.exists()) {
                 f = new File(FileLoader.getDirectory(FileLoader.MEDIA_DIR_CACHE), f.getName());
@@ -4873,6 +4902,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else {
                     if (currentMessageObject != null) {
                         intent.setType(currentMessageObject.getMimeType());
+                    } else if (getCurrentCachePhotoEntry() != null) {
+                        intent.setType(isVideo ? "video/mp4" : "image/*");
                     } else {
                         intent.setType("image/jpeg");
                     }
@@ -5152,6 +5183,18 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         return;
                     }
 
+                    MediaController.PhotoEntry cachePhotoEntry = getCurrentCachePhotoEntry();
+                    if (cachePhotoEntry != null) {
+                        final File cacheFile = new File(cachePhotoEntry.path);
+                        final boolean cacheIsVideo = cachePhotoEntry.isVideo;
+                        if (cacheFile.exists()) {
+                            MediaController.saveFile(cacheFile.toString(), parentActivity, cacheIsVideo ? 1 : 0, null, null, uri -> BulletinFactory.createSaveToGalleryBulletin(containerView, cacheIsVideo, 0xf9222222, 0xffffffff).show());
+                        } else {
+                            showDownloadAlert();
+                        }
+                        return;
+                    }
+
                     ArrayList<MessageObject> msgs = new ArrayList<>(1);
                     MessageObject.GroupedMessages group = parentChatActivity != null ? parentChatActivity.getGroup(currentMessageObject.getGroupId()) : null;
                     if (group != null) {
@@ -5359,14 +5402,20 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                     }
                 } else if (id == gallery_menu_showinchat || id == gallery_menu_reply) {
-                    if (currentMessageObject == null) {
-                        return;
-                    }
-                    Bundle args = new Bundle();
-                    long dialogId = currentDialogId;
+                    long dialogId;
+                    int messageId;
                     if (currentMessageObject != null) {
                         dialogId = currentMessageObject.getDialogId();
+                        messageId = currentMessageObject.getId();
+                    } else {
+                        MediaController.PhotoEntry cacheEntry = getCurrentCachePhotoEntry();
+                        if (cacheEntry == null || cacheEntry.cacheDialogId == 0 || cacheEntry.cacheMessageId == 0 || cacheEntry.cacheMessageType == MessageObject.TYPE_STORY) {
+                            return;
+                        }
+                        dialogId = cacheEntry.cacheDialogId;
+                        messageId = cacheEntry.cacheMessageId;
                     }
+                    Bundle args = new Bundle();
                     if (DialogObject.isEncryptedDialog(dialogId)) {
                         args.putInt("enc_id", DialogObject.getEncryptedChatId(dialogId));
                     } else if (DialogObject.isUserDialog(dialogId)) {
@@ -5379,9 +5428,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         args.putLong("chat_id", -dialogId);
                     }
-                    args.putInt("message_id", currentMessageObject.getId());
+                    args.putInt("message_id", messageId);
                     if (id == gallery_menu_reply) {
-                        args.putInt("reply_to", currentMessageObject.getId());
+                        args.putInt("reply_to", messageId);
                     }
                     NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.closeChats);
                     if (parentActivity instanceof LaunchActivity) {
@@ -5441,6 +5490,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         forwardMessageObject = currentMessageObject;
                     } else if (pageBlocksAdapter != null) {
                         forwardMessageObject = getPageBlocksMessageObject(currentIndex);
+                    } else if (getCurrentCachePhotoEntry() != null) {
+                        forwardMessageObject = getCacheMessageObject(getCurrentCachePhotoEntry());
                     } else {
                         forwardMessageObject = null;
                     }
@@ -10407,7 +10458,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         boolean canNext = rightImage != null && rightImage.hasImageSet() && (mxTotal <= 0 || currentIndex + 1 < mxTotal);
         boolean hideNav = OtherFeatures.isHideMediaNav();
         if (videoPlayerPrevButton != null) {
-            boolean videoControls = isActionBarVisible && videoPlayer != null && ((currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) || (pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex))));
+            MediaController.PhotoEntry cacheEntry = getCurrentCachePhotoEntry();
+            boolean videoControls = isActionBarVisible && videoPlayer != null && ((currentMessageObject != null && mxIsVideoMessage(currentMessageObject)) || (pageBlocksAdapter != null && (pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex))) || (cacheEntry != null && cacheEntry.isVideo));
             boolean showArrows = videoControls && !hideNav;
             videoPlayerPrevButton.setVisibility(showArrows && canPrev ? View.VISIBLE : View.INVISIBLE);
             videoPlayerNextButton.setVisibility(showArrows && canNext ? View.VISIBLE : View.INVISIBLE);
@@ -15852,6 +15904,24 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (sendPhotoType == 0 || sendPhotoType == 4 || (sendPhotoType == 2 || sendPhotoType == 5) && imagesArrLocals.size() > 1) {
                 checkImageView.setChecked(placeProvider.isPhotoChecked(switchingToIndex), false);
+            }
+
+            MediaController.PhotoEntry cacheEntry = object instanceof MediaController.PhotoEntry && ((MediaController.PhotoEntry) object).isCacheFile ? (MediaController.PhotoEntry) object : null;
+            if (cacheEntry != null) {
+                menuItem.setVisibility(View.VISIBLE);
+                allowShare = true;
+                setItemVisible(sendItem, true, false);
+                galleryButton.setVisibility(View.VISIBLE);
+                galleryGap.setVisibility(View.VISIBLE);
+                menuItem.showSubItem(gallery_menu_share);
+                menuItem.showSubItem(gallery_menu_lock_orientation);
+                if (cacheEntry.cacheDialogId != 0 && cacheEntry.cacheMessageId != 0 && cacheEntry.cacheMessageType != MessageObject.TYPE_STORY) {
+                    menuItem.showSubItem(gallery_menu_showinchat);
+                } else {
+                    menuItem.hideSubItem(gallery_menu_showinchat);
+                }
+                menuItem.hideSubItem(gallery_menu_openin);
+                menuItem.checkHideMenuItem();
             }
 
             updateCaptionTextForCurrentPhoto(object);

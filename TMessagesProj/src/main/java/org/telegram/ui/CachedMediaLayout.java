@@ -438,6 +438,15 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         }
     }
 
+    private static MediaController.PhotoEntry createPhotoEntry(CacheModel.FileInfo fileInfo) {
+        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, fileInfo.file.getPath(), 0, fileInfo.type == TYPE_VIDEOS, 0, 0, 0);
+        entry.isCacheFile = true;
+        entry.cacheDialogId = fileInfo.dialogId;
+        entry.cacheMessageId = fileInfo.messageId;
+        entry.cacheMessageType = fileInfo.messageType;
+        return entry;
+    }
+
     private void openItem(CacheModel.FileInfo fileInfo, CacheCell cacheCell) {
         RecyclerListView recyclerListView = getListView();
         if (cacheCell.type == TYPE_DOCUMENTS) {
@@ -453,7 +462,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
             if (fileIsMedia(fileInfo.file)) {
                 ArrayList<Object> photoEntries = new ArrayList<>();
-                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, fileInfo.file.getPath(), 0, fileInfo.type == TYPE_VIDEOS, 0, 0, 0));
+                photoEntries.add(createPhotoEntry(fileInfo));
                 PhotoViewer.getInstance().openPhotoForSelect(photoEntries, 0, PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
             } else {
                 AndroidUtilities.openForView(fileInfo.file, fileInfo.file.getName(), null, parentFragment.getParentActivity(), null, false);
@@ -1245,7 +1254,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             for (int i = 0; i < itemInners.size(); i++) {
                 CacheModel.FileInfo file = itemInners.get(i).file;
                 if (file == null) continue;
-                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, file.file.getPath(), 0, file.type == TYPE_VIDEOS, 0, 0, 0));
+                photoEntries.add(createPhotoEntry(file));
             }
         }
 
@@ -1341,7 +1350,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             for (int i = 0; i < itemInners.size(); i++) {
                 CacheModel.FileInfo file = itemInners.get(i).file;
                 if (file == null) continue;
-                photoEntries.add(new MediaController.PhotoEntry(0, 0, 0, file.file.getPath(), 0, file.type == TYPE_VIDEOS, 0, 0, 0));
+                photoEntries.add(createPhotoEntry(file));
             }
         }
 

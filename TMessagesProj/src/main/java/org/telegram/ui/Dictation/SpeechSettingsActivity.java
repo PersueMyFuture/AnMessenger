@@ -32,6 +32,7 @@ import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
+import org.telegram.ui.Components.VideoPlayerCaptions;
 
 import java.util.ArrayList;
 
@@ -70,10 +71,13 @@ public class SpeechSettingsActivity extends UniversalFragment {
     private static final int ID_DELETE_TRANSCRIPTIONS = 5;
     public static final int ID_LIVE_TEXT = 6;
     private static final int ID_SHOW_DETECTED = 8; // betas: tinylid's verdicts over a dictation
-    private static final int ID_PARAGRAPHS = 13; // tinypar: long on-device transcriptions in paragraphs
     private static final int ID_COMPACT = 12; // [SPEECH-SETTINGS-LAYOUT]
     public static final int ID_TRANSCRIBE_DEVICE = 10, ID_TRANSCRIBE_CLOUD = 11; // [SPEECH-SETTINGS-WHERE]
     private static final int ID_LANGUAGE = 100; // + the row in DictationAsr.languages()
+    private static final int ID_CAPTION_MODE_HEADER = 13;
+    private static final int ID_CAPTION_MODE_BILINGUAL = 14;
+    private static final int ID_CAPTION_MODE_TRANSLATION = 15;
+    private static final int ID_CAPTION_MODE_ORIGINAL = 16;
 
     private Row autoRow;
     private Row[] languageRows = new Row[0];
@@ -371,12 +375,18 @@ public class SpeechSettingsActivity extends UniversalFragment {
         items.add(UItem.asRadio(ID_TRANSCRIBE_CLOUD, cloud).setChecked(!local));
         adapter.whiteSectionEnd();
         items.add(UItem.asShadow(LocaleController.getString(R.string.SpeechToTextTranscriptionInfo)));
+        adapter.whiteSectionStart();
+        items.add(UItem.asHeader(ID_CAPTION_MODE_HEADER, LocaleController.getString(R.string.SpeechToTextCaptionTranslationHeader)));
+        final int captionMode = VideoPlayerCaptions.getCaptionMode();
+        items.add(UItem.asRadio(ID_CAPTION_MODE_BILINGUAL, LocaleController.getString(R.string.SpeechToTextCaptionTranslationBilingual)).setChecked(captionMode == VideoPlayerCaptions.CAPTION_MODE_BILINGUAL));
+        items.add(UItem.asRadio(ID_CAPTION_MODE_TRANSLATION, LocaleController.getString(R.string.SpeechToTextCaptionTranslationOnly)).setChecked(captionMode == VideoPlayerCaptions.CAPTION_MODE_TRANSLATION_ONLY));
+        items.add(UItem.asRadio(ID_CAPTION_MODE_ORIGINAL, LocaleController.getString(R.string.SpeechToTextCaptionTranslationOriginal)).setChecked(captionMode == VideoPlayerCaptions.CAPTION_MODE_ORIGINAL_ONLY));
+        adapter.whiteSectionEnd();
+        items.add(UItem.asShadow(LocaleController.getString(R.string.SpeechToTextCaptionTranslationInfo)));
         if (BuildVars.DEBUG_VERSION || BuildVars.isBetaApp()) {
             items.add(UItem.asCheck(ID_SHOW_DETECTED, "Show Detected Languages").setChecked(DictationAsr.isShowDetected())); // debugging: not translated
             items.add(UItem.asShadow(null));
         }
-        items.add(UItem.asCheck(ID_PARAGRAPHS, LocaleController.getString(R.string.SpeechToTextParagraphs)).setChecked(DictationAsr.isParagraphs()));
-        items.add(UItem.asShadow(LocaleController.getString(R.string.SpeechToTextParagraphsInfo)));
         updateRows();
     }
 
@@ -418,11 +428,17 @@ public class SpeechSettingsActivity extends UniversalFragment {
             case ID_LIVE_TEXT:
                 org.telegram.ui.VoiceLive.VoiceLive.setEnabled(!org.telegram.ui.VoiceLive.VoiceLive.isEnabled());
                 break;
+            case ID_CAPTION_MODE_BILINGUAL:
+                VideoPlayerCaptions.setCaptionMode(VideoPlayerCaptions.CAPTION_MODE_BILINGUAL);
+                break;
+            case ID_CAPTION_MODE_TRANSLATION:
+                VideoPlayerCaptions.setCaptionMode(VideoPlayerCaptions.CAPTION_MODE_TRANSLATION_ONLY);
+                break;
+            case ID_CAPTION_MODE_ORIGINAL:
+                VideoPlayerCaptions.setCaptionMode(VideoPlayerCaptions.CAPTION_MODE_ORIGINAL_ONLY);
+                break;
             case ID_SHOW_DETECTED:
                 DictationAsr.setShowDetected(!DictationAsr.isShowDetected());
-                break;
-            case ID_PARAGRAPHS:
-                DictationAsr.setParagraphs(!DictationAsr.isParagraphs());
                 break;
             case ID_DELETE:
                 DictationAsr.deleteAll();

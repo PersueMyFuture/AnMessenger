@@ -47,7 +47,7 @@ public final class FastScrollDateStyle {
     }
 
     public float getThumbWidth() {
-        return AndroidUtilities.dp(5);
+        return AndroidUtilities.dp(15);
     }
 
     public float getThumbHeight() {

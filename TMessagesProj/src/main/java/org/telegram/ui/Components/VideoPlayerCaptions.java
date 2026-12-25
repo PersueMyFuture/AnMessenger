@@ -58,6 +58,10 @@ public class VideoPlayerCaptions {
     }
 
     private static final String PREF = "asr_video_captions";
+    private static final String PREF_CAPTION_MODE = "asr_video_captions_mode";
+    public static final int CAPTION_MODE_BILINGUAL = 0;
+    public static final int CAPTION_MODE_TRANSLATION_ONLY = 1;
+    public static final int CAPTION_MODE_ORIGINAL_ONLY = 2;
     private static final float TEXT_DP = 16;
 
     /** The user wants captions on videos (one setting for all of them). */
@@ -67,6 +71,16 @@ public class VideoPlayerCaptions {
 
     private static void setWanted(boolean wanted) {
         MessagesController.getGlobalMainSettings().edit().putBoolean(PREF, wanted).apply();
+    }
+
+    public static int getCaptionMode() {
+        final int mode = MessagesController.getGlobalMainSettings().getInt(PREF_CAPTION_MODE, CAPTION_MODE_BILINGUAL);
+        return mode >= CAPTION_MODE_BILINGUAL && mode <= CAPTION_MODE_ORIGINAL_ONLY ? mode : CAPTION_MODE_BILINGUAL;
+    }
+
+    public static void setCaptionMode(int mode) {
+        if (mode < CAPTION_MODE_BILINGUAL || mode > CAPTION_MODE_ORIGINAL_ONLY) mode = CAPTION_MODE_BILINGUAL;
+        MessagesController.getGlobalMainSettings().edit().putInt(PREF_CAPTION_MODE, mode).apply();
     }
 
     private final Host host;
@@ -291,7 +305,7 @@ public class VideoPlayerCaptions {
         translationView.setVisibility(View.GONE);
         final LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
         translationParams.gravity = Gravity.CENTER_HORIZONTAL;
-        translationParams.topMargin = dp(4);
+        translationParams.topMargin = dp(2);
         captionsContainer.addView(translationView, translationParams);
 
         host.getContainer().addView(captionsContainer, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
@@ -339,6 +353,7 @@ public class VideoPlayerCaptions {
             }
         }
         final boolean show = now != null && !TextUtils.isEmpty(now.text);
+        final int mode = getCaptionMode();
         String source = null;
         String translation = null;
         if (show) {
@@ -349,21 +364,26 @@ public class VideoPlayerCaptions {
             }
             textView.setSpokenWords(now.words);
             textView.setSpokenTime(ms);
-            final String target = TranslateController.normalizeLanguage(TranslateAlert2.getToLanguage());
-            if (!TextUtils.isEmpty(target)) {
-                final String key = target + "\n" + source;
-                String cached = translationCache.get(key);
-                if (cached == null) {
-                    requestTranslation(source, target, key);
-                } else {
-                    translation = cached;
-                }
-                if (translation != null && !TextUtils.isEmpty(translation) && TextUtils.equals(translation.trim(), source.trim())) {
-                    translation = null;
+            if (mode != CAPTION_MODE_ORIGINAL_ONLY) {
+                final String target = TranslateController.normalizeLanguage(TranslateAlert2.getToLanguage());
+                if (!TextUtils.isEmpty(target)) {
+                    final String key = target + "\n" + source;
+                    String cached = translationCache.get(key);
+                    if (cached == null) {
+                        requestTranslation(source, target, key);
+                    } else {
+                        translation = cached;
+                    }
+                    if (translation != null && !TextUtils.isEmpty(translation) && TextUtils.equals(translation.trim(), source.trim())) {
+                        translation = null;
+                    }
                 }
             }
         }
-        if (show && translation != null && !TextUtils.isEmpty(translation)) {
+        final boolean showOriginal = show && mode != CAPTION_MODE_TRANSLATION_ONLY;
+        final boolean showTranslation = show && mode != CAPTION_MODE_ORIGINAL_ONLY && translation != null && !TextUtils.isEmpty(translation);
+        textView.setVisibility(showOriginal ? View.VISIBLE : View.GONE);
+        if (showTranslation) {
             if (!TextUtils.equals(translation, translationView.getText())) {
                 translationView.setText(translation);
                 translationView.setSpokenWords(null);
@@ -373,10 +393,11 @@ public class VideoPlayerCaptions {
         } else {
             translationView.setVisibility(View.GONE);
         }
-        if (show != shown) {
-            shown = show;
+        final boolean visible = showOriginal || showTranslation;
+        if (visible != shown) {
+            shown = visible;
             captionsContainer.animate().cancel();
-            captionsContainer.animate().alpha(show ? 1f : 0f).setDuration(show ? 120 : 180).start();
+            captionsContainer.animate().alpha(visible ? 1f : 0f).setDuration(visible ? 120 : 180).start();
         }
         final float y = host.getCaptionsBottom() - dp(8) - captionsContainer.getHeight();
         if (captionsContainer.getTranslationY() != y) captionsContainer.setTranslationY(y);

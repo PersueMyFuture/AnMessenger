@@ -12140,6 +12140,11 @@
     <string name="SpeechToTextInformerPrivateText">Everything is processed on this device.</string>
     <string name="SpeechToTextLangDownloaded">Downloaded</string>
     <string name="SpeechToTextLangDownloading">Downloading… %1$d%%</string>
+    <string name="SpeechToTextCaptionTranslationHeader">Video captions</string>
+    <string name="SpeechToTextCaptionTranslationBilingual">Original and translation</string>
+    <string name="SpeechToTextCaptionTranslationOnly">Translation only</string>
+    <string name="SpeechToTextCaptionTranslationOriginal">Original only</string>
+    <string name="SpeechToTextCaptionTranslationInfo">Choose how translated live captions are shown in the video player.</string>
     <string name="SpeechToTextLiveText">Transcribe while recording</string>
     <string name="SpeechToTextLiveTextInfo">Lets you send text instead of a voice message.</string>
     <string name="SpeechToTextParagraphs">Divide into paragraphs</string>

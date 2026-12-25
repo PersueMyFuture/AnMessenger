@@ -27,4 +27,9 @@
     <string name="SaveWallpaperToGalleryDone">背景已保存到相册</string>
     <string name="ViewLinkedChannel">查看频道</string>
     <string name="StoryToggleInterface">显示/隐藏界面</string>
+    <string name="SpeechToTextCaptionTranslationHeader">视频字幕</string>
+    <string name="SpeechToTextCaptionTranslationBilingual">双语</string>
+    <string name="SpeechToTextCaptionTranslationOnly">仅译文</string>
+    <string name="SpeechToTextCaptionTranslationOriginal">仅原文</string>
+    <string name="SpeechToTextCaptionTranslationInfo">选择视频播放器中实时字幕的显示方式。</string>
 </resources>

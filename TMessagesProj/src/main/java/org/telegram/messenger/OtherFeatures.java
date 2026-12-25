@@ -73,6 +73,7 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_BIRTHDAY = "other_hide_profile_birthday";
     public static final String KEY_HIDE_PROFILE_LOCATION = "other_hide_profile_location";
     public static final String KEY_HIDE_PROFILE_PERSONAL_CHANNEL = "other_hide_profile_personal_channel";
+    public static final String KEY_FAST_SCROLLBAR = "other_fast_scrollbar";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -768,6 +769,14 @@ public class OtherFeatures {
 
     public static void setStoryDateInListEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_STORY_DATE_IN_LIST, value).apply();
+    }
+
+    public static boolean isFastScrollbarEnabled() {
+        return prefs().getBoolean(KEY_FAST_SCROLLBAR, true);
+    }
+
+    public static void setFastScrollbarEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_FAST_SCROLLBAR, value).apply();
     }
 
     public static boolean isMediaListDateEnabled() {

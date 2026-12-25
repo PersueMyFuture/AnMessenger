@@ -4155,7 +4155,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     }
                 }
             };
-            viewPage.listView.setVerticalScrollBarEnabled(false);
+            viewPage.listView.setVerticalScrollBarEnabled(!OtherFeatures.isFastScrollbarEnabled());
             viewPage.listView.setInstantClick(true);
             viewPage.layoutManager = new LinearLayoutManager(context) {
 
@@ -4429,22 +4429,25 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPage.listView.setLayoutManager(viewPage.layoutManager);
             viewPage.listView.setVerticalScrollbarPosition(LocaleController.isRTL ? RecyclerListView.SCROLLBAR_POSITION_LEFT : RecyclerListView.SCROLLBAR_POSITION_RIGHT);
             viewPage.addView(viewPage.listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
-            viewPage.fastScrollBar = new ChatFastScrollBar(context, viewPage.listView);
-            viewPage.addView(viewPage.fastScrollBar, LayoutHelper.createFrame(dp(14), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 0, dp(4), 0, dp(4)));
-            viewPage.listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
-                @Override
-                public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                    if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
-                }
+            if (OtherFeatures.isFastScrollbarEnabled()) {
+                viewPage.fastScrollBar = new ChatFastScrollBar(context, viewPage.listView);
+                viewPage.fastScrollBar.setVisibility(scrollBarVisible ? View.VISIBLE : View.GONE);
+                viewPage.addView(viewPage.fastScrollBar, LayoutHelper.createFrame(dp(14), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 0, dp(4), 0, dp(4)));
+                viewPage.listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                    @Override
+                    public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                        if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
+                    }
 
-                @Override
-                public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                    @Override
+                    public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                        if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
+                    }
+                });
+                viewPage.listView.addOnLayoutChangeListener((v, l, t, r, b, oldl, oldt, oldr, oldb) -> {
                     if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
-                }
-            });
-            viewPage.listView.addOnLayoutChangeListener((v, l, t, r, b, oldl, oldt, oldr, oldb) -> {
-                if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
-            });
+                });
+            }
             viewPage.listView.setOnItemClickListener((view, position, x, y) -> {
                 if (view instanceof GraySectionCell)
                     return;
@@ -6967,10 +6970,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         scrollBarVisible = show;
+        boolean fastScrollbarEnabled = OtherFeatures.isFastScrollbarEnabled();
         for (int a = 0; a < viewPages.length; a++) {
-            viewPages[a].listView.setVerticalScrollBarEnabled(false);
+            viewPages[a].listView.setVerticalScrollBarEnabled(!fastScrollbarEnabled && show);
             if (viewPages[a].fastScrollBar != null) {
-                viewPages[a].fastScrollBar.setVisibility(show ? View.VISIBLE : View.GONE);
+                viewPages[a].fastScrollBar.setVisibility(fastScrollbarEnabled && show ? View.VISIBLE : View.GONE);
             }
         }
     }
@@ -7860,9 +7864,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                     setSearchAnimationProgress(show ? 1f : 0, false);
 
-                    viewPages[0].listView.setVerticalScrollBarEnabled(false);
+                    boolean fastScrollbarEnabled = OtherFeatures.isFastScrollbarEnabled();
+                    viewPages[0].listView.setVerticalScrollBarEnabled(!fastScrollbarEnabled && scrollBarVisible);
                     if (viewPages[0].fastScrollBar != null) {
-                        viewPages[0].fastScrollBar.setVisibility(View.VISIBLE);
+                        viewPages[0].fastScrollBar.setVisibility(fastScrollbarEnabled && scrollBarVisible ? View.VISIBLE : View.GONE);
                     }
                     if (searchViewPager != null) {
                         searchViewPager.setBackground(null);

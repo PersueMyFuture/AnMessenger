@@ -492,6 +492,7 @@ public class ChatActivity extends BaseFragment implements
     private ThanosEffect chatListThanosEffect;
     private ChatListViewPaddingsAnimator chatListViewPaddingsAnimator;
     private ChatListRecyclerView chatListView;
+    private MessageFastScrollBar chatFastScrollBar;
     private ChatListItemAnimator chatListItemAnimator;
     private GridLayoutManagerFixed chatLayoutManager;
     private ChatActivityAdapter chatAdapter;
@@ -6745,7 +6746,7 @@ public class ChatActivity extends BaseFragment implements
         chatListView.setInstantClick(true);
         chatListView.setDisableHighlightState(true);
         chatListView.setTag(1);
-        chatListView.setVerticalScrollBarEnabled(!SharedConfig.chatBlurEnabled());
+        chatListView.setVerticalScrollBarEnabled(!OtherFeatures.isFastScrollbarEnabled() && !SharedConfig.chatBlurEnabled());
         chatListView.setAdapter(chatAdapter = new ChatActivityAdapter(context));
         chatListView.setClipToPadding(false);
         if (ChatObject.isMonoForum(currentChat) || ChatObject.areTabsEnabled(currentChat)) {
@@ -7097,6 +7098,7 @@ public class ChatActivity extends BaseFragment implements
 
             @Override
             public void onScrollStateChanged(RecyclerView recyclerView, int newState) {
+                if (chatFastScrollBar != null) chatFastScrollBar.invalidate();
                 if (newState == RecyclerView.SCROLL_STATE_IDLE) {
                     if (pollHintCell != null) {
                         showPollHintForCell(pollHintCell, -1, pollHintX, pollHintY);
@@ -7153,6 +7155,7 @@ public class ChatActivity extends BaseFragment implements
                 final ChatActivity chatToUpdate = parentChatActivity != null ? parentChatActivity : ChatActivity.this;
 
                 chatListView.invalidate();
+                if (chatFastScrollBar != null) chatFastScrollBar.invalidate();
                 if (chatListThanosEffect != null) {
                     chatListThanosEffect.scroll(dx, dy);
                 }
@@ -7291,6 +7294,14 @@ public class ChatActivity extends BaseFragment implements
         chatActivityFadeView.setFadeHeightTop(dp(48));
         chatActivityFadeView.setFadeHeightBottom(dp(48));
         contentView.addView(chatActivityFadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        if (OtherFeatures.isFastScrollbarEnabled()) {
+            chatFastScrollBar = new MessageFastScrollBar(context, chatListView);
+            contentView.addView(chatFastScrollBar, LayoutHelper.createFrame(dp(14), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP));
+            chatListView.addOnLayoutChangeListener((v, l, t, r, b, oldl, oldt, oldr, oldb) -> {
+                if (chatFastScrollBar != null) chatFastScrollBar.invalidate();
+            });
+        }
 
         if (getDialogId() != getUserConfig().getClientUserId()) {
             selectionReactionsOverlay = new ChatSelectionReactionMenuOverlay(this, context);
@@ -18510,6 +18521,73 @@ public class ChatActivity extends BaseFragment implements
 
         tmpViewRectF.set(child.getX(), child.getY(), child.getX() + child.getWidth(), child.getY() + child.getHeight());
         return !tmpViewRectF.intersect(position);
+    }
+
+    private class MessageFastScrollBar extends View {
+        final RecyclerListView list;
+        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        boolean dragging;
+
+        MessageFastScrollBar(Context context, RecyclerListView list) {
+            super(context);
+            this.list = list;
+            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            paint.setAlpha(150);
+            setClickable(true);
+        }
+
+        float getScrollHeight() {
+            return getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            int offset = list.computeVerticalScrollOffset();
+            float h = getScrollHeight();
+            if (range <= 0 || extent <= 0 || range <= extent || h <= 0) return;
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float maxScroll = range - extent;
+            float top = list.getPaddingTop() + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
+            float w = dp(4);
+            float left = LocaleController.isRTL ? dp(2) : getWidth() - w - dp(2);
+            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, paint);
+        }
+
+        void updateScroll(float y) {
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            float h = getScrollHeight();
+            if (range <= extent || h <= 0) return;
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float fraction = (y - list.getPaddingTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
+            fraction = Math.max(0f, Math.min(1f, fraction));
+            int target = (int) (fraction * (range - extent));
+            int delta = target - list.computeVerticalScrollOffset();
+            if (delta != 0) list.scrollBy(0, delta);
+            invalidate();
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent event) {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragging = true;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+                    updateScroll(event.getY());
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (dragging) updateScroll(event.getY());
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    dragging = false;
+                    if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    return true;
+            }
+            return super.onTouchEvent(event);
+        }
     }
 
     public class ChatActivityFragmentView extends SizeNotifierFrameLayout {

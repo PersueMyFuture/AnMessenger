@@ -691,13 +691,15 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             setClipChildren(false);
             setClipToPadding(false);
             setLayoutParams(new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
-            list.setVerticalScrollBarEnabled(false);
+            boolean fastScrollbarEnabled = OtherFeatures.isFastScrollbarEnabled();
+            list.setVerticalScrollBarEnabled(!fastScrollbarEnabled);
             addView(list, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
             stickyHeader = new MonthHeaderCell(context);
             stickyHeader.setVisibility(View.GONE);
             stickyHeader.setClickable(true);
             addView(stickyHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
             fastScrollBar = new FastScrollBar(context, list);
+            fastScrollBar.setVisibility(fastScrollbarEnabled ? View.VISIBLE : View.GONE);
             addView(fastScrollBar, LayoutHelper.createFrame(dp(14), LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP, 0, dp(4), 0, dp(4)));
             fastScrollBar.bringToFront();
             list.addOnScrollListener(new RecyclerView.OnScrollListener() {

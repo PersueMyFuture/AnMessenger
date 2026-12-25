@@ -5830,6 +5830,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                             } else {
                                 showDownloadAlert();
                             }
+                        } else if (getCurrentCachePhotoEntry() != null) {
+                            MediaController.PhotoEntry entry = getCurrentCachePhotoEntry();
+                            File file = new File(entry.path);
+                            if (file.exists()) {
+                                AndroidUtilities.openForView(file, file.getName(), null, parentActivity, null, false);
+                                closePhoto(false, false);
+                            } else {
+                                showDownloadAlert();
+                            }
                         }
                     } catch (Exception e) {
                         FileLog.e(e);
@@ -15317,6 +15326,12 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (!newMessageObject.isQuickReply() && !newMessageObject.isSponsored() && newMessageObject.messageOwner != null) {
                 subtitle = LocaleController.formatDateAudio(newMessageObject.messageOwner.date, false);
             }
+            if (placeProvider != null) {
+                CharSequence customSubtitle = placeProvider.getSubtitleFor(switchingToIndex);
+                if (customSubtitle != null && customSubtitle.length() > 0) {
+                    subtitle = customSubtitle;
+                }
+            }
             setPhotoSubtitle(subtitle, animated);
 
             boolean isInvoice = newMessageObject.isInvoice();
@@ -15908,6 +15923,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             MediaController.PhotoEntry cacheEntry = object instanceof MediaController.PhotoEntry && ((MediaController.PhotoEntry) object).isCacheFile ? (MediaController.PhotoEntry) object : null;
             if (cacheEntry != null) {
+                if (cacheEntry.dateTaken > 0) {
+                    actionBarContainer.setSubtitle(LocaleController.formatDateAudio(cacheEntry.dateTaken / 1000L, false), animated);
+                }
                 menuItem.setVisibility(View.VISIBLE);
                 allowShare = true;
                 boolean cacheHasMessage = cacheEntry.cacheDialogId != 0 && cacheEntry.cacheMessageId != 0 && cacheEntry.cacheMessageType != MessageObject.TYPE_STORY;
@@ -15921,7 +15939,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else {
                     menuItem.hideSubItem(gallery_menu_showinchat);
                 }
-                menuItem.hideSubItem(gallery_menu_openin);
+                menuItem.showSubItem(gallery_menu_openin);
                 menuItem.checkHideMenuItem();
             }
 

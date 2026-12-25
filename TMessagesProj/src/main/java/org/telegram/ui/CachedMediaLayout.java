@@ -436,11 +436,14 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         int p = adapter.getFileIndex(itemInner);
         if (p >= 0) {
             ArrayList<MessageObject> messageObjects = new ArrayList<>();
+            ArrayList<Long> publishDates = new ArrayList<>();
             boolean allHaveMessages = true;
             int messageIndex = 0;
             for (int i = 0; i < mediaAdapter.itemInners.size(); i++) {
                 CacheModel.FileInfo file = mediaAdapter.itemInners.get(i).file;
                 if (file == null) continue;
+                long date = getFileDate(file);
+                publishDates.add(date);
                 MessageObject messageObject = getCacheMessageObject(file);
                 if (messageObject == null) {
                     allHaveMessages = false;
@@ -451,6 +454,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 messageObjects.add(messageObject);
             }
+            placeProvider.setPublishDates(publishDates);
             if (allHaveMessages && !messageObjects.isEmpty()) {
                 PhotoViewer.getInstance().openPhoto(messageObjects, messageIndex, 0, 0, 0, placeProvider);
             } else {
@@ -480,7 +484,8 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     private static MediaController.PhotoEntry createPhotoEntry(CacheModel.FileInfo fileInfo) {
-        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, 0, fileInfo.file.getPath(), 0, fileInfo.type == TYPE_VIDEOS, 0, 0, 0);
+        long date = getFileDate(fileInfo);
+        MediaController.PhotoEntry entry = new MediaController.PhotoEntry(0, 0, date > 0 ? date * 1000L : fileInfo.file.lastModified(), fileInfo.file.getPath(), 0, fileInfo.type == TYPE_VIDEOS, 0, 0, 0);
         entry.isCacheFile = true;
         entry.cacheDialogId = fileInfo.dialogId;
         entry.cacheMessageId = fileInfo.messageId;
@@ -502,6 +507,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             placeProvider.setRecyclerListView(recyclerListView);
 
             if (fileIsMedia(fileInfo.file)) {
+                ArrayList<Long> publishDates = new ArrayList<>();
+                publishDates.add(getFileDate(fileInfo));
+                placeProvider.setPublishDates(publishDates);
                 MessageObject messageObject = getCacheMessageObject(fileInfo);
                 if (messageObject != null) {
                     ArrayList<MessageObject> messageObjects = new ArrayList<>();
@@ -1657,9 +1665,25 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private class BasePlaceProvider extends PhotoViewer.EmptyPhotoViewerProvider {
 
         RecyclerListView recyclerListView;
+        private ArrayList<Long> publishDates;
 
         public void setRecyclerListView(RecyclerListView recyclerListView) {
             this.recyclerListView = recyclerListView;
+        }
+
+        public void setPublishDates(ArrayList<Long> dates) {
+            publishDates = dates;
+        }
+
+        @Override
+        public CharSequence getSubtitleFor(int i) {
+            if (publishDates != null && i >= 0 && i < publishDates.size()) {
+                long date = publishDates.get(i);
+                if (date > 0) {
+                    return LocaleController.formatDateAudio(date, false);
+                }
+            }
+            return null;
         }
 
         @Override

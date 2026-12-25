@@ -22075,7 +22075,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         float x = e.getX();
         float y = e.getY();
-        if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getVisibility() == View.VISIBLE && videoPlayer != null) {
+        if (videoPlayerSeekbarView != null && videoPlayerSeekbarView.getVisibility() == View.VISIBLE && isActionBarVisible && videoPlayerControlVisible && videoPlayer != null) {
             int[] sl = new int[2];
             videoPlayerSeekbarView.getLocationOnScreen(sl);
             float sx = e.getRawX() - sl[0];

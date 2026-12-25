@@ -199,7 +199,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
 
     private View bottomSheetView;
     private BottomSheet bottomSheet;
-    private DialogFileEntities pendingReopenCacheEntities;
     private View actionTextView;
 
     long fragmentCreateTime;
@@ -1570,35 +1569,10 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         if (totalSize <= 0 || getParentActivity() == null) {
             return;
         }
-
-        bottomSheet = new DialogCacheBottomSheet(CacheControlActivity.this, entities, entities.createCacheModel(), new DialogCacheBottomSheet.Delegate() {
-            @Override
-            public void onAvatarClick() {
-                pendingReopenCacheEntities = entities;
-                bottomSheet.dismiss();
-                Bundle args = new Bundle();
-                if (entities.dialogId > 0) {
-                    args.putLong("user_id", entities.dialogId);
-                } else {
-                    args.putLong("chat_id", -entities.dialogId);
-                }
-                presentFragment(new ProfileActivity(args, null));
-            }
-
-            @Override
-            public void onOpenChatFromCacheDetails() {
-                pendingReopenCacheEntities = entities;
-            }
-
-            @Override
-            public void cleanupDialogFiles(DialogFileEntities entities, StorageDiagramView.ClearViewData[] clearViewData, CacheModel cacheModel) {
-                CacheControlActivity.this.cleanupDialogFiles(entities, clearViewData, cacheModel);
-            }
-        });
-        showDialog(bottomSheet);
+        presentFragment(new CacheDetailFragment(CacheControlActivity.this, entities, entities.createCacheModel()));
     }
 
-    private void cleanupDialogFiles(DialogFileEntities dialogEntities, StorageDiagramView.ClearViewData[] clearViewData, CacheModel dialogCacheModel) {
+    void cleanupDialogFiles(DialogFileEntities dialogEntities, StorageDiagramView.ClearViewData[] clearViewData, CacheModel dialogCacheModel) {
         final AlertDialog progressDialog = new AlertDialog(getParentActivity(), AlertDialog.ALERT_TYPE_SPINNER);
         progressDialog.setCanCancel(false);
         progressDialog.showDelayed(500);
@@ -1775,11 +1749,6 @@ public class CacheControlActivity extends BaseFragment implements NotificationCe
         listAdapter.notifyDataSetChanged();
         if (!calculating) {
 //            loadDialogEntities();
-        }
-        if (pendingReopenCacheEntities != null) {
-            DialogFileEntities entities = pendingReopenCacheEntities;
-            pendingReopenCacheEntities = null;
-            showClearCacheDialog(entities);
         }
     }
 

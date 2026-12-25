@@ -691,6 +691,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             setClipChildren(false);
             setClipToPadding(false);
             setLayoutParams(new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
+            list.setVerticalScrollBarEnabled(false);
             addView(list, new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
             stickyHeader = new MonthHeaderCell(context);
             stickyHeader.setVisibility(View.GONE);

@@ -877,7 +877,6 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 //
 //                itemInners.add(new ItemInner(VIEW_TYPE_INFO, null, null));
 //            }
-        }
 
         @NonNull
         @Override

@@ -18713,7 +18713,7 @@ public class ChatActivity extends BaseFragment implements
                     float minY = trackTop + dp(2);
                     float maxY = trackBottom - dp(2);
                     float anchorX = LocaleController.isRTL ? left + w : left;
-                    dateStyle.drawDateBubble(canvas, date, anchorX, top + thumbH / 2f, minY, maxY, getWidth(), LocaleController.isRTL);
+                    dateStyle.drawDateBubble(canvas, date, anchorX, Math.min(top + thumbH, trackBottom), minY, maxY, getWidth(), LocaleController.isRTL);
                 }
             }
         }
@@ -18724,7 +18724,7 @@ public class ChatActivity extends BaseFragment implements
             float h = getScrollHeight();
             if (range <= extent || h <= 0) return;
             float thumbH = dateStyle.getThumbHeight();
-            float fraction = (y - dragOffset - getTrackTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
+            float fraction = (y - dragOffset - getTrackTop()) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
             int delta = target - list.computeVerticalScrollOffset();
@@ -18743,7 +18743,7 @@ public class ChatActivity extends BaseFragment implements
                     removeCallbacks(hideRunnable);
                     visible = true;
                     if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
-                    dragOffset = event.getY() - getThumbTop();
+                    dragOffset = dateStyle.getThumbHeight();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
                     return true;

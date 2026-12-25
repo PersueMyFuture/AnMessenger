@@ -1922,7 +1922,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (dragging) {
                 String date = getBrowsingDateText();
                 if (date != null && !date.isEmpty()) {
-                    dateStyle.drawDateBubble(canvas, date, left, top + thumbH / 2f, trackTop + dp(2), trackBottom - dp(2), getWidth(), false);
+                    dateStyle.drawDateBubble(canvas, date, left, Math.min(top + thumbH, trackBottom), trackTop + dp(2), trackBottom - dp(2), getWidth(), false);
                 }
             }
         }
@@ -1935,7 +1935,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float h = trackBottom - trackTop;
             if (range <= extent || h <= 0) return;
             float thumbH = dateStyle.getThumbHeight();
-            float fraction = (y - dragOffset - trackTop - thumbH / 2f) / Math.max(1f, h - thumbH);
+            float fraction = (y - dragOffset - trackTop) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
             int delta = target - list.computeVerticalScrollOffset();
@@ -1954,7 +1954,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     removeCallbacks(hideRunnable);
                     visible = true;
                     if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
-                    dragOffset = event.getY() - getThumbTop();
+                    dragOffset = dateStyle.getThumbHeight();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
                     return true;

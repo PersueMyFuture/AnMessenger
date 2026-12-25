@@ -1117,17 +1117,12 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
                 if (files != null) {
                     String lastMonth = null;
-                    boolean lastCollapsed = false;
                     int matched = 0;
                     hasMore = false;
                     for (int i = 0; i < files.size(); i++) {
                         CacheModel.FileInfo file = files.get(i);
                         if (!matchesFilter(file)) continue;
-                        if (matched >= loadedCount) {
-                            hasMore = true;
-                            break;
-                        }
-                        matched++;
+                        boolean collapsed = false;
                         if (showMonthHeaders) {
                             long dateSeconds = getFileDateCached(file);
                             if (dateSeconds > 0) {
@@ -1135,13 +1130,17 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                                 if (!TextUtils.equals(lastMonth, monthKey)) {
                                     itemInners.add(new ItemInner(VIEW_TYPE_MONTH, monthKey, formatMonthTitle(dateSeconds)));
                                     lastMonth = monthKey;
-                                    lastCollapsed = collapsedMonths.contains(monthKey);
                                 }
+                                collapsed = collapsedMonths.contains(monthKey);
                             }
                         }
-                        if (!lastCollapsed) {
-                            itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, file));
+                        if (collapsed) continue;
+                        if (matched >= loadedCount) {
+                            hasMore = true;
+                            break;
                         }
+                        matched++;
+                        itemInners.add(new ItemInner(VIEW_TYPE_FILE_ENTRY, file));
                     }
                     if (hasMore) {
                         itemInners.add(new ItemInner(VIEW_TYPE_LOAD_MORE));

@@ -108,6 +108,11 @@ public class VideoPlayerCaptions {
     private float captionOffsetY;
     private float dragStartOffsetY;
     private float dragStartRawY;
+    private boolean captionTouchPending;
+    private boolean captionDragging;
+    private float captionTouchDownX;
+    private float captionTouchDownY;
+    private float captionTouchRawY;
     private final HashMap<String, String> translationCache = new HashMap<>();
     private final java.util.HashSet<String> translationPending = new java.util.HashSet<>();
     private int translationGeneration;
@@ -258,6 +263,81 @@ public class VideoPlayerCaptions {
         video = null;
     }
 
+    private final Runnable captionLongPressRunnable = () -> {
+        if (!captionTouchPending || captionsContainer == null) return;
+        captionTouchPending = false;
+        captionDragging = true;
+        dragStartRawY = captionTouchRawY;
+        dragStartOffsetY = captionOffsetY;
+    };
+
+    public boolean isDragGesturePending() {
+        return captionTouchPending || captionDragging;
+    }
+
+    private void cancelCaptionTouch() {
+        AndroidUtilities.cancelRunOnUIThread(captionLongPressRunnable);
+        captionTouchPending = false;
+        captionDragging = false;
+    }
+
+    private void finishCaptionDrag() {
+        AndroidUtilities.cancelRunOnUIThread(captionLongPressRunnable);
+        MessagesController.getGlobalMainSettings().edit().putFloat(PREF_OFFSET_Y, captionOffsetY / org.telegram.messenger.AndroidUtilities.density).apply();
+        captionTouchPending = false;
+        captionDragging = false;
+    }
+
+    /** The player forwards touches so that subtitle dragging does not take over its normal gestures. */
+    public boolean handleTouchEvent(MotionEvent event) {
+        if (captionsContainer == null || !captionsContainer.isAttachedToWindow() || captionsContainer.getHeight() == 0 || captionsContainer.getAlpha() <= 0.05f) {
+            if (captionTouchPending || captionDragging) cancelCaptionTouch();
+            return false;
+        }
+        final int action = event.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) {
+            cancelCaptionTouch();
+            final int[] loc = new int[2];
+            captionsContainer.getLocationOnScreen(loc);
+            final float rawX = event.getRawX(), rawY = event.getRawY();
+            if (rawX >= loc[0] && rawX <= loc[0] + captionsContainer.getWidth()
+                    && rawY >= loc[1] && rawY <= loc[1] + captionsContainer.getHeight()) {
+                captionTouchPending = true;
+                captionTouchDownX = rawX;
+                captionTouchDownY = rawY;
+                captionTouchRawY = rawY;
+                AndroidUtilities.runOnUIThread(captionLongPressRunnable, 300);
+            }
+            return false;
+        }
+        if (action == MotionEvent.ACTION_POINTER_DOWN) {
+            cancelCaptionTouch();
+            return false;
+        }
+        if (captionDragging) {
+            if (action == MotionEvent.ACTION_MOVE) {
+                final float base = captionsContainerBaseY();
+                final float wanted = base + dragStartOffsetY + (event.getRawY() - dragStartRawY);
+                captionOffsetY = clampCaptionY(wanted) - base;
+                updateCaptionPosition();
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                finishCaptionDrag();
+            }
+            return true;
+        }
+        if (captionTouchPending) {
+            if (action == MotionEvent.ACTION_MOVE) {
+                captionTouchRawY = event.getRawY();
+                if (Math.hypot(event.getRawX() - captionTouchDownX, event.getRawY() - captionTouchDownY) > AndroidUtilities.touchSlop) {
+                    cancelCaptionTouch();
+                }
+            } else if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                cancelCaptionTouch();
+            }
+        }
+        return false;
+    }
+
     private void createView() {
         if (captionsContainer != null) {
             if (captionsContainer.getParent() == null) host.getContainer().addView(captionsContainer, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
@@ -270,27 +350,6 @@ public class VideoPlayerCaptions {
         captionsContainer.setGravity(Gravity.CENTER_HORIZONTAL);
         captionsContainer.setAlpha(0f);
         captionOffsetY = dp(MessagesController.getGlobalMainSettings().getFloat(PREF_OFFSET_Y, 0f));
-        captionsContainer.setOnTouchListener((v, event) -> {
-            switch (event.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    dragStartRawY = event.getRawY();
-                    dragStartOffsetY = captionOffsetY;
-                    return true;
-                case MotionEvent.ACTION_MOVE: {
-                    final float base = captionsContainerBaseY();
-                    final float wanted = base + dragStartOffsetY + (event.getRawY() - dragStartRawY);
-                    captionOffsetY = clampCaptionY(wanted) - base;
-                    updateCaptionPosition();
-                    return true;
-                }
-                case MotionEvent.ACTION_UP:
-                case MotionEvent.ACTION_CANCEL:
-                    MessagesController.getGlobalMainSettings().edit().putFloat(PREF_OFFSET_Y, captionOffsetY / org.telegram.messenger.AndroidUtilities.density).apply();
-                    return true;
-                default:
-                    return false;
-            }
-        });
         textView = new EditTextOutline(host.getContainer().getContext()) {
             @Override
             public boolean dispatchTouchEvent(MotionEvent event) {

@@ -20096,6 +20096,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             return false;
         }
 
+        if (playerCaptions != null && playerCaptions.handleTouchEvent(ev)) {
+            return true;
+        }
+
         if (mxPlayerGesturesEnabledForCurrentVideo() && ev.getPointerCount() == 1 && !changingPage) {
             if (mxHandleTouch(ev)) {
                 return true;
@@ -20222,7 +20226,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             }
             if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
                 longPressX = ev.getX();
-                AndroidUtilities.runOnUIThread(longPressRunnable, 300);
+                if (playerCaptions == null || !playerCaptions.isDragGesturePending()) {
+                    AndroidUtilities.runOnUIThread(longPressRunnable, 300);
+                }
             } else {
                 AndroidUtilities.cancelRunOnUIThread(longPressRunnable);
             }

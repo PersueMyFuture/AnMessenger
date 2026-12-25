@@ -36,6 +36,7 @@ public class ChooseDownloadQualityLayout {
     public final ActionBarPopupWindow.ActionBarPopupWindowLayout layout;
     public final LinearLayout buttonsLayout;
     private final Callback callback;
+    private ArrayList<VideoPlayer.Quality> qualities;
 
     public ChooseDownloadQualityLayout(Context context, PopupSwipeBackLayout swipeBackLayout, Callback callback) {
         this.callback = callback;
@@ -75,7 +76,7 @@ public class ChooseDownloadQualityLayout {
         if (messageObject == null || messageObject.messageOwner == null || messageObject.messageOwner.media == null) return false;
         if (!messageObject.hasVideoQualities()) return false;
 
-        ArrayList<VideoPlayer.Quality> qualities = VideoPlayer.getQualities(messageObject.currentAccount, messageObject.messageOwner.media.document, messageObject.messageOwner.media.alt_documents, 0, false);
+        qualities = VideoPlayer.getQualities(messageObject.currentAccount, messageObject.messageOwner.media.document, messageObject.messageOwner.media.alt_documents, 0, false);
 
         buttonsLayout.removeAllViews();
         for (int i = 0; i < qualities.size(); ++i) {
@@ -106,6 +107,50 @@ public class ChooseDownloadQualityLayout {
             item.setSelectorColor(0x0fffffff);
         }
         return true;
+    }
+
+    public VideoPlayer.Quality findQuality(int target) {
+        if (qualities == null || qualities.isEmpty() || target == 0) {
+            return null;
+        }
+        if (target == -1) {
+            for (int i = 0; i < qualities.size(); i++) {
+                if (qualities.get(i).original) {
+                    return qualities.get(i);
+                }
+            }
+            VideoPlayer.Quality best = null;
+            for (int i = 0; i < qualities.size(); i++) {
+                VideoPlayer.Quality q = qualities.get(i);
+                if (best == null || q.p() > best.p()) {
+                    best = q;
+                }
+            }
+            return best;
+        }
+        VideoPlayer.Quality best = null;
+        int bestDiff = Integer.MAX_VALUE;
+        for (int i = 0; i < qualities.size(); i++) {
+            VideoPlayer.Quality q = qualities.get(i);
+            if (q.original) {
+                continue;
+            }
+            int diff = Math.abs(q.p() - target);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = q;
+                if (diff == 0) {
+                    break;
+                }
+            }
+        }
+        return best != null ? best : qualities.get(0);
+    }
+
+    public void selectQuality(MessageObject messageObject, VideoPlayer.Quality quality) {
+        if (quality != null) {
+            callback.onQualitySelected(messageObject, quality);
+        }
     }
 
     public interface Callback {

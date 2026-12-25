@@ -97,6 +97,10 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_PROFILE_SANITIZE = 38;
     private static final int ID_HIDE_CHATLIST_HOT_BANNER = 39;
     private static final int ID_FAST_SCROLLBAR = 40;
+    private static final int ID_VIDEO_PREVIEW_QUALITY = 41;
+    private static final int ID_VIDEO_DOWNLOAD_QUALITY = 42;
+    private static final int[] VIDEO_QUALITY_VALUES = {0, 144, 240, 360, 480, 720, 1080, 1440, 2160, -1};
+    private static final String[] VIDEO_QUALITY_TITLES = {"自动", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "2160p", "原画"};
 
     @Override
     protected boolean useSimpleActionBar() {
@@ -232,6 +236,10 @@ public class OtherFeaturesActivity extends BaseFragment {
                 OtherFeatures.setFastScrollbarEnabled(!OtherFeatures.isFastScrollbarEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isFastScrollbarEnabled());
                 if (getParentActivity() != null) getParentActivity().recreate();
+            } else if (item.id == ID_VIDEO_PREVIEW_QUALITY) {
+                showVideoQualityDialog(true);
+            } else if (item.id == ID_VIDEO_DOWNLOAD_QUALITY) {
+                showVideoQualityDialog(false);
             } else if (item.id == ID_HIDE_NAME_BADGES) {
                 OtherFeatures.setHideNameBadges(!OtherFeatures.isHideNameBadges());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isHideNameBadges());
@@ -308,6 +316,47 @@ public class OtherFeaturesActivity extends BaseFragment {
                     Toast.makeText(getParentActivity(), "翻译输出语言已设为: " + code, Toast.LENGTH_SHORT).show();
                     rebuild();
                 })
+                .show();
+    }
+
+    private static String videoQualityLabel(int value, boolean preview) {
+        for (int i = 0; i < VIDEO_QUALITY_VALUES.length; i++) {
+            if (VIDEO_QUALITY_VALUES[i] == value) {
+                return i == 0 ? (preview ? "自动" : "每次询问") : VIDEO_QUALITY_TITLES[i];
+            }
+        }
+        return preview ? "自动" : "每次询问";
+    }
+
+    private void showVideoQualityDialog(boolean preview) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        int current = preview ? OtherFeatures.getVideoPreviewQuality() : OtherFeatures.getVideoDownloadQuality();
+        int checked = 0;
+        for (int i = 0; i < VIDEO_QUALITY_VALUES.length; i++) {
+            if (VIDEO_QUALITY_VALUES[i] == current) {
+                checked = i;
+                break;
+            }
+        }
+        String[] options = new String[VIDEO_QUALITY_TITLES.length];
+        for (int i = 0; i < options.length; i++) {
+            String title = i == 0 ? (preview ? "自动" : "每次询问") : VIDEO_QUALITY_TITLES[i];
+            options[i] = title + (i == checked ? "  ✓" : "");
+        }
+        new AlertDialog.Builder(getParentActivity())
+                .setTitle(preview ? "视频预览默认画质" : "视频下载默认画质")
+                .setItems(options, (dialog, which) -> {
+                    int value = VIDEO_QUALITY_VALUES[which];
+                    if (preview) {
+                        OtherFeatures.setVideoPreviewQuality(value);
+                    } else {
+                        OtherFeatures.setVideoDownloadQuality(value);
+                    }
+                    rebuild();
+                })
+                .setNegativeButton("取消", null)
                 .show();
     }
 
@@ -428,6 +477,8 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_GIF, "GIF 左右翻页", "开启后 GIF 查看器内可左右滑切换上一个/下一个（相册和聊天预览都生效）。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_DOWNLOAD_BUILTIN_PLAYER, "下载列表使用内置播放器", "开启后在下载列表点击已下载的视频优先用软件内置播放器打开；关闭恢复用外部应用打开。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STREAM_ALL_VIDEO, "流式播放所有视频", "默认开启。文件格式发送的视频也支持边下边看（需要服务器允许流式传输，或文件本身是视频格式）。"));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_VIDEO_PREVIEW_QUALITY, "视频预览默认画质", videoQualityLabel(OtherFeatures.getVideoPreviewQuality(), true)));
+        items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_VIDEO_DOWNLOAD_QUALITY, "视频下载默认画质", videoQualityLabel(OtherFeatures.getVideoDownloadQuality(), false)));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MX, "视频手势增强 (MX Player)", "开启后视频播放支持：左右滑跳进度、左半屏上下滑调亮度、右半屏上下滑调音量、长按 2 倍速、进度条旁上/下一个按钮；关闭恢复默认。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_PULL, "下拉切换频道/话题", "开启后在频道/话题页顶部继续下拉会跳到下一个未读频道/话题；关闭后不再触发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_UNARCHIVE_SWIPE, "禁用归档列表滑动取消归档", "开启后在归档聊天列表里左右滑动不会再取消归档，只能通过菜单操作。"));

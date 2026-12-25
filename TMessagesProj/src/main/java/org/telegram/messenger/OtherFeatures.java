@@ -74,6 +74,8 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_LOCATION = "other_hide_profile_location";
     public static final String KEY_HIDE_PROFILE_PERSONAL_CHANNEL = "other_hide_profile_personal_channel";
     public static final String KEY_FAST_SCROLLBAR = "other_fast_scrollbar";
+    public static final String KEY_VIDEO_PREVIEW_QUALITY = "other_video_preview_quality";
+    public static final String KEY_VIDEO_DOWNLOAD_QUALITY = "other_video_download_quality";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -777,6 +779,22 @@ public class OtherFeatures {
 
     public static void setFastScrollbarEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_FAST_SCROLLBAR, value).apply();
+    }
+
+    public static int getVideoPreviewQuality() {
+        return prefs().getInt(KEY_VIDEO_PREVIEW_QUALITY, 0);
+    }
+
+    public static void setVideoPreviewQuality(int value) {
+        prefs().edit().putInt(KEY_VIDEO_PREVIEW_QUALITY, value).apply();
+    }
+
+    public static int getVideoDownloadQuality() {
+        return prefs().getInt(KEY_VIDEO_DOWNLOAD_QUALITY, 0);
+    }
+
+    public static void setVideoDownloadQuality(int value) {
+        prefs().edit().putInt(KEY_VIDEO_DOWNLOAD_QUALITY, value).apply();
     }
 
     public static boolean isMediaListDateEnabled() {

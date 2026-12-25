@@ -6167,6 +6167,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         galleryButton = menuItem.addSwipeBackItem(R.drawable.msg_gallery, null, getString(R.string.SaveToGallery), chooseDownloadQualityLayout.layout).setColors(0xfffafafa, 0xfffafafa);
         galleryButton.setOnClickListener(v -> {
             if (currentMessageObject != null && currentMessageObject.hasVideoQualities() && chooseDownloadQualityLayout.update(currentMessageObject)) {
+                int defaultQuality = OtherFeatures.getVideoDownloadQuality();
+                if (defaultQuality != 0) {
+                    VideoPlayer.Quality chosen = chooseDownloadQualityLayout.findQuality(defaultQuality);
+                    if (chosen != null) {
+                        chooseDownloadQualityLayout.selectQuality(currentMessageObject, chosen);
+                        menuItem.toggleSubMenu();
+                        return;
+                    }
+                }
                 galleryButton.openSwipeBack();
                 return;
             }
@@ -10963,6 +10972,44 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         return null;
     }
 
+    private static VideoPlayer.Quality findQualityForSetting(ArrayList<VideoPlayer.Quality> qualities, int target) {
+        if (qualities == null || qualities.isEmpty() || target == 0) {
+            return null;
+        }
+        if (target == -1) {
+            for (int i = 0; i < qualities.size(); i++) {
+                if (qualities.get(i).original) {
+                    return qualities.get(i);
+                }
+            }
+            VideoPlayer.Quality best = null;
+            for (int i = 0; i < qualities.size(); i++) {
+                VideoPlayer.Quality q = qualities.get(i);
+                if (best == null || q.p() > best.p()) {
+                    best = q;
+                }
+            }
+            return best;
+        }
+        VideoPlayer.Quality best = null;
+        int bestDiff = Integer.MAX_VALUE;
+        for (int i = 0; i < qualities.size(); i++) {
+            VideoPlayer.Quality q = qualities.get(i);
+            if (q.original) {
+                continue;
+            }
+            int diff = Math.abs(q.p() - target);
+            if (diff < bestDiff) {
+                bestDiff = diff;
+                best = q;
+                if (diff == 0) {
+                    break;
+                }
+            }
+        }
+        return best != null ? best : qualities.get(0);
+    }
+
     private void preparePlayer(ArrayList<VideoPlayer.Quality> videoUrises, Uri uri, boolean playWhenReady, boolean preview, boolean livePhoto) {
         preparePlayer(videoUrises, uri, playWhenReady, preview, null, livePhoto, 0);
     }
@@ -11295,6 +11342,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 if (quality == null) {
                     quality = VideoPlayer.getSavedQuality(videoUrises, currentMessageObject);
+                }
+                if (quality == null) {
+                    quality = findQualityForSetting(videoUrises, OtherFeatures.getVideoPreviewQuality());
                 }
                 videoPlayer.preparePlayer(videoUrises, quality);
             } else {

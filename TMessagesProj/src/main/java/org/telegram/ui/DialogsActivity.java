@@ -518,7 +518,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 String date = getBrowsingDateText();
                 if (date != null && !date.isEmpty()) {
                     float anchorX = LocaleController.isRTL ? left + w : left;
-                    dateStyle.drawDateBubble(canvas, date, anchorX, Math.min(top + thumbH, trackBottom), trackTop + dp(2), trackBottom - dp(2), getWidth(), LocaleController.isRTL);
+                    dateStyle.drawDateBubble(canvas, date, anchorX, top + thumbH / 2f, trackTop + dp(2), trackBottom - dp(2), getWidth(), LocaleController.isRTL);
                 }
             }
         }
@@ -550,7 +550,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     removeCallbacks(hideRunnable);
                     visible = true;
                     if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
-                    dragOffset = dateStyle.getThumbHeight();
+                    dragOffset = dateStyle.getThumbHeight() / 2f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
                     return true;

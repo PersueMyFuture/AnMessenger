@@ -18713,7 +18713,7 @@ public class ChatActivity extends BaseFragment implements
                     float minY = trackTop + dp(2);
                     float maxY = trackBottom - dp(2);
                     float anchorX = LocaleController.isRTL ? left + w : left;
-                    dateStyle.drawDateBubble(canvas, date, anchorX, Math.min(top + thumbH, trackBottom), minY, maxY, getWidth(), LocaleController.isRTL);
+                    dateStyle.drawDateBubble(canvas, date, anchorX, top + thumbH / 2f, minY, maxY, getWidth(), LocaleController.isRTL);
                 }
             }
         }
@@ -18743,7 +18743,7 @@ public class ChatActivity extends BaseFragment implements
                     removeCallbacks(hideRunnable);
                     visible = true;
                     if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
-                    dragOffset = dateStyle.getThumbHeight();
+                    dragOffset = dateStyle.getThumbHeight() / 2f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
                     return true;

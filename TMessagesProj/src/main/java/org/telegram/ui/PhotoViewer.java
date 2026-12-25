@@ -3741,6 +3741,9 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (!isActionBarVisible || !videoPlayerControlVisible) {
+                return false;
+            }
             float seekX = event.getX() - (videoPlayerSeekbarView != null ? videoPlayerSeekbarView.getLeft() : dp(92));
             if (videoPlayerSeekbar.getTransitionProgress() > 0f) {
                 videoPlayerSeekbar.setTransitionProgress(0f);

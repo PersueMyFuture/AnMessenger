@@ -15854,7 +15854,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         actionBar.beginDelayedTransition();
                     }
                     final CharSequence customSub = placeProvider != null ? placeProvider.getSubtitleFor(switchingToIndex) : null;
-                    actionBarContainer.setSubtitle(customSub != null ? customSub : "");
+                    setPhotoSubtitle(customSub != null ? customSub : "", animated);
                 }
                 if (object instanceof MediaController.PhotoEntry) {
                     MediaController.PhotoEntry photoEntry = ((MediaController.PhotoEntry) object);
@@ -15926,9 +15926,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
             MediaController.PhotoEntry cacheEntry = object instanceof MediaController.PhotoEntry && ((MediaController.PhotoEntry) object).isCacheFile ? (MediaController.PhotoEntry) object : null;
             if (cacheEntry != null) {
-                if (cacheEntry.dateTaken > 0) {
-                    actionBarContainer.setSubtitle(LocaleController.formatDateAudio(cacheEntry.dateTaken / 1000L, false), animated);
-                }
+                setPhotoSubtitle(cacheEntry.dateTaken > 0 ? LocaleController.formatDateAudio(cacheEntry.dateTaken / 1000L, false) : "", animated);
                 menuItem.setVisibility(View.VISIBLE);
                 allowShare = true;
                 boolean cacheHasMessage = cacheEntry.cacheDialogId != 0 && cacheEntry.cacheMessageId != 0 && cacheEntry.cacheMessageType != MessageObject.TYPE_STORY;
@@ -19681,6 +19679,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         if (placeProvider != null) {
             placeProvider.willHidePhotoViewer();
         }
+        AndroidUtilities.cancelRunOnUIThread(photoSpeedRunnable);
+        photoSubtitleBase = null;
         groupedPhotosListView.clear();
         if (placeProvider != null) {
             placeProvider.onClose();

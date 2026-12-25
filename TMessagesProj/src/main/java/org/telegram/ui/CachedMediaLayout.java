@@ -756,14 +756,14 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             stickyHeader.setClickable(true);
             addView(stickyHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
             fastScrollBar = new FastScrollBar(context, list);
-            fastScrollBar.setVisibility(fastScrollbarEnabled ? View.VISIBLE : View.GONE);
+            fastScrollBar.setBarActive(fastScrollbarEnabled);
             addView(fastScrollBar, LayoutHelper.createFrame(dp(140), LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP));
             fastScrollBar.bringToFront();
             list.addOnScrollListener(new RecyclerView.OnScrollListener() {
                 @Override
                 public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
                     updateSticky();
-                    fastScrollBar.invalidate();
+                    fastScrollBar.onScrollChanged();
                     if (list.getAdapter() instanceof BaseFilesAdapter) {
                         BaseFilesAdapter adapter = (BaseFilesAdapter) list.getAdapter();
                         if (adapter.hasMore) {
@@ -775,6 +775,14 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                                 }
                             }
                         }
+                    }
+                }
+            });
+            list.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        fastScrollBar.scheduleHide();
                     }
                 }
             });
@@ -1717,12 +1725,46 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         final FastScrollDateStyle dateStyle;
         boolean dragging;
         float dragOffset;
+        boolean active = true;
+        boolean visible;
+        private final Runnable hideRunnable = () -> { if (!dragging) hideBar(); };
 
         FastScrollBar(Context context, RecyclerListView list) {
             super(context);
             this.list = list;
             this.dateStyle = new FastScrollDateStyle(context);
             setClickable(true);
+            setVisibility(INVISIBLE);
+        }
+
+        void setBarActive(boolean active) {
+            this.active = active;
+            if (!active) {
+                visible = false;
+                removeCallbacks(hideRunnable);
+                setVisibility(INVISIBLE);
+            } else if (visible) {
+                setVisibility(VISIBLE);
+            }
+        }
+
+        void onScrollChanged() {
+            if (!active) return;
+            visible = true;
+            if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+            invalidate();
+            if (!dragging) scheduleHide();
+        }
+
+        void scheduleHide() {
+            removeCallbacks(hideRunnable);
+            postDelayed(hideRunnable, 1200);
+        }
+
+        private void hideBar() {
+            if (dragging || !active) return;
+            visible = false;
+            setVisibility(INVISIBLE);
         }
 
         private float getBarLeft() {
@@ -1778,7 +1820,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= extent || extent <= 0 || h <= 0) return -1f;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float maxScroll = range - extent;
             return trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
         }
@@ -1791,7 +1833,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float trackTop = getTrackTop();
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
             return x >= left - dp(10) && x <= left + w + dp(10)
@@ -1807,7 +1849,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= 0 || extent <= 0 || range <= extent || h <= 0) return;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float maxScroll = range - extent;
             float top = trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
             float w = dateStyle.getThumbWidth();
@@ -1828,7 +1870,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= extent || h <= 0) return;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float fraction = (y - dragOffset - trackTop - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
@@ -1845,6 +1887,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
+                    removeCallbacks(hideRunnable);
+                    visible = true;
+                    if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
                     dragOffset = event.getY() - getThumbTop();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
@@ -1857,6 +1902,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     dragging = false;
                     dragOffset = 0f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    scheduleHide();
                     invalidate();
                     return true;
             }

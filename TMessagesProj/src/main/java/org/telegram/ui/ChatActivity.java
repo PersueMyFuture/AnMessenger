@@ -7301,6 +7301,19 @@ public class ChatActivity extends BaseFragment implements
             chatListView.addOnLayoutChangeListener((v, l, top, r, b, oldl, oldt, oldr, oldb) -> {
                 if (chatFastScrollBar != null) chatFastScrollBar.invalidate();
             });
+            chatListView.addOnScrollListener(new RecyclerView.OnScrollListener() {
+                @Override
+                public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
+                    if (chatFastScrollBar != null) chatFastScrollBar.onScrollChanged();
+                }
+
+                @Override
+                public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
+                    if (chatFastScrollBar != null && newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        chatFastScrollBar.scheduleHide();
+                    }
+                }
+            });
         }
 
         if (getDialogId() != getUserConfig().getClientUserId()) {
@@ -18528,12 +18541,46 @@ public class ChatActivity extends BaseFragment implements
         final FastScrollDateStyle dateStyle;
         boolean dragging;
         float dragOffset;
+        boolean active = true;
+        boolean visible;
+        private final Runnable hideRunnable = () -> { if (!dragging) hideBar(); };
 
         MessageFastScrollBar(Context context, RecyclerListView list) {
             super(context);
             this.list = list;
             this.dateStyle = new FastScrollDateStyle(context);
             setClickable(true);
+            setVisibility(INVISIBLE);
+        }
+
+        void setBarActive(boolean active) {
+            this.active = active;
+            if (!active) {
+                visible = false;
+                removeCallbacks(hideRunnable);
+                setVisibility(INVISIBLE);
+            } else if (visible) {
+                setVisibility(VISIBLE);
+            }
+        }
+
+        void onScrollChanged() {
+            if (!active) return;
+            visible = true;
+            if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+            invalidate();
+            if (!dragging) scheduleHide();
+        }
+
+        void scheduleHide() {
+            removeCallbacks(hideRunnable);
+            postDelayed(hideRunnable, 1200);
+        }
+
+        private void hideBar() {
+            if (dragging || !active) return;
+            visible = false;
+            setVisibility(INVISIBLE);
         }
 
         private float getBarLeft() {
@@ -18625,7 +18672,7 @@ public class ChatActivity extends BaseFragment implements
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= extent || extent <= 0 || h <= 0) return -1f;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float maxScroll = range - extent;
             return trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
         }
@@ -18638,7 +18685,7 @@ public class ChatActivity extends BaseFragment implements
             float trackTop = getTrackTop();
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
             return x >= left - dp(10) && x <= left + w + dp(10)
@@ -18652,7 +18699,7 @@ public class ChatActivity extends BaseFragment implements
             int offset = list.computeVerticalScrollOffset();
             float h = getScrollHeight();
             if (range <= 0 || extent <= 0 || range <= extent || h <= 0) return;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float maxScroll = range - extent;
             float trackTop = getTrackTop();
             float trackBottom = getTrackBottom();
@@ -18676,7 +18723,7 @@ public class ChatActivity extends BaseFragment implements
             int extent = list.computeVerticalScrollExtent();
             float h = getScrollHeight();
             if (range <= extent || h <= 0) return;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float fraction = (y - dragOffset - getTrackTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
@@ -18693,6 +18740,9 @@ public class ChatActivity extends BaseFragment implements
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
+                    removeCallbacks(hideRunnable);
+                    visible = true;
+                    if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
                     dragOffset = event.getY() - getThumbTop();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
@@ -18705,6 +18755,7 @@ public class ChatActivity extends BaseFragment implements
                     dragging = false;
                     dragOffset = 0f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    scheduleHide();
                     invalidate();
                     return true;
             }

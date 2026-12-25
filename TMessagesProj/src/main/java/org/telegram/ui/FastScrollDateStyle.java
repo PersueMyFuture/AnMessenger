@@ -41,14 +41,17 @@ public final class FastScrollDateStyle {
     }
 
     public void drawThumb(Canvas canvas, float left, float top, float right, float bottom) {
-        final float radius = (right - left) / 2f;
+        canvas.drawRect(left, top, right, bottom, thumbPaint);
         final float inset = thumbStrokePaint.getStrokeWidth() / 2f;
-        canvas.drawRoundRect(left, top, right, bottom, radius, radius, thumbPaint);
-        canvas.drawRoundRect(left + inset, top + inset, right - inset, bottom - inset, Math.max(0f, radius - inset), Math.max(0f, radius - inset), thumbStrokePaint);
+        canvas.drawRect(left + inset, top + inset, right - inset, bottom - inset, thumbStrokePaint);
     }
 
     public float getThumbWidth() {
         return AndroidUtilities.dp(5);
+    }
+
+    public float getThumbHeight() {
+        return AndroidUtilities.dp(36);
     }
 
     public float getThumbEdgeInset() {

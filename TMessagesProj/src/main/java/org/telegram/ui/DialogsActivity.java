@@ -370,12 +370,46 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final FastScrollDateStyle dateStyle;
         boolean dragging;
         float dragOffset;
+        boolean active = true;
+        boolean visible;
+        private final Runnable hideRunnable = () -> { if (!dragging) hideBar(); };
 
         ChatFastScrollBar(Context context, RecyclerListView list) {
             super(context);
             this.list = list;
             this.dateStyle = new FastScrollDateStyle(context);
             setClickable(true);
+            setVisibility(INVISIBLE);
+        }
+
+        void setBarActive(boolean active) {
+            this.active = active;
+            if (!active) {
+                visible = false;
+                removeCallbacks(hideRunnable);
+                setVisibility(INVISIBLE);
+            } else if (visible) {
+                setVisibility(VISIBLE);
+            }
+        }
+
+        void onScrollChanged() {
+            if (!active) return;
+            visible = true;
+            if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
+            invalidate();
+            if (!dragging) scheduleHide();
+        }
+
+        void scheduleHide() {
+            removeCallbacks(hideRunnable);
+            postDelayed(hideRunnable, 1200);
+        }
+
+        private void hideBar() {
+            if (dragging || !active) return;
+            visible = false;
+            setVisibility(INVISIBLE);
         }
 
         private float getBarLeft() {
@@ -445,7 +479,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= extent || extent <= 0 || h <= 0) return -1f;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float maxScroll = range - extent;
             return trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
         }
@@ -458,7 +492,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             float trackTop = getTrackTop();
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
             return x >= left - dp(10) && x <= left + w + dp(10)
@@ -474,7 +508,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= 0 || extent <= 0 || range <= extent || h <= 0) return;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float maxScroll = range - extent;
             float top = trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
             float w = dateStyle.getThumbWidth();
@@ -496,7 +530,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             float trackBottom = getTrackBottom();
             float h = trackBottom - trackTop;
             if (range <= extent || h <= 0) return;
-            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float thumbH = dateStyle.getThumbHeight();
             float fraction = (y - dragOffset - trackTop - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
@@ -513,6 +547,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
+                    removeCallbacks(hideRunnable);
+                    visible = true;
+                    if (getVisibility() != VISIBLE) setVisibility(VISIBLE);
                     dragOffset = event.getY() - getThumbTop();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
                     
@@ -525,6 +562,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     dragging = false;
                     dragOffset = 0f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    scheduleHide();
                     invalidate();
                     return true;
             }
@@ -4535,17 +4573,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             viewPage.addView(viewPage.listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
             if (OtherFeatures.isFastScrollbarEnabled()) {
                 viewPage.fastScrollBar = new ChatFastScrollBar(context, viewPage.listView);
-                viewPage.fastScrollBar.setVisibility(scrollBarVisible ? View.VISIBLE : View.GONE);
+                viewPage.fastScrollBar.setBarActive(scrollBarVisible);
                 viewPage.addView(viewPage.fastScrollBar, LayoutHelper.createFrame(dp(140), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP));
                 viewPage.listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                     @Override
                     public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {
-                        if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
+                        if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.onScrollChanged();
                     }
 
                     @Override
                     public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {
-                        if (viewPage.fastScrollBar != null) viewPage.fastScrollBar.invalidate();
+                        if (viewPage.fastScrollBar != null) {
+                            viewPage.fastScrollBar.invalidate();
+                            if (newState == RecyclerView.SCROLL_STATE_IDLE) viewPage.fastScrollBar.scheduleHide();
+                        }
                     }
                 });
                 viewPage.listView.addOnLayoutChangeListener((v, l, t, r, b, oldl, oldt, oldr, oldb) -> {
@@ -7078,7 +7119,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         for (int a = 0; a < viewPages.length; a++) {
             viewPages[a].listView.setVerticalScrollBarEnabled(!fastScrollbarEnabled && show);
             if (viewPages[a].fastScrollBar != null) {
-                viewPages[a].fastScrollBar.setVisibility(fastScrollbarEnabled && show ? View.VISIBLE : View.GONE);
+                viewPages[a].fastScrollBar.setBarActive(fastScrollbarEnabled && show);
             }
         }
     }
@@ -7874,7 +7915,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             setDialogsListFrozen(true);
             viewPages[0].listView.setVerticalScrollBarEnabled(false);
             if (viewPages[0].fastScrollBar != null) {
-                viewPages[0].fastScrollBar.setVisibility(View.GONE);
+                viewPages[0].fastScrollBar.setBarActive(false);
             }
             if (searchViewPager != null) {
                 ThemeBind.backgroundColor(searchViewPager, Theme.key_windowBackgroundWhite, getResourceProvider());
@@ -7971,7 +8012,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     boolean fastScrollbarEnabled = OtherFeatures.isFastScrollbarEnabled();
                     viewPages[0].listView.setVerticalScrollBarEnabled(!fastScrollbarEnabled && scrollBarVisible);
                     if (viewPages[0].fastScrollBar != null) {
-                        viewPages[0].fastScrollBar.setVisibility(fastScrollbarEnabled && scrollBarVisible ? View.VISIBLE : View.GONE);
+                        viewPages[0].fastScrollBar.setBarActive(fastScrollbarEnabled && scrollBarVisible);
                     }
                     if (searchViewPager != null) {
                         searchViewPager.setBackground(null);

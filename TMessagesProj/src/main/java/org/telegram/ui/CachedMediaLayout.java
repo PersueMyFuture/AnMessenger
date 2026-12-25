@@ -17,6 +17,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
+import android.view.GestureDetector;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -994,7 +995,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     String key = category.monthKey;
                     boolean collapsed = collapsedCategories.contains(key);
                     header.bind(category.monthTitle, collapsed);
-                    header.setOnClickListener(v -> {
+                    header.setOnToggleClickListener(() -> {
                         if (collapsedCategories.contains(key)) {
                             collapsedCategories.remove(key);
                         } else {
@@ -1231,14 +1232,16 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             ArrayList<CacheModel.FileInfo> monthFiles = getMonthFilesList(key);
             int monthTotal = monthFiles == null ? 0 : monthFiles.size();
             cell.bind(item.monthTitle, collapsed, isMonthAllSelected(key), getMonthSelectedCount(key), monthTotal);
-            cell.setOnArrowClickListener(v -> {
+            Runnable toggle = () -> {
                 if (collapsedMonths.contains(key)) {
                     collapsedMonths.remove(key);
                 } else {
                     collapsedMonths.add(key);
                 }
                 update();
-            });
+            };
+            cell.setOnArrowClickListener(v -> toggle.run());
+            cell.setOnToggleClickListener(toggle);
             cell.setOnSelectAllClickListener(v -> toggleMonthSelection(key));
         }
 
@@ -1961,11 +1964,39 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         final TextView titleView;
         final TextView countView;
         final TextView selectAllView;
+        final GestureDetector gestureDetector;
+        OnClickListener arrowClickListener;
+        Runnable toggleClickListener;
 
         public MonthHeaderCell(Context context) {
             super(context);
+            setClickable(true);
             setPadding(dp(4), dp(4), dp(4), dp(4));
             setBackground(Theme.createRoundRectDrawable(dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+            gestureDetector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
+                @Override
+                public boolean onDown(MotionEvent e) {
+                    return true;
+                }
+
+                @Override
+                public boolean onSingleTapConfirmed(MotionEvent e) {
+                    if (arrowClickListener != null && isPointInView(arrowView, e)) {
+                        arrowClickListener.onClick(arrowView);
+                        return true;
+                    }
+                    return false;
+                }
+
+                @Override
+                public boolean onDoubleTap(MotionEvent e) {
+                    if (toggleClickListener != null && !isPointInView(selectAllView, e)) {
+                        toggleClickListener.run();
+                        return true;
+                    }
+                    return false;
+                }
+            });
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1976,7 +2007,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             arrowView.setGravity(Gravity.CENTER);
             arrowView.setPadding(dp(8), dp(4), dp(8), dp(4));
             ThemeBind.textColor(arrowView, Theme.key_windowBackgroundWhiteGrayText2);
-            arrowView.setClickable(true);
+            arrowView.setClickable(false);
             row.addView(arrowView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
             titleView = new TextView(context);
@@ -2009,8 +2040,25 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             selectAllView.setText(allSelected ? "取消全选" : "全选");
         }
 
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            gestureDetector.onTouchEvent(ev);
+            return super.dispatchTouchEvent(ev);
+        }
+
+        boolean isPointInView(View view, MotionEvent e) {
+            int[] loc = new int[2];
+            view.getLocationInWindow(loc);
+            return e.getRawX() >= loc[0] && e.getRawX() < loc[0] + view.getWidth()
+                    && e.getRawY() >= loc[1] && e.getRawY() < loc[1] + view.getHeight();
+        }
+
         void setOnArrowClickListener(OnClickListener listener) {
-            arrowView.setOnClickListener(listener);
+            arrowClickListener = listener;
+        }
+
+        void setOnToggleClickListener(Runnable listener) {
+            toggleClickListener = listener;
         }
 
         void setOnSelectAllClickListener(OnClickListener listener) {
@@ -2021,11 +2069,29 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private class CategoryHeaderCell extends FrameLayout {
         final TextView arrowView;
         final TextView titleView;
+        final GestureDetector gestureDetector;
+        Runnable toggleClickListener;
 
         public CategoryHeaderCell(Context context) {
             super(context);
+            setClickable(true);
             setPadding(dp(4), dp(4), dp(4), dp(4));
             setBackground(Theme.createRoundRectDrawable(dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+            gestureDetector = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
+                @Override
+                public boolean onDown(MotionEvent e) {
+                    return true;
+                }
+
+                @Override
+                public boolean onDoubleTap(MotionEvent e) {
+                    if (toggleClickListener != null) {
+                        toggleClickListener.run();
+                        return true;
+                    }
+                    return false;
+                }
+            });
             LinearLayout row = new LinearLayout(context);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
@@ -2050,6 +2116,16 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         void bind(String title, boolean collapsed) {
             arrowView.setText(collapsed ? "▸" : "▾");
             titleView.setText(title);
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            gestureDetector.onTouchEvent(ev);
+            return super.dispatchTouchEvent(ev);
+        }
+
+        void setOnToggleClickListener(Runnable listener) {
+            toggleClickListener = listener;
         }
     }
 

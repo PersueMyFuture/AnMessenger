@@ -18527,6 +18527,7 @@ public class ChatActivity extends BaseFragment implements
         final RecyclerListView list;
         final FastScrollDateStyle dateStyle;
         boolean dragging;
+        float dragOffset;
 
         MessageFastScrollBar(Context context, RecyclerListView list) {
             super(context);
@@ -18616,12 +18617,32 @@ public class ChatActivity extends BaseFragment implements
             return LocaleController.formatDateTime(msg.messageOwner.date, false);
         }
 
-        private boolean isInsideBar(float x, float y) {
+        private float getThumbTop() {
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            int offset = list.computeVerticalScrollOffset();
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float h = trackBottom - trackTop;
+            if (range <= extent || extent <= 0 || h <= 0) return -1f;
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float maxScroll = range - extent;
+            return trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
+        }
+
+        private boolean isInsideThumb(float x, float y) {
+            float thumbTop = getThumbTop();
+            if (thumbTop < 0f) return false;
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float h = trackBottom - trackTop;
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
-            float top = getTrackTop();
-            float bottom = getTrackBottom();
-            return x >= left - dp(10) && x <= left + w + dp(10) && y >= top && y <= bottom;
+            return x >= left - dp(10) && x <= left + w + dp(10)
+                    && y >= thumbTop - dp(4) && y <= Math.min(thumbTop + thumbH, trackBottom) + dp(4);
         }
 
         @Override
@@ -18656,7 +18677,7 @@ public class ChatActivity extends BaseFragment implements
             float h = getScrollHeight();
             if (range <= extent || h <= 0) return;
             float thumbH = Math.max(dp(36), h * extent / (float) range);
-            float fraction = (y - getTrackTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
+            float fraction = (y - dragOffset - getTrackTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
             int delta = target - list.computeVerticalScrollOffset();
@@ -18666,14 +18687,15 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX(), event.getY())) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideThumb(event.getX(), event.getY())) {
                 return false;
             }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
+                    dragOffset = event.getY() - getThumbTop();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                    updateScroll(event.getY());
+                    
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (dragging) updateScroll(event.getY());
@@ -18681,6 +18703,7 @@ public class ChatActivity extends BaseFragment implements
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
+                    dragOffset = 0f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                     invalidate();
                     return true;

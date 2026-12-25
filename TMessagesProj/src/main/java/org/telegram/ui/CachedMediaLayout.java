@@ -1716,6 +1716,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         final RecyclerListView list;
         final FastScrollDateStyle dateStyle;
         boolean dragging;
+        float dragOffset;
 
         FastScrollBar(Context context, RecyclerListView list) {
             super(context);
@@ -1769,10 +1770,32 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             return Math.max(getTrackTop(), getHeight() - list.getPaddingBottom());
         }
 
-        private boolean isInsideBar(float x, float y) {
+        private float getThumbTop() {
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            int offset = list.computeVerticalScrollOffset();
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float h = trackBottom - trackTop;
+            if (range <= extent || extent <= 0 || h <= 0) return -1f;
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
+            float maxScroll = range - extent;
+            return trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
+        }
+
+        private boolean isInsideThumb(float x, float y) {
+            float thumbTop = getThumbTop();
+            if (thumbTop < 0f) return false;
+            int range = list.computeVerticalScrollRange();
+            int extent = list.computeVerticalScrollExtent();
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float h = trackBottom - trackTop;
+            float thumbH = Math.max(dp(36), h * extent / (float) range);
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
-            return x >= left - dp(10) && x <= left + w + dp(10) && y >= getTrackTop() && y <= getTrackBottom();
+            return x >= left - dp(10) && x <= left + w + dp(10)
+                    && y >= thumbTop - dp(4) && y <= Math.min(thumbTop + thumbH, trackBottom) + dp(4);
         }
 
         @Override
@@ -1806,7 +1829,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float h = trackBottom - trackTop;
             if (range <= extent || h <= 0) return;
             float thumbH = Math.max(dp(36), h * extent / (float) range);
-            float fraction = (y - trackTop - thumbH / 2f) / Math.max(1f, h - thumbH);
+            float fraction = (y - dragOffset - trackTop - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
             int delta = target - list.computeVerticalScrollOffset();
@@ -1816,14 +1839,15 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX(), event.getY())) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideThumb(event.getX(), event.getY())) {
                 return false;
             }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
+                    dragOffset = event.getY() - getThumbTop();
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                    updateScroll(event.getY());
+                    
                     return true;
                 case MotionEvent.ACTION_MOVE:
                     if (dragging) updateScroll(event.getY());
@@ -1831,6 +1855,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
+                    dragOffset = 0f;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
                     invalidate();
                     return true;

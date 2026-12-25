@@ -290,7 +290,6 @@ public class SearchDownloadsContainer extends FrameLayout implements Notificatio
     }
 
     public void update(boolean animated) {
-        adapter.notifyItemRangeChanged(0, adapter.getItemCount());
         if (TextUtils.isEmpty(searchQuery) || isEmptyDownloads()) {
             if (rowCount == 0) {
                 itemsEnterAnimator.showItemsAnimated(0);

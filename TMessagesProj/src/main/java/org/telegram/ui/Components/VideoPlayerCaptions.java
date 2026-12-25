@@ -60,6 +60,7 @@ public class VideoPlayerCaptions {
     private static final String PREF = "asr_video_captions";
     private static final String PREF_CAPTION_MODE = "asr_video_captions_mode";
     private static final String PREF_WORD_HIGHLIGHT = "asr_video_captions_word_highlight";
+    private static final String PREF_OFFSET_Y = "asr_video_captions_offset_y";
     public static final int CAPTION_MODE_BILINGUAL = 0;
     public static final int CAPTION_MODE_TRANSLATION_ONLY = 1;
     public static final int CAPTION_MODE_ORIGINAL_ONLY = 2;
@@ -104,6 +105,9 @@ public class VideoPlayerCaptions {
     private ArrayList<StoryCaptions.Segment> segments;
     private StoryCaptions.Segment current;
     private boolean shown;
+    private float captionOffsetY;
+    private float dragStartOffsetY;
+    private float dragStartRawY;
     private final HashMap<String, String> translationCache = new HashMap<>();
     private final java.util.HashSet<String> translationPending = new java.util.HashSet<>();
     private int translationGeneration;
@@ -265,6 +269,28 @@ public class VideoPlayerCaptions {
         captionsContainer.setOrientation(LinearLayout.VERTICAL);
         captionsContainer.setGravity(Gravity.CENTER_HORIZONTAL);
         captionsContainer.setAlpha(0f);
+        captionOffsetY = dp(MessagesController.getGlobalMainSettings().getFloat(PREF_OFFSET_Y, 0f));
+        captionsContainer.setOnTouchListener((v, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    dragStartRawY = event.getRawY();
+                    dragStartOffsetY = captionOffsetY;
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    final float base = captionsContainerBaseY();
+                    final float wanted = base + dragStartOffsetY + (event.getRawY() - dragStartRawY);
+                    captionOffsetY = clampCaptionY(wanted) - base;
+                    updateCaptionPosition();
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    MessagesController.getGlobalMainSettings().edit().putFloat(PREF_OFFSET_Y, captionOffsetY / org.telegram.messenger.AndroidUtilities.density).apply();
+                    return true;
+                default:
+                    return false;
+            }
+        });
         textView = new EditTextOutline(host.getContainer().getContext()) {
             @Override
             public boolean dispatchTouchEvent(MotionEvent event) {
@@ -413,7 +439,22 @@ public class VideoPlayerCaptions {
             captionsContainer.animate().cancel();
             captionsContainer.animate().alpha(visible ? 1f : 0f).setDuration(visible ? 120 : 180).start();
         }
-        final float y = host.getCaptionsBottom() - dp(8) - captionsContainer.getHeight();
+        updateCaptionPosition();
+    }
+
+    private float captionsContainerBaseY() {
+        return host.getCaptionsBottom() - dp(8) - captionsContainer.getHeight();
+    }
+
+    private float clampCaptionY(float y) {
+        final float minY = dp(4);
+        final float maxY = Math.max(minY, host.getContainer().getHeight() - dp(4) - captionsContainer.getHeight());
+        return Math.max(minY, Math.min(maxY, y));
+    }
+
+    private void updateCaptionPosition() {
+        if (captionsContainer == null) return;
+        final float y = clampCaptionY(captionsContainerBaseY() + captionOffsetY);
         if (captionsContainer.getTranslationY() != y) captionsContainer.setTranslationY(y);
     }
 }

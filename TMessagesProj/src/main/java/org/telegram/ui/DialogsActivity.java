@@ -397,13 +397,33 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         private float getTrackTop() {
+            float top = 0f;
             if (actionBar != null && actionBar.getVisibility() == View.VISIBLE) {
                 float bottom = actionBar.getBottom() + actionBar.getTranslationY();
                 if (bottom > 0) {
-                    return bottom;
+                    top = Math.max(top, bottom);
                 }
             }
-            return Math.max(0f, list.getPaddingTop() + scrollYOffset);
+            top = Math.max(top, getOverlayBottom(actionBar));
+            top = Math.max(top, getOverlayBottom(topPanelLayout));
+            top = Math.max(top, getOverlayBottom(filterTabsView));
+            top = Math.max(top, getOverlayBottom(dndFallbackBanner));
+            top = Math.max(top, getOverlayBottom(fragmentSearchField));
+            if (top <= 0f) {
+                top = Math.max(0f, list.getPaddingTop() + scrollYOffset);
+            }
+            return top;
+        }
+
+        private float getOverlayBottom(View overlay) {
+            if (overlay == null || overlay.getVisibility() != View.VISIBLE || overlay.getHeight() <= 0) {
+                return 0f;
+            }
+            int[] overlayLocation = new int[2];
+            int[] selfLocation = new int[2];
+            overlay.getLocationInWindow(overlayLocation);
+            getLocationInWindow(selfLocation);
+            return Math.max(0f, overlayLocation[1] + overlay.getHeight() - selfLocation[1]);
         }
 
         private float getTrackBottom() {

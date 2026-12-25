@@ -41,6 +41,7 @@ import org.telegram.messenger.ImageLocation;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MediaController;
 import org.telegram.messenger.MessageObject;
+import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserConfig;
@@ -434,8 +435,48 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
         placeProvider.setRecyclerListView(recyclerListView);
         int p = adapter.getFileIndex(itemInner);
         if (p >= 0) {
-            PhotoViewer.getInstance().openPhotoForSelect(mediaAdapter.getPhotos(), p, PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
+            ArrayList<MessageObject> messageObjects = new ArrayList<>();
+            boolean allHaveMessages = true;
+            int messageIndex = 0;
+            for (int i = 0; i < mediaAdapter.itemInners.size(); i++) {
+                CacheModel.FileInfo file = mediaAdapter.itemInners.get(i).file;
+                if (file == null) continue;
+                MessageObject messageObject = getCacheMessageObject(file);
+                if (messageObject == null) {
+                    allHaveMessages = false;
+                    break;
+                }
+                if (mediaAdapter.itemInners.get(i) == itemInner) {
+                    messageIndex = messageObjects.size();
+                }
+                messageObjects.add(messageObject);
+            }
+            if (allHaveMessages && !messageObjects.isEmpty()) {
+                PhotoViewer.getInstance().openPhoto(messageObjects, messageIndex, 0, 0, 0, placeProvider);
+            } else {
+                PhotoViewer.getInstance().openPhotoForSelect(mediaAdapter.getPhotos(), p, PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
+            }
         }
+    }
+
+    private MessageObject getCacheMessageObject(CacheModel.FileInfo fileInfo) {
+        if (fileInfo == null) {
+            return null;
+        }
+        if (fileInfo.messageObject != null) {
+            return fileInfo.messageObject;
+        }
+        if (fileInfo.dialogId == 0 || fileInfo.messageId == 0 || fileInfo.messageType == MessageObject.TYPE_STORY) {
+            return null;
+        }
+        TLRPC.Message message = MessagesStorage.getInstance(parentFragment.getCurrentAccount()).getMessage(fileInfo.dialogId, fileInfo.messageId);
+        if (message == null) {
+            return null;
+        }
+        MessageObject messageObject = new MessageObject(parentFragment.getCurrentAccount(), message, false, false);
+        messageObject.mediaExists = fileInfo.file.exists();
+        fileInfo.messageObject = messageObject;
+        return messageObject;
     }
 
     private static MediaController.PhotoEntry createPhotoEntry(CacheModel.FileInfo fileInfo) {
@@ -461,9 +502,16 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             placeProvider.setRecyclerListView(recyclerListView);
 
             if (fileIsMedia(fileInfo.file)) {
-                ArrayList<Object> photoEntries = new ArrayList<>();
-                photoEntries.add(createPhotoEntry(fileInfo));
-                PhotoViewer.getInstance().openPhotoForSelect(photoEntries, 0, PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
+                MessageObject messageObject = getCacheMessageObject(fileInfo);
+                if (messageObject != null) {
+                    ArrayList<MessageObject> messageObjects = new ArrayList<>();
+                    messageObjects.add(messageObject);
+                    PhotoViewer.getInstance().openPhoto(messageObjects, 0, 0, 0, 0, placeProvider);
+                } else {
+                    ArrayList<Object> photoEntries = new ArrayList<>();
+                    photoEntries.add(createPhotoEntry(fileInfo));
+                    PhotoViewer.getInstance().openPhotoForSelect(photoEntries, 0, PhotoViewer.SELECT_TYPE_NO_SELECT, false, placeProvider, null);
+                }
             } else {
                 AndroidUtilities.openForView(fileInfo.file, fileInfo.file.getName(), null, parentFragment.getParentActivity(), null, false);
             }

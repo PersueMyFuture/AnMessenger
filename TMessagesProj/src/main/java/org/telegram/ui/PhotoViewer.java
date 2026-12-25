@@ -6087,7 +6087,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 } else if (pageBlocksAdapter != null) {
                     return true;
                 }
-                return false;
+                return getCurrentCachePhotoEntry() != null;
             }
         });
 
@@ -15910,12 +15910,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (cacheEntry != null) {
                 menuItem.setVisibility(View.VISIBLE);
                 allowShare = true;
-                setItemVisible(sendItem, true, false);
+                boolean cacheHasMessage = cacheEntry.cacheDialogId != 0 && cacheEntry.cacheMessageId != 0 && cacheEntry.cacheMessageType != MessageObject.TYPE_STORY;
+                setItemVisible(sendItem, cacheHasMessage, false);
                 galleryButton.setVisibility(View.VISIBLE);
                 galleryGap.setVisibility(View.VISIBLE);
                 menuItem.showSubItem(gallery_menu_share);
                 menuItem.showSubItem(gallery_menu_lock_orientation);
-                if (cacheEntry.cacheDialogId != 0 && cacheEntry.cacheMessageId != 0 && cacheEntry.cacheMessageType != MessageObject.TYPE_STORY) {
+                if (cacheHasMessage) {
                     menuItem.showSubItem(gallery_menu_showinchat);
                 } else {
                     menuItem.hideSubItem(gallery_menu_showinchat);

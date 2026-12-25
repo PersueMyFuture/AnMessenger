@@ -18556,8 +18556,39 @@ public class ChatActivity extends BaseFragment implements
                 inset = AndroidUtilities.navigationBarHeight;
             }
             float bottom = getHeight() - inset;
-            if (chatInputViewsContainer != null && chatInputViewsContainer.getMeasuredHeight() > 0) {
+            int[] selfLocation = new int[2];
+            getLocationInWindow(selfLocation);
+            View rootView = getRootView();
+            if (rootView != null) {
+                int navigationInset = windowInsetsStateHolder.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom;
+                int[] rootLocation = new int[2];
+                rootView.getLocationInWindow(rootLocation);
+                float navigationLimit = rootLocation[1] + rootView.getHeight() - navigationInset - selfLocation[1] - dp(2);
+                if (navigationLimit > 0) {
+                    bottom = Math.min(bottom, navigationLimit);
+                }
+            }
+            if (chatInputViewsContainer != null && chatInputBubbleContainer != null
+                    && chatInputBubbleContainer.getVisibility() == View.VISIBLE
+                    && chatInputBubbleContainer.getHeight() > 0) {
+                int[] inputLocation = new int[2];
+                getLocationInWindow(selfLocation);
+                chatInputBubbleContainer.getLocationInWindow(inputLocation);
+                float inputTop = inputLocation[1] - selfLocation[1] - dp(2);
+                if (inputTop > 0) {
+                    bottom = Math.min(bottom, inputTop);
+                }
+            } else if (chatInputViewsContainer != null && chatInputViewsContainer.getMeasuredHeight() > 0) {
                 float inputTop = chatInputViewsContainer.getInputBubbleTop() - dp(2);
+                if (inputTop > 0) {
+                    bottom = Math.min(bottom, inputTop);
+                }
+            }
+            if (chatInputViewsContainer != null) {
+                int[] containerLocation = new int[2];
+                getLocationInWindow(selfLocation);
+                chatInputViewsContainer.getLocationInWindow(containerLocation);
+                float inputTop = chatInputViewsContainer.getInputBubbleTop() + containerLocation[1] - selfLocation[1] - dp(2);
                 if (inputTop > 0) {
                     bottom = Math.min(bottom, inputTop);
                 }

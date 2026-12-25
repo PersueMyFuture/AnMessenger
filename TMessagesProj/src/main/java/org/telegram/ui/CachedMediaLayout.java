@@ -700,7 +700,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             addView(stickyHeader, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
             fastScrollBar = new FastScrollBar(context, list);
             fastScrollBar.setVisibility(fastScrollbarEnabled ? View.VISIBLE : View.GONE);
-            addView(fastScrollBar, LayoutHelper.createFrame(dp(14), LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP, 0, dp(4), 0, dp(4)));
+            addView(fastScrollBar, LayoutHelper.createFrame(dp(140), LayoutHelper.MATCH_PARENT, Gravity.RIGHT | Gravity.TOP, 0, dp(4), 0, dp(4)));
             fastScrollBar.bringToFront();
             list.addOnScrollListener(new RecyclerView.OnScrollListener() {
                 @Override
@@ -1659,6 +1659,8 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private class FastScrollBar extends View {
         final RecyclerListView list;
         final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint dateTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final Paint dateBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
         boolean dragging;
 
         FastScrollBar(Context context, RecyclerListView list) {
@@ -1666,7 +1668,48 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             this.list = list;
             paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
             paint.setAlpha(150);
+            dateTextPaint.setColor(0xffffffff);
+            dateTextPaint.setTextAlign(Paint.Align.CENTER);
+            dateBgPaint.setColor(0xcc000000);
             setClickable(true);
+        }
+
+        private String getBrowsingDateText() {
+            if (!(list.getAdapter() instanceof BaseFilesAdapter)) return null;
+            BaseFilesAdapter adapter = (BaseFilesAdapter) list.getAdapter();
+            RecyclerView.LayoutManager lm = list.getLayoutManager();
+            if (!(lm instanceof LinearLayoutManager)) return null;
+            int first = ((LinearLayoutManager) lm).findFirstVisibleItemPosition();
+            if (first == RecyclerView.NO_POSITION || adapter.itemInners.isEmpty()) return null;
+            int pos = Math.max(0, Math.min(first, adapter.itemInners.size() - 1));
+            CacheModel.FileInfo file = null;
+            for (int i = pos; i < adapter.itemInners.size(); i++) {
+                ItemInner it = adapter.itemInners.get(i);
+                if (it.viewType == VIEW_TYPE_FILE_ENTRY && it.file != null) {
+                    file = it.file;
+                    break;
+                }
+                if (it.viewType == VIEW_TYPE_MONTH && i > pos) break;
+            }
+            if (file == null) {
+                for (int i = pos - 1; i >= 0; i--) {
+                    ItemInner it = adapter.itemInners.get(i);
+                    if (it.viewType == VIEW_TYPE_FILE_ENTRY && it.file != null) {
+                        file = it.file;
+                        break;
+                    }
+                }
+            }
+            if (file == null) return null;
+            long dateSeconds = adapter.getFileDateCached(file);
+            if (dateSeconds <= 0) return null;
+            return new java.text.SimpleDateFormat("yyyy/MM/dd HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(dateSeconds * 1000L));
+        }
+
+        private boolean isInsideBar(float x) {
+            float w = dp(4);
+            float left = getWidth() - w - dp(2);
+            return x >= left - dp(10) && x <= left + w + dp(10);
         }
 
         @Override
@@ -1682,6 +1725,21 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float w = dp(4);
             float left = getWidth() - w - dp(2);
             canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, paint);
+            if (dragging) {
+                String date = getBrowsingDateText();
+                if (date != null && !date.isEmpty()) {
+                    dateTextPaint.setTextSize(dp(12));
+                    float textWidth = dateTextPaint.measureText(date);
+                    float bw = textWidth + dp(16);
+                    float bh = dp(26);
+                    float by = top + thumbH / 2f - bh / 2f;
+                    by = Math.max(dp(2), Math.min(getHeight() - bh - dp(2), by));
+                    float bx = left - dp(8) - bw;
+                    bx = Math.max(dp(2), Math.min(getWidth() - bw - dp(2), bx));
+                    canvas.drawRoundRect(bx, by, bx + bw, by + bh, bh / 2f, bh / 2f, dateBgPaint);
+                    canvas.drawText(date, bx + bw / 2f, by + bh / 2f - (dateTextPaint.ascent() + dateTextPaint.descent()) / 2f, dateTextPaint);
+                }
+            }
         }
 
         void updateScroll(float y) {
@@ -1700,6 +1758,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX())) {
+                return false;
+            }
             switch (event.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     dragging = true;
@@ -1713,6 +1774,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 case MotionEvent.ACTION_CANCEL:
                     dragging = false;
                     if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(false);
+                    invalidate();
                     return true;
             }
             return super.onTouchEvent(event);

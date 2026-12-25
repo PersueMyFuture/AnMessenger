@@ -95,6 +95,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private static final int VIEW_TYPE_FILE_ENTRY = 2;
     private static final int VIEW_TYPE_MONTH = 3;
     private static final int VIEW_TYPE_LOAD_MORE = 4;
+    private static final int VIEW_TYPE_CHAT_CATEGORY = 5;
 
     private static final ThreadLocal<SimpleDateFormat> MONTH_KEY_FORMAT = new ThreadLocal<SimpleDateFormat>() {
         @Override
@@ -244,7 +245,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     public void onItemClick(View view, int position) {
                         BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                         ItemInner itemInner = adapter.itemInners.get(position);
-                        if (itemInner == null || itemInner.viewType == VIEW_TYPE_MONTH) {
+                        if (itemInner == null || itemInner.viewType == VIEW_TYPE_MONTH || itemInner.viewType == VIEW_TYPE_CHAT_CATEGORY) {
                             return;
                         }
                         if (itemInner.viewType == VIEW_TYPE_LOAD_MORE) {
@@ -278,7 +279,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 recyclerListView.setOnItemLongClickListener((view, position, x, y) -> {
                     BaseAdapter adapter = (BaseAdapter) recyclerListView.getAdapter();
                     ItemInner itemInner = adapter.itemInners.get(position);
-                    if (itemInner == null || itemInner.viewType == VIEW_TYPE_MONTH || itemInner.viewType == VIEW_TYPE_LOAD_MORE) {
+                    if (itemInner == null || itemInner.viewType == VIEW_TYPE_MONTH || itemInner.viewType == VIEW_TYPE_LOAD_MORE || itemInner.viewType == VIEW_TYPE_CHAT_CATEGORY) {
                         return true;
                     }
                     if (view instanceof CacheCell || view instanceof SharedPhotoVideoCell2) {
@@ -808,9 +809,29 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
     private class DialogsAdapter extends BaseAdapter {
 
         ArrayList<ItemInner> old = new ArrayList<>();
+        final HashSet<String> collapsedCategories = new HashSet<>();
 
         private DialogsAdapter() {
             super(PAGE_TYPE_CHATS);
+        }
+
+        private String getCategory(CacheControlActivity.DialogFileEntities entity) {
+            if (entity == null) return "other";
+            if (entity.dialogId == UNKNOWN_CHATS_DIALOG_ID) return "other";
+            if (entity.dialogId > 0) return "users";
+            TLRPC.Chat chat = parentFragment != null && parentFragment.getMessagesController() != null
+                    ? parentFragment.getMessagesController().getChat(-entity.dialogId) : null;
+            if (chat != null && chat.broadcast) return "channels";
+            return "groups";
+        }
+
+        private String getCategoryTitle(String key) {
+            switch (key) {
+                case "channels": return "频道";
+                case "groups": return "群组";
+                case "users": return "私聊";
+                default: return "其他";
+            }
         }
 
         @Override
@@ -819,11 +840,34 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             old.addAll(itemInners);
             itemInners.clear();
             if (cacheModel != null) {
+                ArrayList<CacheControlActivity.DialogFileEntities> channels = new ArrayList<>();
+                ArrayList<CacheControlActivity.DialogFileEntities> groups = new ArrayList<>();
+                ArrayList<CacheControlActivity.DialogFileEntities> users = new ArrayList<>();
+                ArrayList<CacheControlActivity.DialogFileEntities> others = new ArrayList<>();
                 for (int i = 0; i < cacheModel.entities.size(); i++) {
-                    itemInners.add(new ItemInner(VIEW_TYPE_CHAT, cacheModel.entities.get(i)));
+                    CacheControlActivity.DialogFileEntities entity = cacheModel.entities.get(i);
+                    String category = getCategory(entity);
+                    if ("channels".equals(category)) channels.add(entity);
+                    else if ("groups".equals(category)) groups.add(entity);
+                    else if ("users".equals(category)) users.add(entity);
+                    else others.add(entity);
                 }
+                addCategory("channels", channels, false);
+                addCategory("groups", groups, false);
+                addCategory("users", users, false);
+                addCategory("other", others, false);
             }
             setItems(old, itemInners);
+        }
+
+        private void addCategory(String key, ArrayList<CacheControlActivity.DialogFileEntities> list, boolean dummy) {
+            if (list.isEmpty()) return;
+            itemInners.add(new ItemInner(VIEW_TYPE_CHAT_CATEGORY, key, getCategoryTitle(key)));
+            if (collapsedCategories.contains(key)) return;
+            for (int i = 0; i < list.size(); i++) {
+                itemInners.add(new ItemInner(VIEW_TYPE_CHAT, list.get(i)));
+            }
+        }
 //            if (loadingDialogs) {
 //                itemInners.add(new ItemInner(VIEW_FLICKER_LOADING_DIALOG, null, null));
 //            } else if (dialogsFilesEntities != null && dialogsFilesEntities.size() > 0) {
@@ -840,6 +884,9 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 case VIEW_TYPE_CHAT:
                     CacheControlActivity.UserCell userCell = new CacheControlActivity.UserCell(getContext(), null);
                     view = userCell;
+                    break;
+                case VIEW_TYPE_CHAT_CATEGORY:
+                    view = new CategoryHeaderCell(getContext());
                     break;
             }
             return new RecyclerListView.Holder(view);
@@ -866,6 +913,22 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                     userCell.setTextAndValue(title, AndroidUtilities.formatFileSize(dialogFileEntities.totalSize), position < getItemCount() - 1);
                     userCell.setChecked(cacheModel.isSelected(dialogFileEntities.dialogId), animated);
                     break;
+                case VIEW_TYPE_CHAT_CATEGORY: {
+                    CategoryHeaderCell header = (CategoryHeaderCell) holder.itemView;
+                    ItemInner category = itemInners.get(position);
+                    String key = category.monthKey;
+                    boolean collapsed = collapsedCategories.contains(key);
+                    header.bind(category.monthTitle, collapsed);
+                    header.setOnClickListener(v -> {
+                        if (collapsedCategories.contains(key)) {
+                            collapsedCategories.remove(key);
+                        } else {
+                            collapsedCategories.add(key);
+                        }
+                        update();
+                    });
+                    break;
+                }
             }
         }
 
@@ -1150,7 +1213,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 if (viewType == VIEW_TYPE_FILE_ENTRY && file != null && itemInner.file != null) {
                     return Objects.equals(file.file, itemInner.file.file);
                 }
-                if (viewType == VIEW_TYPE_MONTH) {
+                if (viewType == VIEW_TYPE_MONTH || viewType == VIEW_TYPE_CHAT_CATEGORY) {
                     return Objects.equals(monthKey, itemInner.monthKey);
                 }
                 if (viewType == VIEW_TYPE_LOAD_MORE) {
@@ -1735,6 +1798,41 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
 
         void setOnSelectAllClickListener(OnClickListener listener) {
             selectAllView.setOnClickListener(listener);
+        }
+    }
+
+    private class CategoryHeaderCell extends FrameLayout {
+        final TextView arrowView;
+        final TextView titleView;
+
+        public CategoryHeaderCell(Context context) {
+            super(context);
+            setPadding(dp(4), dp(4), dp(4), dp(4));
+            setBackground(Theme.createRoundRectDrawable(dp(8), Theme.getColor(Theme.key_windowBackgroundGray)));
+            LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            addView(row, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+            arrowView = new TextView(context);
+            arrowView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 16);
+            arrowView.setGravity(Gravity.CENTER);
+            arrowView.setPadding(dp(8), dp(6), dp(8), dp(6));
+            ThemeBind.textColor(arrowView, Theme.key_windowBackgroundWhiteGrayText2);
+            row.addView(arrowView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+
+            titleView = new TextView(context);
+            titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            titleView.setTypeface(AndroidUtilities.bold());
+            titleView.setSingleLine(true);
+            titleView.setPadding(dp(4), dp(6), 0, dp(6));
+            ThemeBind.textColor(titleView, Theme.key_windowBackgroundWhiteBlackText);
+            row.addView(titleView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+        }
+
+        void bind(String title, boolean collapsed) {
+            arrowView.setText(collapsed ? "▸" : "▾");
+            titleView.setText(title);
         }
     }
 

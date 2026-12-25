@@ -18551,14 +18551,18 @@ public class ChatActivity extends BaseFragment implements
         }
 
         private float getTrackBottom() {
-            float bottom = getHeight() - windowInsetsStateHolder.getAnimatedMaxBottomInset();
+            float inset = windowInsetsStateHolder.getAnimatedMaxBottomInset();
+            if (inset <= 0) {
+                inset = AndroidUtilities.navigationBarHeight;
+            }
+            float bottom = getHeight() - inset;
             if (chatInputViewsContainer != null && chatInputViewsContainer.getMeasuredHeight() > 0) {
                 float inputTop = chatInputViewsContainer.getInputBubbleTop() - dp(2);
                 if (inputTop > 0) {
                     bottom = Math.min(bottom, inputTop);
                 }
             }
-            return bottom;
+            return Math.max(getTrackTop(), bottom);
         }
 
         float getScrollHeight() {

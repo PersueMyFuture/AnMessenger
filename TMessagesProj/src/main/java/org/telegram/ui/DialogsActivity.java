@@ -397,11 +397,23 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         private float getTrackTop() {
+            if (actionBar != null && actionBar.getVisibility() == View.VISIBLE) {
+                float bottom = actionBar.getBottom() + actionBar.getTranslationY();
+                if (bottom > 0) {
+                    return bottom;
+                }
+            }
             return Math.max(0f, list.getPaddingTop() + scrollYOffset);
         }
 
         private float getTrackBottom() {
-            return Math.max(getTrackTop(), getHeight() - list.getPaddingBottom());
+            float inset = windowInsetsStateHolder.getAnimatedMaxBottomInset();
+            if (inset <= 0) {
+                inset = AndroidUtilities.navigationBarHeight;
+            }
+            float bottom = getHeight() - inset;
+            bottom = Math.min(bottom, getHeight() - list.getPaddingBottom());
+            return Math.max(getTrackTop(), bottom);
         }
 
         private boolean isInsideBar(float x, float y) {

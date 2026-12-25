@@ -7298,7 +7298,7 @@ public class ChatActivity extends BaseFragment implements
         if (OtherFeatures.isFastScrollbarEnabled()) {
             chatFastScrollBar = new MessageFastScrollBar(context, chatListView);
             contentView.addView(chatFastScrollBar, LayoutHelper.createFrame(dp(140), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP));
-            chatListView.addOnLayoutChangeListener((v, l, t, r, b, oldl, oldt, oldr, oldb) -> {
+            chatListView.addOnLayoutChangeListener((v, l, top, r, b, oldl, oldt, oldr, oldb) -> {
                 if (chatFastScrollBar != null) chatFastScrollBar.invalidate();
             });
         }

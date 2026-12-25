@@ -18977,8 +18977,11 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     }
 
     public void closePhoto(boolean animated, boolean fromEditMode) {
-        if (orientationLocked) {
+        if (orientationLocked || fullscreenedByButton != 0) {
             orientationLocked = false;
+            fullscreenedByButton = 0;
+            wasRotated = false;
+            MessagesController.getGlobalMainSettings().edit().putBoolean("galleryOrientationLocked", false).apply();
             if (parentActivity != null) {
                 parentActivity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             }
@@ -19072,7 +19075,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 //            return;
 //        }
         if (parentActivity != null && fullscreenedByButton != 0) {
-            parentActivity.setRequestedOrientation(prevOrientation);
+            parentActivity.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             fullscreenedByButton = 0;
             wasRotated = false;
         }

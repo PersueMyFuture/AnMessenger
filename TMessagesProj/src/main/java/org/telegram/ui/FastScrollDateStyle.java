@@ -44,6 +44,8 @@ public final class FastScrollDateStyle {
         canvas.drawRect(left, top, right, bottom, thumbPaint);
         final float inset = thumbStrokePaint.getStrokeWidth() / 2f;
         canvas.drawRect(left + inset, top + inset, right - inset, bottom - inset, thumbStrokePaint);
+        final float centerY = (top + bottom) / 2f;
+        canvas.drawLine(left + AndroidUtilities.dp(4), centerY, right - AndroidUtilities.dp(4), centerY, thumbStrokePaint);
     }
 
     public float getThumbWidth() {

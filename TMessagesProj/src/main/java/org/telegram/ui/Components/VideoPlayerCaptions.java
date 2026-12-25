@@ -59,6 +59,7 @@ public class VideoPlayerCaptions {
 
     private static final String PREF = "asr_video_captions";
     private static final String PREF_CAPTION_MODE = "asr_video_captions_mode";
+    private static final String PREF_WORD_HIGHLIGHT = "asr_video_captions_word_highlight";
     public static final int CAPTION_MODE_BILINGUAL = 0;
     public static final int CAPTION_MODE_TRANSLATION_ONLY = 1;
     public static final int CAPTION_MODE_ORIGINAL_ONLY = 2;
@@ -81,6 +82,14 @@ public class VideoPlayerCaptions {
     public static void setCaptionMode(int mode) {
         if (mode < CAPTION_MODE_BILINGUAL || mode > CAPTION_MODE_ORIGINAL_ONLY) mode = CAPTION_MODE_BILINGUAL;
         MessagesController.getGlobalMainSettings().edit().putInt(PREF_CAPTION_MODE, mode).apply();
+    }
+
+    public static boolean isWordHighlightEnabled() {
+        return MessagesController.getGlobalMainSettings().getBoolean(PREF_WORD_HIGHLIGHT, true);
+    }
+
+    public static void setWordHighlightEnabled(boolean enabled) {
+        MessagesController.getGlobalMainSettings().edit().putBoolean(PREF_WORD_HIGHLIGHT, enabled).apply();
     }
 
     private final Host host;
@@ -251,7 +260,7 @@ public class VideoPlayerCaptions {
             return;
         }
         // a story's captions' own text view: its frame behind the lines, the word being said highlighted; the
-        // translation goes under it, in the same frame
+        // the translation goes above it, in the same frame
         captionsContainer = new LinearLayout(host.getContainer().getContext());
         captionsContainer.setOrientation(LinearLayout.VERTICAL);
         captionsContainer.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -278,7 +287,6 @@ public class VideoPlayerCaptions {
         textView.setTextColor(Color.WHITE);
         textView.setTallFrame(true);
         textView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        captionsContainer.addView(textView, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         translationView = new EditTextOutline(host.getContainer().getContext()) {
             @Override
@@ -305,8 +313,9 @@ public class VideoPlayerCaptions {
         translationView.setVisibility(View.GONE);
         final LinearLayout.LayoutParams translationParams = new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT);
         translationParams.gravity = Gravity.CENTER_HORIZONTAL;
-        translationParams.topMargin = dp(2);
+        translationParams.bottomMargin = dp(2);
         captionsContainer.addView(translationView, translationParams);
+        captionsContainer.addView(textView, new LinearLayout.LayoutParams(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
         host.getContainer().addView(captionsContainer, host.getCaptionsViewIndex(), LayoutHelper.createFrame(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.CENTER_HORIZONTAL, 16, 0, 16, 0));
     }
@@ -362,8 +371,13 @@ public class VideoPlayerCaptions {
                 current = now;
                 textView.setText(now.text);
             }
-            textView.setSpokenWords(now.words);
-            textView.setSpokenTime(ms);
+            if (isWordHighlightEnabled()) {
+                textView.setSpokenWords(now.words);
+                textView.setSpokenTime(ms);
+            } else {
+                textView.setSpokenWords(null);
+                textView.setSpokenTime(0);
+            }
             if (mode != CAPTION_MODE_ORIGINAL_ONLY) {
                 final String target = TranslateController.normalizeLanguage(TranslateAlert2.getToLanguage());
                 if (!TextUtils.isEmpty(target)) {

@@ -78,6 +78,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
     private static final int ID_CAPTION_MODE_BILINGUAL = 14;
     private static final int ID_CAPTION_MODE_TRANSLATION = 15;
     private static final int ID_CAPTION_MODE_ORIGINAL = 16;
+    private static final int ID_CAPTION_WORD_HIGHLIGHT = 17;
 
     private Row autoRow;
     private Row[] languageRows = new Row[0];
@@ -381,6 +382,7 @@ public class SpeechSettingsActivity extends UniversalFragment {
         items.add(UItem.asRadio(ID_CAPTION_MODE_BILINGUAL, LocaleController.getString(R.string.SpeechToTextCaptionTranslationBilingual)).setChecked(captionMode == VideoPlayerCaptions.CAPTION_MODE_BILINGUAL));
         items.add(UItem.asRadio(ID_CAPTION_MODE_TRANSLATION, LocaleController.getString(R.string.SpeechToTextCaptionTranslationOnly)).setChecked(captionMode == VideoPlayerCaptions.CAPTION_MODE_TRANSLATION_ONLY));
         items.add(UItem.asRadio(ID_CAPTION_MODE_ORIGINAL, LocaleController.getString(R.string.SpeechToTextCaptionTranslationOriginal)).setChecked(captionMode == VideoPlayerCaptions.CAPTION_MODE_ORIGINAL_ONLY));
+        items.add(UItem.asCheck(ID_CAPTION_WORD_HIGHLIGHT, LocaleController.getString(R.string.SpeechToTextCaptionWordHighlight)).setChecked(VideoPlayerCaptions.isWordHighlightEnabled()));
         adapter.whiteSectionEnd();
         items.add(UItem.asShadow(LocaleController.getString(R.string.SpeechToTextCaptionTranslationInfo)));
         if (BuildVars.DEBUG_VERSION || BuildVars.isBetaApp()) {
@@ -436,6 +438,9 @@ public class SpeechSettingsActivity extends UniversalFragment {
                 break;
             case ID_CAPTION_MODE_ORIGINAL:
                 VideoPlayerCaptions.setCaptionMode(VideoPlayerCaptions.CAPTION_MODE_ORIGINAL_ONLY);
+                break;
+            case ID_CAPTION_WORD_HIGHLIGHT:
+                VideoPlayerCaptions.setWordHighlightEnabled(!VideoPlayerCaptions.isWordHighlightEnabled());
                 break;
             case ID_SHOW_DETECTED:
                 DictationAsr.setShowDetected(!DictationAsr.isShowDetected());

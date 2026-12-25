@@ -32,4 +32,5 @@
     <string name="SpeechToTextCaptionTranslationOnly">仅译文</string>
     <string name="SpeechToTextCaptionTranslationOriginal">仅原文</string>
     <string name="SpeechToTextCaptionTranslationInfo">选择视频播放器中实时字幕的显示方式。</string>
+    <string name="SpeechToTextCaptionWordHighlight">高亮当前朗读单词</string>
 </resources>

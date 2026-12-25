@@ -18525,20 +18525,19 @@ public class ChatActivity extends BaseFragment implements
 
     private class MessageFastScrollBar extends View {
         final RecyclerListView list;
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint dateTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint dateBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final FastScrollDateStyle dateStyle;
         boolean dragging;
 
         MessageFastScrollBar(Context context, RecyclerListView list) {
             super(context);
             this.list = list;
-            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
-            paint.setAlpha(150);
-            dateTextPaint.setColor(0xffffffff);
-            dateTextPaint.setTextAlign(Paint.Align.CENTER);
-            dateBgPaint.setColor(0xcc000000);
+            this.dateStyle = new FastScrollDateStyle(context);
             setClickable(true);
+        }
+
+        private float getBarLeft() {
+            float w = dateStyle.getThumbWidth();
+            return LocaleController.isRTL ? dateStyle.getThumbEdgeInset() : getWidth() - dateStyle.getThumbEdgeInset() - w;
         }
 
         float getScrollHeight() {
@@ -18558,13 +18557,15 @@ public class ChatActivity extends BaseFragment implements
             if (idx < 0) return null;
             MessageObject msg = msgs.get(idx);
             if (msg == null || msg.messageOwner == null) return null;
-            return LocaleController.formatDateChat(msg.messageOwner.date);
+            return LocaleController.formatDateTime(msg.messageOwner.date, false);
         }
 
-        private boolean isInsideBar(float x) {
-            float w = dp(4);
-            float left = LocaleController.isRTL ? dp(2) : getWidth() - w - dp(2);
-            return x >= left - dp(10) && x <= left + w + dp(10);
+        private boolean isInsideBar(float x, float y) {
+            float w = dateStyle.getThumbWidth();
+            float left = getBarLeft();
+            float top = list.getPaddingTop();
+            float bottom = getHeight() - list.getPaddingBottom();
+            return x >= left - dp(10) && x <= left + w + dp(10) && y >= top && y <= bottom;
         }
 
         @Override
@@ -18577,22 +18578,16 @@ public class ChatActivity extends BaseFragment implements
             float thumbH = Math.max(dp(36), h * extent / (float) range);
             float maxScroll = range - extent;
             float top = list.getPaddingTop() + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
-            float w = dp(4);
-            float left = LocaleController.isRTL ? dp(2) : getWidth() - w - dp(2);
-            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, paint);
+            float w = dateStyle.getThumbWidth();
+            float left = getBarLeft();
+            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, dateStyle.getThumbPaint());
             if (dragging) {
                 String date = getBrowsingDateText();
                 if (date != null && !date.isEmpty()) {
-                    dateTextPaint.setTextSize(dp(12));
-                    float textWidth = dateTextPaint.measureText(date);
-                    float bw = textWidth + dp(16);
-                    float bh = dp(26);
-                    float by = top + thumbH / 2f - bh / 2f;
-                    by = Math.max(dp(2), Math.min(getHeight() - bh - dp(2), by));
-                    float bx = LocaleController.isRTL ? left + w + dp(8) : left - dp(8) - bw;
-                    bx = Math.max(dp(2), Math.min(getWidth() - bw - dp(2), bx));
-                    canvas.drawRoundRect(bx, by, bx + bw, by + bh, bh / 2f, bh / 2f, dateBgPaint);
-                    canvas.drawText(date, bx + bw / 2f, by + bh / 2f - (dateTextPaint.ascent() + dateTextPaint.descent()) / 2f, dateTextPaint);
+                    float minY = list.getPaddingTop() + dp(2);
+                    float maxY = getHeight() - list.getPaddingBottom() - dp(2);
+                    float anchorX = LocaleController.isRTL ? left + w : left;
+                    dateStyle.drawDateBubble(canvas, date, anchorX, top + thumbH / 2f, minY, maxY, getWidth(), LocaleController.isRTL);
                 }
             }
         }
@@ -18613,7 +18608,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX())) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX(), event.getY())) {
                 return false;
             }
             switch (event.getActionMasked()) {

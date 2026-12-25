@@ -367,20 +367,19 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
     private class ChatFastScrollBar extends View {
         final RecyclerListView list;
-        final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint dateTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        final Paint dateBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        final FastScrollDateStyle dateStyle;
         boolean dragging;
 
         ChatFastScrollBar(Context context, RecyclerListView list) {
             super(context);
             this.list = list;
-            paint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
-            paint.setAlpha(150);
-            dateTextPaint.setColor(0xffffffff);
-            dateTextPaint.setTextAlign(Paint.Align.CENTER);
-            dateBgPaint.setColor(0xcc000000);
+            this.dateStyle = new FastScrollDateStyle(context);
             setClickable(true);
+        }
+
+        private float getBarLeft() {
+            float w = dateStyle.getThumbWidth();
+            return LocaleController.isRTL ? dateStyle.getThumbEdgeInset() : getWidth() - dateStyle.getThumbEdgeInset() - w;
         }
 
         private String getBrowsingDateText() {
@@ -397,10 +396,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return null;
         }
 
-        private boolean isInsideBar(float x) {
-            float w = dp(4);
-            float left = LocaleController.isRTL ? dp(2) : getWidth() - w - dp(2);
-            return x >= left - dp(10) && x <= left + w + dp(10);
+        private float getTrackTop() {
+            return Math.max(0f, list.getPaddingTop() + scrollYOffset);
+        }
+
+        private float getTrackBottom() {
+            return Math.max(getTrackTop(), getHeight() - list.getPaddingBottom());
+        }
+
+        private boolean isInsideBar(float x, float y) {
+            float w = dateStyle.getThumbWidth();
+            float left = getBarLeft();
+            return x >= left - dp(10) && x <= left + w + dp(10) && y >= getTrackTop() && y <= getTrackBottom();
         }
 
         @Override
@@ -408,27 +415,21 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             int range = list.computeVerticalScrollRange();
             int extent = list.computeVerticalScrollExtent();
             int offset = list.computeVerticalScrollOffset();
-            if (range <= 0 || extent <= 0 || range <= extent || getHeight() <= 0) return;
-            float h = getHeight();
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float h = trackBottom - trackTop;
+            if (range <= 0 || extent <= 0 || range <= extent || h <= 0) return;
             float thumbH = Math.max(dp(36), h * extent / (float) range);
             float maxScroll = range - extent;
-            float top = maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0;
-            float w = dp(4);
-            float left = LocaleController.isRTL ? dp(2) : getWidth() - w - dp(2);
-            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, paint);
+            float top = trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
+            float w = dateStyle.getThumbWidth();
+            float left = getBarLeft();
+            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, dateStyle.getThumbPaint());
             if (dragging) {
                 String date = getBrowsingDateText();
                 if (date != null && !date.isEmpty()) {
-                    dateTextPaint.setTextSize(dp(12));
-                    float textWidth = dateTextPaint.measureText(date);
-                    float bw = textWidth + dp(16);
-                    float bh = dp(26);
-                    float by = top + thumbH / 2f - bh / 2f;
-                    by = Math.max(dp(2), Math.min(getHeight() - bh - dp(2), by));
-                    float bx = LocaleController.isRTL ? left + w + dp(8) : left - dp(8) - bw;
-                    bx = Math.max(dp(2), Math.min(getWidth() - bw - dp(2), bx));
-                    canvas.drawRoundRect(bx, by, bx + bw, by + bh, bh / 2f, bh / 2f, dateBgPaint);
-                    canvas.drawText(date, bx + bw / 2f, by + bh / 2f - (dateTextPaint.ascent() + dateTextPaint.descent()) / 2f, dateTextPaint);
+                    float anchorX = LocaleController.isRTL ? left + w : left;
+                    dateStyle.drawDateBubble(canvas, date, anchorX, top + thumbH / 2f, trackTop + dp(2), trackBottom - dp(2), getWidth(), LocaleController.isRTL);
                 }
             }
         }
@@ -436,10 +437,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         void updateScroll(float y) {
             int range = list.computeVerticalScrollRange();
             int extent = list.computeVerticalScrollExtent();
-            if (range <= extent || getHeight() <= 0) return;
-            float h = getHeight();
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float h = trackBottom - trackTop;
+            if (range <= extent || h <= 0) return;
             float thumbH = Math.max(dp(36), h * extent / (float) range);
-            float fraction = (y - thumbH / 2f) / Math.max(1f, h - thumbH);
+            float fraction = (y - trackTop - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
             int delta = target - list.computeVerticalScrollOffset();
@@ -449,7 +452,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         @Override
         public boolean onTouchEvent(MotionEvent event) {
-            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX())) {
+            if (event.getActionMasked() == MotionEvent.ACTION_DOWN && !isInsideBar(event.getX(), event.getY())) {
                 return false;
             }
             switch (event.getActionMasked()) {
@@ -4476,7 +4479,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (OtherFeatures.isFastScrollbarEnabled()) {
                 viewPage.fastScrollBar = new ChatFastScrollBar(context, viewPage.listView);
                 viewPage.fastScrollBar.setVisibility(scrollBarVisible ? View.VISIBLE : View.GONE);
-                viewPage.addView(viewPage.fastScrollBar, LayoutHelper.createFrame(dp(140), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP, 0, dp(4), 0, dp(4)));
+                viewPage.addView(viewPage.fastScrollBar, LayoutHelper.createFrame(dp(140), LayoutHelper.MATCH_PARENT, (LocaleController.isRTL ? Gravity.LEFT : Gravity.RIGHT) | Gravity.TOP));
                 viewPage.listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
                     @Override
                     public void onScrolled(@NonNull RecyclerView recyclerView, int dx, int dy) {

@@ -1732,7 +1732,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             float top = trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
-            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, dateStyle.getThumbPaint());
+            dateStyle.drawThumb(canvas, left, top, left + w, top + thumbH);
             if (dragging) {
                 String date = getBrowsingDateText();
                 if (date != null && !date.isEmpty()) {

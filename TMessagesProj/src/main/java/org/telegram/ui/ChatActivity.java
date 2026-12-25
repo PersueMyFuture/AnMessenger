@@ -18540,8 +18540,29 @@ public class ChatActivity extends BaseFragment implements
             return LocaleController.isRTL ? dateStyle.getThumbEdgeInset() : getWidth() - dateStyle.getThumbEdgeInset() - w;
         }
 
+        private float getTrackTop() {
+            if (actionBar != null && actionBar.getVisibility() == View.VISIBLE) {
+                float bottom = actionBar.getBottom() + actionBar.getTranslationY();
+                if (bottom > 0) {
+                    return bottom;
+                }
+            }
+            return Math.max(0, list.getPaddingTop() - dp(4));
+        }
+
+        private float getTrackBottom() {
+            float bottom = getHeight() - windowInsetsStateHolder.getAnimatedMaxBottomInset();
+            if (chatInputViewsContainer != null && chatInputViewsContainer.getMeasuredHeight() > 0) {
+                float inputTop = chatInputViewsContainer.getInputBubbleTop() - dp(2);
+                if (inputTop > 0) {
+                    bottom = Math.min(bottom, inputTop);
+                }
+            }
+            return bottom;
+        }
+
         float getScrollHeight() {
-            return getHeight() - list.getPaddingTop() - list.getPaddingBottom();
+            return Math.max(0, getTrackBottom() - getTrackTop());
         }
 
         private String getBrowsingDateText() {
@@ -18563,8 +18584,8 @@ public class ChatActivity extends BaseFragment implements
         private boolean isInsideBar(float x, float y) {
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
-            float top = list.getPaddingTop();
-            float bottom = getHeight() - list.getPaddingBottom();
+            float top = getTrackTop();
+            float bottom = getTrackBottom();
             return x >= left - dp(10) && x <= left + w + dp(10) && y >= top && y <= bottom;
         }
 
@@ -18577,15 +18598,17 @@ public class ChatActivity extends BaseFragment implements
             if (range <= 0 || extent <= 0 || range <= extent || h <= 0) return;
             float thumbH = Math.max(dp(36), h * extent / (float) range);
             float maxScroll = range - extent;
-            float top = list.getPaddingTop() + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
+            float trackTop = getTrackTop();
+            float trackBottom = getTrackBottom();
+            float top = trackTop + (maxScroll > 0 ? (h - thumbH) * offset / maxScroll : 0);
             float w = dateStyle.getThumbWidth();
             float left = getBarLeft();
-            canvas.drawRoundRect(left, top, left + w, top + thumbH, w / 2f, w / 2f, dateStyle.getThumbPaint());
+            dateStyle.drawThumb(canvas, left, top, left + w, Math.min(top + thumbH, trackBottom));
             if (dragging) {
                 String date = getBrowsingDateText();
                 if (date != null && !date.isEmpty()) {
-                    float minY = list.getPaddingTop() + dp(2);
-                    float maxY = getHeight() - list.getPaddingBottom() - dp(2);
+                    float minY = trackTop + dp(2);
+                    float maxY = trackBottom - dp(2);
                     float anchorX = LocaleController.isRTL ? left + w : left;
                     dateStyle.drawDateBubble(canvas, date, anchorX, top + thumbH / 2f, minY, maxY, getWidth(), LocaleController.isRTL);
                 }
@@ -18598,7 +18621,7 @@ public class ChatActivity extends BaseFragment implements
             float h = getScrollHeight();
             if (range <= extent || h <= 0) return;
             float thumbH = Math.max(dp(36), h * extent / (float) range);
-            float fraction = (y - list.getPaddingTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
+            float fraction = (y - getTrackTop() - thumbH / 2f) / Math.max(1f, h - thumbH);
             fraction = Math.max(0f, Math.min(1f, fraction));
             int target = (int) (fraction * (range - extent));
             int delta = target - list.computeVerticalScrollOffset();

@@ -19,6 +19,7 @@ import org.telegram.ui.ActionBar.Theme;
 public final class FastScrollDateStyle {
     private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint thumbStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Drawable bubbleDrawable;
 
     public FastScrollDateStyle(Context context) {
@@ -28,12 +29,22 @@ public final class FastScrollDateStyle {
         textPaint.setTextSize(AndroidUtilities.dp(13));
         textPaint.setTypeface(AndroidUtilities.bold());
         textPaint.setTextAlign(Paint.Align.CENTER);
+        thumbStrokePaint.setStyle(Paint.Style.STROKE);
+        thumbStrokePaint.setStrokeWidth(AndroidUtilities.dp(1));
+        thumbStrokePaint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 120));
         bubbleDrawable = ContextCompat.getDrawable(context, R.drawable.calendar_date).mutate();
         bubbleDrawable.setColorFilter(new PorterDuffColorFilter(background, PorterDuff.Mode.MULTIPLY));
     }
 
     public Paint getThumbPaint() {
         return thumbPaint;
+    }
+
+    public void drawThumb(Canvas canvas, float left, float top, float right, float bottom) {
+        final float radius = (right - left) / 2f;
+        final float inset = thumbStrokePaint.getStrokeWidth() / 2f;
+        canvas.drawRoundRect(left, top, right, bottom, radius, radius, thumbPaint);
+        canvas.drawRoundRect(left + inset, top + inset, right - inset, bottom - inset, Math.max(0f, radius - inset), Math.max(0f, radius - inset), thumbStrokePaint);
     }
 
     public float getThumbWidth() {

@@ -7,13 +7,17 @@ import static org.telegram.ui.CacheControlActivity.TYPE_MUSIC;
 import static org.telegram.ui.CacheControlActivity.TYPE_VIDEOS;
 import static org.telegram.ui.CacheControlActivity.UNKNOWN_CHATS_DIALOG_ID;
 
+import android.Manifest;
+import android.app.Activity;
 import android.content.Context;
+import android.content.pm.PackageManager;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.drawable.ColorDrawable;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -35,6 +39,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.DialogObject;
 import org.telegram.messenger.FileLoader;
 import org.telegram.messenger.FileLog;
@@ -62,6 +67,7 @@ import org.telegram.ui.Cells.SharedPhotoVideoCell2;
 import org.telegram.ui.Components.AlertsCreator;
 import org.telegram.ui.Components.AnimatedTextView;
 import org.telegram.ui.Components.AvatarDrawable;
+import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CheckBox2;
 import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.LayoutHelper;
@@ -291,6 +297,28 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                                 openPhoto(itemInner, (MediaAdapter) adapter, recyclerListView, (SharedPhotoVideoCell2) view);
                                 if (popupWindow != null) {
                                     popupWindow.dismiss();
+                                }
+                            });
+                            final CacheModel.FileInfo cacheFileInfo = itemInner.file;
+                            final boolean cacheIsVideo = (!((MediaAdapter) adapter).isStories && cacheFileInfo.type == TYPE_VIDEOS)
+                                    || (((MediaAdapter) adapter).isStories && cacheFileInfo.file.getAbsolutePath().endsWith(".mp4"));
+                            ActionBarMenuItem.addItem(popupWindowLayout, R.drawable.msg_gallery, LocaleController.getString(R.string.SaveToGallery), false, null).setOnClickListener(v -> {
+                                if (popupWindow != null) {
+                                    popupWindow.dismiss();
+                                }
+                                final Activity activity = parentFragment.getParentActivity();
+                                if (activity == null) {
+                                    return;
+                                }
+                                if (Build.VERSION.SDK_INT >= 23 && (Build.VERSION.SDK_INT <= 28 || BuildVars.NO_SCOPED_STORAGE)
+                                        && activity.checkSelfPermission(Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+                                    activity.requestPermissions(new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4);
+                                    return;
+                                }
+                                final File cacheFile = cacheFileInfo.file;
+                                if (cacheFile.exists()) {
+                                    MediaController.saveFile(cacheFile.toString(), activity, cacheIsVideo ? 1 : 0, null, null,
+                                            uri -> BulletinFactory.createSaveToGalleryBulletin(view, cacheIsVideo, 0xf9222222, 0xffffffff).show());
                                 }
                             });
                         } else if (((CacheCell) view).container.getChildAt(0) instanceof SharedAudioCell) {

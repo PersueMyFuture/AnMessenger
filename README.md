@@ -1,6 +1,6 @@
 # AnMessenger（Telegram Android 自用构建分支）
 
-本仓库是 [Telegram Android 官方源码](https://github.com/DrKLO/Telegram) 的构建分支，应用名为 **AnMessenger**（debug 包为 **TeleDebug**），在官方源码基础上集成了一批自用增强：扫码登录、代理列表分组、聊天文件夹/背景/通知调整、Stories 手势与播放控制、媒体查看器增强等（见下文各节）。
+本仓库是 [Telegram Android 官方源码](https://github.com/DrKLO/Telegram) 的构建分支，应用名为 **AnMessenger**（debug 包为 **AnMsgDebug**），在官方源码基础上集成了一批自用增强：扫码登录、代理列表分组、聊天文件夹/背景/通知调整、Stories 手势与播放控制、媒体查看器增强等（见下文各节）。
 
 - 所有产物使用仓库内的 `TMessagesProj/config/release.keystore` 签名
 - 构建在 GitHub Actions 中进行，每次 push 自动触发
@@ -12,9 +12,9 @@
 
 | 文件 | 包名 | 用途 |
 | --- | --- | --- |
-| `AnMessenger-{version}-arm64.apk` | `org.telegram.messenger` | 原版 release 包，走官方 FCM 推送通道（`google-services.json` 已包含该包名），适合日常使用与对照测试 |
+| `AnMessenger-{version}-arm64.apk` | `An.Messenger` | 原版 release 包（standalone 构建），走官方 FCM 推送通道，适合日常使用 |
 | `AnMessenger-{version}-arm64-web.apk` | `org.telegram.messenger.web` | AnMessenger Web 的 standalone 构建，不依赖 GMS 也能独立运行，用于 Web 客户端相关测试 |
-| `TeleDebug-{version}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | 与 `.web` 相同的 standalone 构建，使用 Pc 端登录 API，带 TeleDebug 全局水印；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
+| `AnMsgDebug-{version}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | 与 `.web` 相同的 standalone 构建，使用官方 Pc 端登录 API，带 AnMsgDebug 全局水印；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
 
 三者可以同时安装在同一台设备上，互不覆盖。
 
@@ -23,9 +23,9 @@
 - 签名固定为仓库内 `release.keystore`，三个包共用
 - ABI 固定为 `arm64-v8a`
 
-## .beta 包的登录 API
+## AnMsgDebug 包的登录 API
 
-`.beta` 与 `.web` 是同一套 standalone 构建，仅登录 API 不同（使用官方 Pc 端登录 API，验证码会发送到其他已登录的 app）。
+`AnMsgDebug` 与 `.web` 是同一套 standalone 构建，仅登录 API 不同（使用官方 Pc 端登录 API，可绕过官方付费短信登录限制，验证码会发送到其他已登录的 app）。
 
 **如遇登录问题可参照 https://deepwiki.com/thedemons/opentele/2.4-api-system#1 自行修改 api_id/api_hash。**
 
@@ -106,7 +106,17 @@
 - 登录页手机号输入下方新增 **API ID / API Hash** 入口：可临时切到自定义 api_id/api_hash（弹窗带「参考 Api」链接），保存后自动重启生效，也可一键恢复默认
 - 省电设置里的 **液态玻璃** 开关不再受 Android 版本 / 设备性能等级限制，强制显示
 
+## 存储缓存与快速滚动条
+
+- 「设置 → 数据与存储 → 存储使用情况」：按月分组（折叠/展开、吸顶标题、全选、已选数量）；支持图片/视频筛选（全部缓存或指定对话）；分页加载更多
+- 缓存文件显示发布时间（可切换发送时间/下载时间），支持按时间、按大小排序；本地缓存清理保留期与自动清理时间均可自由设置
+- **快速滚动条**：聊天列表、聊天记录、缓存文件列表均支持拖动时显示浏览日期气泡；滑块为固定尺寸长方形，带描边；仅按住滑块时拖动，点击轨道空白不跳转；页面静止时自动隐藏且不接收触摸，滚动时显示
+
 ## 媒体查看器（图片 / 视频 / GIF）
+
+- **视频默认画质**：「设置 → 其他功能」可设置视频预览/下载的默认画质，并在视频查看器官网画质菜单中按默认值选择
+- **实时字幕双语翻译**：视频即时字幕可在原文下方显示当前翻译目标语言的译文（使用「翻译为」设置的目标语言）
+- 缓存媒体列表的媒体查看器复用消息查看器的菜单与转发逻辑，可直接从缓存文件跳回原消息、转发或分享
 
 视频播放器：
 - 倍速播放：左下角「倍速」按钮弹出紧凑倍速面板（0.5x/1x/1.25x/1.5x/2x），菜单常驻不自动消失，当前档位打勾；速度按钮与旋转锁定按钮间距自适应
@@ -179,7 +189,7 @@ GIF：
 
 - 触发方式：push 到 `Personal`，或手动 `workflow_dispatch`（`master` / `main` 的提交不会触发构建）
 - Actions 中会同时出现三个独立的编译 job：
-  - `org.telegram.messenger (release)`
+  - `An.Messenger (standalone)`
   - `org.telegram.messenger.web (standalone)`
   - `org.telegram.messenger.debug (standalone)`
 - 三个 job 全部结束后，`Publish GitHub Release` 会把三个 APK 汇总到同一个 Release
@@ -192,9 +202,9 @@ GIF：
 版本号来自 `gradle.properties` 的 `APP_VERSION_NAME`，产物命名规则：
 
 ```
-AnMessenger-{version}-arm64.apk        # org.telegram.messenger
+AnMessenger-{version}-arm64.apk        # An.Messenger
 AnMessenger-{version}-arm64-web.apk    # org.telegram.messenger.web
-TeleDebug-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（未签名）
+AnMsgDebug-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（未签名）
 ```
 
 ## 签名
@@ -214,5 +224,5 @@ TeleDebug-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（
 ## 说明
 
 - 所有临时改动只发生在 CI 的 checkout 工作区，提交历史中不包含 API 注入
-- Release 包使用官方 FCM 通道；`google-services.json` 已包含 `org.telegram.messenger`、`org.telegram.messenger.debug`、`org.telegram.messenger.web` 三个包名
+- Release 包使用官方 FCM 通道；构建时 CI 会把 `google-services.json` 的包名配置适配为 `An.Messenger`、`org.telegram.messenger.debug`、`org.telegram.messenger.web`
 - 若用于自己的 Telegram 应用，请先替换为自己的 `api_id` / `api_hash`、签名与 `google-services.json`

@@ -464,7 +464,7 @@ jobs:
             echo "| 文件 | 包名 | 说明 |"
             echo "| --- | --- | --- |"
             if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64.apk" ]; then
-              echo "| \`AnMessenger-${VERSION_NAME}-arm64.apk\` | \`org.telegram.messenger\` | 原版 release 包：支持 FCM 消息推送 |"
+              echo "| \`AnMessenger-${VERSION_NAME}-arm64.apk\` | \`An.Messenger\` | 原版 release 包（standalone 构建）：支持 FCM 消息推送 |"
             fi
             if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64-web.apk" ]; then
               echo "| \`AnMessenger-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | AnMessenger Web（standalone 构建） |"
@@ -473,6 +473,11 @@ jobs:
               echo "| \`AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 \`apksigner sign\`；带 AnMsgDebug 全局水印 |"
             fi
             echo ""
+            echo "**主要更新：**"
+            echo "- 聊天列表、聊天记录、缓存列表快速滚动条：拖动显示浏览日期气泡；固定尺寸带描边长方形滑块，自动隐藏，按住滑块才拖动"
+            echo "- 缓存媒体列表：媒体查看器补齐锁定屏幕方向、倍速、转发、保存到相册、在对话中查看、分享菜单"
+            echo "- 视频查看器：支持默认预览/下载画质设置、倍速、锁定旋转、缓存媒体播放；实时字幕支持双语翻译"
+            echo "- 「其他功能」持续增强（翻译、Stories、免打扰、视频手势与快速滚动条等）"
             echo ""
             echo "<details>"
             echo "<summary>上游变更</summary>"

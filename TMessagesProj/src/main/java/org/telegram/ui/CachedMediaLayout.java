@@ -318,7 +318,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
                                 final File cacheFile = cacheFileInfo.file;
                                 if (cacheFile.exists()) {
                                     MediaController.saveFile(cacheFile.toString(), activity, cacheIsVideo ? 1 : 0, null, null,
-                                            uri -> BulletinFactory.createSaveToGalleryBulletin(view, cacheIsVideo, 0xf9222222, 0xffffffff).show());
+                                            uri -> BulletinFactory.createSaveToGalleryBulletin(parentFragment, cacheIsVideo, null).show());
                                 }
                             });
                         } else if (((CacheCell) view).container.getChildAt(0) instanceof SharedAudioCell) {

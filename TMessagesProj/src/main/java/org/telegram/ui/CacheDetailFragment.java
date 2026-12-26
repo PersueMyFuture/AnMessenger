@@ -31,8 +31,11 @@ import org.telegram.ui.Cells.TextInfoPrivacyCell;
 import org.telegram.ui.Components.CombinedDrawable;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
+import org.telegram.ui.Components.SiblingRecyclerPagerLayout;
 import org.telegram.ui.Components.StorageDiagramView;
+import org.telegram.ui.Components.blur3.drawable.color.impl.BlurredBackgroundProviderImpl;
 import org.telegram.ui.Storage.CacheModel;
+import org.telegram.utils.glass.BaseFragmentSimpleGlass;
 
 public class CacheDetailFragment extends BaseFragment {
 
@@ -47,6 +50,11 @@ public class CacheDetailFragment extends BaseFragment {
     private LinearLayout linearLayout;
     private CachedMediaLayout cachedMediaLayout;
     private RecyclerListView outerListView;
+    private SiblingRecyclerPagerLayout scrollCoordinator;
+    private FrameLayout tabsContainer;
+    private int contentInsetTop;
+    private int contentInsetBottom;
+    private int cachePagerRow = RecyclerView.NO_POSITION;
     long dialogId;
     private ActionBarMenuSubItem sortSizeItem;
     private ActionBarMenuSubItem sortDownloadItem;
@@ -77,8 +85,28 @@ public class CacheDetailFragment extends BaseFragment {
     }
 
     @Override
-    protected RecyclerListView getListViewForSimpleGlass() {
-        return outerListView;
+    public void onInsets(int left, int top, int right, int bottom) {
+        contentInsetTop = top;
+        contentInsetBottom = bottom;
+        setListViewParams(top, bottom);
+    }
+
+    private void setListViewParams(int insetTop, int insetBottom) {
+        if (outerListView == null) {
+            return;
+        }
+        final int paddingTop = ActionBar.getCurrentActionBarHeight() / 2;
+        final int mT = Math.min(-AndroidUtilities.dp(8), insetTop - AndroidUtilities.dp(48));
+        final int pT = insetTop + paddingTop - mT;
+        final int mB = Math.min(-AndroidUtilities.dp(8), insetBottom - AndroidUtilities.dp(48));
+        final int pB = insetBottom - mB;
+        AndroidUtilities.setViewLayoutMargins(outerListView, 0, mT, 0, mB);
+        outerListView.setPadding(0, pT, 0, pB);
+        if (scrollCoordinator != null) {
+            ViewGroup.MarginLayoutParams margins = (ViewGroup.MarginLayoutParams) outerListView.getLayoutParams();
+            scrollCoordinator.setVerticalBleed(-margins.topMargin, -margins.bottomMargin);
+            scrollCoordinator.invalidateGeometry();
+        }
     }
 
     @Override
@@ -122,18 +150,22 @@ public class CacheDetailFragment extends BaseFragment {
 
         buildHeader(context);
 
-        cachedMediaLayout = new CachedMediaLayout(context, this, null) {
+        scrollCoordinator = new SiblingRecyclerPagerLayout(context);
+        scrollCoordinator.setDebugLoggingEnabled(false);
+        scrollCoordinator.setCommonInsetsManagedExternally(true);
+        scrollCoordinator.setGeometry(new SiblingRecyclerPagerLayout.Geometry() {
             @Override
-            protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-                int h = MeasureSpec.getSize(heightMeasureSpec);
-                if (h <= 0) {
-                    h = AndroidUtilities.displaySize.y - ActionBar.getCurrentActionBarHeight() - AndroidUtilities.statusBarHeight;
-                }
-                int mediaHeight = Math.max(AndroidUtilities.dp(200), h - AndroidUtilities.dp(76));
-                super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(mediaHeight, MeasureSpec.EXACTLY));
+            public float tabsPinnedTop(SiblingRecyclerPagerLayout parent) {
+                return Math.max(0, BaseFragmentSimpleGlass.getPillGlassTop(contentInsetTop) - AndroidUtilities.dp(9.66f));
             }
-        };
-        cachedMediaLayout.setListPadding(0, AndroidUtilities.dp(80));
+
+            @Override
+            public int pageBottomInset(SiblingRecyclerPagerLayout parent) {
+                return contentInsetBottom;
+            }
+        });
+
+        cachedMediaLayout = new CachedMediaLayout(context, this, glassEngine, scrollCoordinator);
         cachedMediaLayout.setCacheModel(cacheModel);
         cachedMediaLayout.setDelegate(new CachedMediaLayout.Delegate() {
             @Override
@@ -170,19 +202,17 @@ public class CacheDetailFragment extends BaseFragment {
 
         createButton();
 
-        fragmentView = new FrameLayout(context);
-        FrameLayout frameLayout = (FrameLayout) fragmentView;
+        fragmentView = scrollCoordinator;
+        FrameLayout frameLayout = scrollCoordinator;
         frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
         outerListView = new RecyclerListView(context);
-        outerListView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false) {
-            @Override
-            public boolean supportsPredictiveItemAnimations() {
-                return false;
-            }
-        });
         outerListView.setClipToPadding(false);
         outerListView.setVerticalScrollBarEnabled(false);
+        outerListView.setLayoutManager(scrollCoordinator.createCommonLayoutManager(context));
+        cachePagerRow = cacheModel.isEmpty() ? RecyclerView.NO_POSITION : 1;
+        scrollCoordinator.setCommonRecyclerView(outerListView, () -> cachePagerRow);
+        outerListView.setClipToPadding(false);
         outerListView.setAdapter(new RecyclerListView.SelectionAdapter() {
             @Override
             public boolean isEnabled(RecyclerView.ViewHolder holder) {
@@ -195,22 +225,8 @@ public class CacheDetailFragment extends BaseFragment {
                 View view;
                 if (viewType == 0) {
                     view = linearLayout;
-                } else if (viewType == 2) {
-                    view = cachedMediaLayout;
-                    RecyclerView.LayoutParams lp = new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-                    view.setLayoutParams(lp);
                 } else {
-                    TextInfoPrivacyCell textInfoPrivacyCell = new TextInfoPrivacyCell(parent.getContext());
-                    textInfoPrivacyCell.setFixedSize(12);
-                    final ColorDrawable backgroundDrawable = new ColorDrawable(Theme.getColor(Theme.key_windowBackgroundGray));
-                    ThemeBind.drawableColorFilter(textInfoPrivacyCell, backgroundDrawable, Theme.key_windowBackgroundGray, PorterDuff.Mode.SRC_IN);
-                    CombinedDrawable combinedDrawable = new CombinedDrawable(
-                            backgroundDrawable,
-                            Theme.getThemedDrawableByKey(parent.getContext(), R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow)
-                    );
-                    combinedDrawable.setFullsize(true);
-                    textInfoPrivacyCell.setBackgroundDrawable(combinedDrawable);
-                    view = textInfoPrivacyCell;
+                    view = scrollCoordinator.createBoundarySpacer(parent.getContext());
                 }
                 return new RecyclerListView.Holder(view);
             }
@@ -226,15 +242,29 @@ public class CacheDetailFragment extends BaseFragment {
 
             @Override
             public int getItemCount() {
-                return cacheModel.isEmpty() ? 1 : 3;
+                return cacheModel.isEmpty() ? 1 : 2;
             }
         });
-        frameLayout.addView(outerListView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+
+        tabsContainer = cachedMediaLayout.takeTabsContainer();
+        tabsContainer.setBackground(getBaseSimpleGlass().factory
+                .create(tabsContainer)
+                .setColorProvider(BlurredBackgroundProviderImpl.simpleActionBar(resourceProvider))
+                .setPadding(AndroidUtilities.dp(9.66f))
+                .setRadius(AndroidUtilities.dp(18)));
+        scrollCoordinator.setPager(cachedMediaLayout, cachedMediaLayout.getViewPager(), cachedMediaLayout::getPageListView);
+        scrollCoordinator.setTabs(tabsContainer, LayoutHelper.WRAP_CONTENT);
+        tabsContainer.setLayoutParams(LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, -4, 0, -4, 0));
+        simpleActionBar.bringToFront();
+        tabsContainer.bringToFront();
+
+        getBaseSimpleGlass().setViews(frameLayout, outerListView, simpleActionBar, resourceProvider);
 
         FrameLayout.LayoutParams blp = LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 72, Gravity.BOTTOM);
         blp.bottomMargin = AndroidUtilities.navigationBarHeight;
         frameLayout.addView(button, blp);
 
+        setListViewParams(contentInsetTop, contentInsetBottom);
         return fragmentView;
     }
 

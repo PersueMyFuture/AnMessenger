@@ -99,6 +99,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_FAST_SCROLLBAR = 40;
     private static final int ID_VIDEO_PREVIEW_QUALITY = 41;
     private static final int ID_VIDEO_DOWNLOAD_QUALITY = 42;
+    private static final int ID_SHOW_WATERMARK = 43;
     private static final int[] VIDEO_QUALITY_VALUES = {0, 144, 240, 360, 480, 720, 1080, 1440, 2160, -1};
     private static final String[] VIDEO_QUALITY_TITLES = {"自动", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "2160p", "原画"};
 
@@ -232,6 +233,12 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_HIDE_CHATLIST_HOT_BANNER) {
                 OtherFeatures.setHideChatListHotBanner(!OtherFeatures.isHideChatListHotBanner());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isHideChatListHotBanner());
+            } else if (item.id == ID_SHOW_WATERMARK) {
+                OtherFeatures.setWatermarkEnabled(!OtherFeatures.isWatermarkEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isWatermarkEnabled());
+                if (getParentActivity() != null) {
+                    org.telegram.ui.Components.AnMsgDebugWatermarkView.apply(getParentActivity());
+                }
             } else if (item.id == ID_FAST_SCROLLBAR) {
                 OtherFeatures.setFastScrollbarEnabled(!OtherFeatures.isFastScrollbarEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isFastScrollbarEnabled());
@@ -498,6 +505,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CONFIRM_OPEN_LINK, "打开链接时确认", "默认关闭。开启后，打开链接前先弹窗确认并显示目标地址；若已启用应用内浏览器，可在弹窗中选择应用内或外部浏览器打开。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_PROFILE_SANITIZE, "个人资料页净化", profileSanitizeSummary()));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHATLIST_HOT_BANNER, "屏蔽聊天列表横幅热推送", "默认关闭。开启后隐藏聊天列表顶部由服务器推送的活动/推广横幅（如 Time to celebrate），不影响本地缓存/免打扰等提示。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_WATERMARK, "全局水印", "默认关闭；debug 包默认开启以保持原有水印。开启后在所有界面平铺显示两行半透明水印：普通包为 AnMessenger 与 版本号#构建号，debug 包保持 AnMsgDebug 水印。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_FAST_SCROLLBAR, "快速滚动条", "默认开启。开启后在聊天列表、聊天记录和缓存列表显示可拖动的快速滚动条，并隐藏原版滚动条；关闭恢复原版滚动条。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAME_BADGES, "昵称旁定制emoji替换为会员星号", "默认关闭。开启后昵称旁的自定义emoji状态替换为会员星号标识，会员星标正常显示，已验证/官方标识保留。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
@@ -638,6 +646,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isStoriesNoBackground();
                 } else if (item.id == ID_HIDE_CHATLIST_HOT_BANNER) {
                     checked = OtherFeatures.isHideChatListHotBanner();
+                } else if (item.id == ID_SHOW_WATERMARK) {
+                    checked = OtherFeatures.isWatermarkEnabled();
                 } else if (item.id == ID_FAST_SCROLLBAR) {
                     checked = OtherFeatures.isFastScrollbarEnabled();
                 } else if (item.id == ID_HIDE_NAME_BADGES) {

@@ -78,6 +78,7 @@ public class OtherFeatures {
     public static final String KEY_FAST_SCROLLBAR = "other_fast_scrollbar";
     public static final String KEY_VIDEO_PREVIEW_QUALITY = "other_video_preview_quality";
     public static final String KEY_VIDEO_DOWNLOAD_QUALITY = "other_video_download_quality";
+    public static final String KEY_SHOW_WATERMARK = "other_show_watermark";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -821,6 +822,14 @@ public class OtherFeatures {
 
     public static void setMediaListDateEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_MEDIA_LIST_DATE, value).apply();
+    }
+
+    public static boolean isWatermarkEnabled() {
+        return prefs().getBoolean(KEY_SHOW_WATERMARK, BuildVars.isAnMsgDebugApp());
+    }
+
+    public static void setWatermarkEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_SHOW_WATERMARK, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

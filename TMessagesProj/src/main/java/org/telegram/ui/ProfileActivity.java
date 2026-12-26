@@ -11839,12 +11839,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
 
-                if (user != null && user.linked_community_id != 0) {
+                if (user != null && user.linked_community_id != 0 && !OtherFeatures.isHideProfileCommunity()) {
                     linkedCommunityRow = rowCount++;
                     linkedCommunityDividerRow = rowCount++;
                 }
 
-                if (isBot && userInfo != null && userInfo.starref_program != null && (userInfo.starref_program.flags & 2) == 0 && getMessagesController().config.starrefConnectAllowed.get()) {
+                if (isBot && userInfo != null && userInfo.starref_program != null && (userInfo.starref_program.flags & 2) == 0 && getMessagesController().config.starrefConnectAllowed.get() && !OtherFeatures.isHideProfileAffiliate()) {
                     affiliateRow = rowCount++;
                     infoAffiliateRow = rowCount++;
                 }
@@ -11997,7 +11997,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 infoSectionRow = rowCount++;
             }
 
-            if (currentChat != null && currentChat.linked_community_id != 0) {
+            if (currentChat != null && currentChat.linked_community_id != 0 && !OtherFeatures.isHideProfileCommunity()) {
                 linkedCommunityRow = rowCount++;
                 linkedCommunityDividerRow = rowCount++;
             }

@@ -73,6 +73,8 @@ public class OtherFeatures {
     public static final String KEY_HIDE_PROFILE_BIRTHDAY = "other_hide_profile_birthday";
     public static final String KEY_HIDE_PROFILE_LOCATION = "other_hide_profile_location";
     public static final String KEY_HIDE_PROFILE_PERSONAL_CHANNEL = "other_hide_profile_personal_channel";
+    public static final String KEY_HIDE_PROFILE_AFFILIATE = "other_hide_profile_affiliate";
+    public static final String KEY_HIDE_PROFILE_COMMUNITY = "other_hide_profile_community";
     public static final String KEY_FAST_SCROLLBAR = "other_fast_scrollbar";
     public static final String KEY_VIDEO_PREVIEW_QUALITY = "other_video_preview_quality";
     public static final String KEY_VIDEO_DOWNLOAD_QUALITY = "other_video_download_quality";
@@ -755,6 +757,22 @@ public class OtherFeatures {
 
     public static void setHideProfilePersonalChannel(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_PERSONAL_CHANNEL, value).apply();
+    }
+
+    public static boolean isHideProfileAffiliate() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_AFFILIATE);
+    }
+
+    public static void setHideProfileAffiliate(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_AFFILIATE, value).apply();
+    }
+
+    public static boolean isHideProfileCommunity() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_COMMUNITY);
+    }
+
+    public static void setHideProfileCommunity(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_COMMUNITY, value).apply();
     }
 
     public static boolean isSendErrorDialogEnabled() {

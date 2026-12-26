@@ -163,6 +163,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         return activity != null && activity.githubUpdateBanner != null && activity.githubUpdateBanner.getVisibility() == View.VISIBLE ? AndroidUtilities.dp(48) : 0;
     }
 
+    private int getUpdateBannerHeight() {
+        return githubUpdateBanner != null && githubUpdateBanner.getVisibility() == View.VISIBLE ? dp(48) : 0;
+    }
+
     public MainTabsActivity() {
         super();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -357,10 +361,27 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         if (githubUpdateBanner != null) {
             githubUpdateBanner.setText("发现新版本 " + info.tag + " · 点击更新");
             githubUpdateBanner.setVisibility(View.VISIBLE);
+            onUpdateBannerVisibilityChanged();
             if (dialogsActivity != null) {
                 dialogsActivity.updateForUpdateBanner();
             }
         }
+    }
+
+    private void onUpdateBannerVisibilityChanged() {
+        if (fadeView != null && fadeView.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            final boolean isUpdateLayoutVisible = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible();
+            final int height = navigationBarHeight + (isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0)
+                    + getUpdateBannerHeight() + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
+            final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) fadeView.getLayoutParams();
+            if (lp.height != height) {
+                lp.height = height;
+                fadeView.setLayoutParams(lp);
+            }
+        }
+        checkUi_tabsPosition();
+        checkUi_fadeView();
+        blur3_updateFragmentsGlass();
     }
 
     private void checkContactsTabBadge() {
@@ -507,16 +528,18 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                     } else if (info != null) {
                         GithubUpdateHelper.clearPending();
                         pendingUpdateInfo = null;
-                        githubUpdateBanner.setVisibility(View.GONE);
-                        if (dialogsActivity != null) {
-                            dialogsActivity.updateForUpdateBanner();
-                        }
+                    githubUpdateBanner.setVisibility(View.GONE);
+                    onUpdateBannerVisibilityChanged();
+                    if (dialogsActivity != null) {
+                        dialogsActivity.updateForUpdateBanner();
+                    }
                         BulletinFactory.of(MainTabsActivity.this).createSimpleBulletin(R.raw.info, "已是最新版本：" + info.tag).show();
                     } else {
                         if (pendingUpdateInfo != null) {
                             showUpdateBanner(pendingUpdateInfo);
                         } else {
                             githubUpdateBanner.setVisibility(View.GONE);
+                            onUpdateBannerVisibilityChanged();
                             if (dialogsActivity != null) {
                                 dialogsActivity.updateForUpdateBanner();
                             }
@@ -526,7 +549,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                 });
             }).start();
         });
-        contentView.addView(githubUpdateBanner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN));
+        contentView.addView(githubUpdateBanner, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM, 0, 0, 0, navigationBarHeight));
 
         updateLayout = ApplicationLoader.applicationLoaderInstance.takeUpdateLayout(getParentActivity(), updateLayoutWrapper);
         if (updateLayout != null) {
@@ -1089,7 +1112,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         ViewGroup.MarginLayoutParams lp;
         {
-            final int height = navigationBarHeight + updateLayoutHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
+            final int height = navigationBarHeight + updateLayoutHeight + getUpdateBannerHeight() + dp(DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS);
             lp = (ViewGroup.MarginLayoutParams) fadeView.getLayoutParams();
             if (lp.height != height) {
                 lp.height = height;
@@ -1113,7 +1136,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
         if (githubUpdateBanner != null) {
             final ViewGroup.MarginLayoutParams bannerLp = (ViewGroup.MarginLayoutParams) githubUpdateBanner.getLayoutParams();
-            final int bannerMargin = navigationBarHeight + dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN);
+            final int bannerMargin = navigationBarHeight;
             if (bannerLp.bottomMargin != bannerMargin || bannerLp.leftMargin != systemInsets.left || bannerLp.rightMargin != systemInsets.right) {
                 bannerLp.leftMargin = systemInsets.left;
                 bannerLp.rightMargin = systemInsets.right;
@@ -1332,7 +1355,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     private void checkUi_tabsPosition() {
         final boolean isUpdateLayoutVisible = updateLayoutWrapper.isUpdateLayoutVisible();
         final int updateLayoutHeight = isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-        final int normalY = -(updateLayoutHeight);
+        final int normalY = -(updateLayoutHeight + getUpdateBannerHeight());
         final int hiddenY = normalY + dp(40);
 
         final float factor = animatorTabsVisible.getFloatValue();
@@ -1472,7 +1495,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         final int updateLayoutHeight = updateLayoutWrapper != null && updateLayoutWrapper.isUpdateLayoutVisible() ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
-        final int bottom = contentView.getHeight() - navigationBarHeight - updateLayoutHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
+        final int bottom = contentView.getHeight() - navigationBarHeight - updateLayoutHeight - getUpdateBannerHeight() - dp(DialogsActivity.MAIN_TABS_MARGIN);
         final int top = bottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
 
         for (int a = 0, N = fragmentsArr.size(); a < N; a++) {

@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.Path;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffColorFilter;
 import android.graphics.drawable.Drawable;
@@ -20,6 +21,8 @@ public final class FastScrollDateStyle {
     private final Paint thumbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint textPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint thumbStrokePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint arrowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path arrowPath = new Path();
     private final Drawable bubbleDrawable;
 
     public FastScrollDateStyle(Context context) {
@@ -32,6 +35,7 @@ public final class FastScrollDateStyle {
         thumbStrokePaint.setStyle(Paint.Style.STROKE);
         thumbStrokePaint.setStrokeWidth(AndroidUtilities.dp(1));
         thumbStrokePaint.setColor(ColorUtils.setAlphaComponent(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText), 120));
+        arrowPaint.setColor(thumbStrokePaint.getColor());
         bubbleDrawable = ContextCompat.getDrawable(context, R.drawable.calendar_date).mutate();
         bubbleDrawable.setColorFilter(new PorterDuffColorFilter(background, PorterDuff.Mode.MULTIPLY));
     }
@@ -46,6 +50,22 @@ public final class FastScrollDateStyle {
         canvas.drawRect(left + inset, top + inset, right - inset, bottom - inset, thumbStrokePaint);
         final float centerY = (top + bottom) / 2f;
         canvas.drawLine(left + AndroidUtilities.dp(4), centerY, right - AndroidUtilities.dp(4), centerY, thumbStrokePaint);
+        final float cx = (left + right) / 2f;
+        final float halfWidth = AndroidUtilities.dp(3);
+        final float halfHeight = AndroidUtilities.dp(2.5f);
+        final float arrowOffset = AndroidUtilities.dp(9);
+        arrowPath.reset();
+        arrowPath.moveTo(cx, centerY - arrowOffset - halfHeight);
+        arrowPath.lineTo(cx - halfWidth, centerY - arrowOffset + halfHeight);
+        arrowPath.lineTo(cx + halfWidth, centerY - arrowOffset + halfHeight);
+        arrowPath.close();
+        canvas.drawPath(arrowPath, arrowPaint);
+        arrowPath.reset();
+        arrowPath.moveTo(cx, centerY + arrowOffset + halfHeight);
+        arrowPath.lineTo(cx - halfWidth, centerY + arrowOffset - halfHeight);
+        arrowPath.lineTo(cx + halfWidth, centerY + arrowOffset - halfHeight);
+        arrowPath.close();
+        canvas.drawPath(arrowPath, arrowPaint);
     }
 
     public float getThumbWidth() {

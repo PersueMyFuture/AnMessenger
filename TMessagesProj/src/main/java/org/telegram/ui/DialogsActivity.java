@@ -725,6 +725,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuItem doneItem;
     private ProxyDrawable proxyDrawable;
     private ActionBarMenuSubItem proxyMenuSubItem;
+    private ActionBarMenuItem proxyTopBarItem;
     private HintView2 storyHint;
     private HintView2 storyPremiumHint;
     private boolean canShowStoryHint;
@@ -3431,6 +3432,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             doneItem.setAlpha(0.0f);
             doneItem.setVisibility(View.GONE);
             proxyDrawable = new ProxyDrawable(context);
+            proxyTopBarItem = menu.addItem(2, proxyDrawable);
+            proxyTopBarItem.setContentDescription(getString(R.string.ProxySettings));
+            proxyTopBarItem.setOnClickListener(v -> presentFragment(new ProxyListActivity()));
+            proxyTopBarItem.setVisibility(View.GONE);
             proxyMenuSubItem = new ActionBarMenuSubItem(context, false, true, resourceProvider);
             proxyMenuSubItem.setItemHeight(56);
             proxyMenuSubItem.setTextAndIcon(getString(R.string.MenuProxyTitle), 0, proxyDrawable);
@@ -10821,7 +10826,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void updateProxyButton(boolean animated, boolean force) {
-        if (proxyDrawable == null || doneItem != null && doneItem.getVisibility() == View.VISIBLE) {
+        if (proxyDrawable == null) {
+            return;
+        }
+        final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
+        final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
+        if (proxyTopBarItem != null) {
+            final boolean visible = proxyEnabled && (doneItem == null || doneItem.getVisibility() != View.VISIBLE);
+            proxyTopBarItem.setVisibility(visible ? View.VISIBLE : View.GONE);
+        }
+        if (doneItem != null && doneItem.getVisibility() == View.VISIBLE) {
             return;
         }
         boolean showDownloads = false;
@@ -10838,8 +10852,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
         checkUi_itemDownloadsVisibility();
 
-        final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
-        boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
         final boolean connected = currentConnectionState == ConnectionsManager.ConnectionStateConnected || currentConnectionState == ConnectionsManager.ConnectionStateUpdating;
         proxyMenuSubItem.setSubtext(getString(proxyEnabled ? (connected ? R.string.MenuProxyConnected : R.string.MenuProxyConnecting) : R.string.MenuProxyDisabled));
         proxyDrawable.setConnected(proxyEnabled, connected, animated);

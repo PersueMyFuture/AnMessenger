@@ -13,7 +13,6 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 
 import org.telegram.messenger.BuildVars;
-import org.telegram.messenger.OtherFeatures;
 
 public class AnMsgDebugWatermarkView extends View {
 
@@ -21,12 +20,11 @@ public class AnMsgDebugWatermarkView extends View {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final String text;
-    private final String line1;
+    private final String line1 = "AnMsgDebug";
     private final String line2;
 
     public AnMsgDebugWatermarkView(Context context) {
         super(context);
-        line1 = context.getPackageName().endsWith(".debug") ? "AnMsgDebug" : "AnMessenger";
         setWillNotDraw(false);
         setClickable(false);
         setFocusable(false);
@@ -69,42 +67,8 @@ public class AnMsgDebugWatermarkView extends View {
         canvas.restore();
     }
 
-    public static void apply(Activity activity) {
-        try {
-            if (activity == null || activity.getWindow() == null) {
-                return;
-            }
-            View decor = activity.getWindow().getDecorView();
-            if (!(decor instanceof ViewGroup)) {
-                return;
-            }
-            ViewGroup group = (ViewGroup) decor;
-            View existing = group.findViewWithTag(TAG);
-            if (!OtherFeatures.isWatermarkEnabled()) {
-                if (existing != null) {
-                    group.removeView(existing);
-                }
-                return;
-            }
-            if (existing != null) {
-                existing.bringToFront();
-                return;
-            }
-            AnMsgDebugWatermarkView view = new AnMsgDebugWatermarkView(activity);
-            view.setTag(TAG);
-            view.setElevation(1000f);
-            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.MATCH_PARENT);
-            lp.gravity = Gravity.FILL;
-            group.addView(view, lp);
-            view.bringToFront();
-        } catch (Throwable ignore) {
-        }
-    }
-
     public static void installIfNeeded(Application application) {
-        if (application == null) {
+        if (application == null || !application.getPackageName().endsWith(".debug")) {
             return;
         }
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
@@ -118,7 +82,29 @@ public class AnMsgDebugWatermarkView extends View {
 
             @Override
             public void onActivityResumed(Activity activity) {
-                apply(activity);
+                try {
+                    if (activity == null || activity.getWindow() == null) {
+                        return;
+                    }
+                    View decor = activity.getWindow().getDecorView();
+                    if (!(decor instanceof ViewGroup)) {
+                        return;
+                    }
+                    ViewGroup group = (ViewGroup) decor;
+                    if (group.findViewWithTag(TAG) != null) {
+                        return;
+                    }
+                    AnMsgDebugWatermarkView view = new AnMsgDebugWatermarkView(activity);
+                    view.setTag(TAG);
+                    view.setElevation(1000f);
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                            ViewGroup.LayoutParams.MATCH_PARENT,
+                            ViewGroup.LayoutParams.MATCH_PARENT);
+                    lp.gravity = Gravity.FILL;
+                    group.addView(view, lp);
+                    view.bringToFront();
+                } catch (Throwable ignore) {
+                }
             }
 
             @Override

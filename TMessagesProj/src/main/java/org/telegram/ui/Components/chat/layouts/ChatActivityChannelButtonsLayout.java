@@ -40,8 +40,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
     public static final int BUTTON_DIRECT = 2;
     public static final int BUTTON_GIGA_GROUP_INFO = 3;
     public static final int BUTTON_RECENT_ACTIONS_INFO = 4;
-    public static final int BUTTON_PROXY = 5;
-    private static final int BUTTONS_COUNT = 6;
+    private static final int BUTTONS_COUNT = 5;
 
     private final ButtonHolder[] buttonHolders = new ButtonHolder[BUTTONS_COUNT];
     private final OnClickListener[] onClickListeners = new OnClickListener[BUTTONS_COUNT];
@@ -56,8 +55,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         R.drawable.input_gift_s,
         R.drawable.input_message,
         R.drawable.msg_help,
-        R.drawable.msg_help,
-        R.drawable.outline_shield_check
+        R.drawable.msg_help
     };
     private static final int[] buttonsOrderLeft = new int[] {
         BUTTON_SEARCH
@@ -66,8 +64,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         BUTTON_GIFT,
         BUTTON_DIRECT,
         BUTTON_GIGA_GROUP_INFO,
-        BUTTON_RECENT_ACTIONS_INFO,
-        BUTTON_PROXY
+        BUTTON_RECENT_ACTIONS_INFO
     };
 
     private final Theme.ResourcesProvider resourcesProvider;
@@ -138,8 +135,6 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 button.setContentDescription(getString(R.string.Search));
             } else if (buttonId == BUTTON_GIGA_GROUP_INFO) {
                 button.setContentDescription(getString(R.string.BroadcastGroupInfo));
-            } else if (buttonId == BUTTON_PROXY) {
-                button.setContentDescription(getString(R.string.ProxySettings));
             }
 
             ScaleStateListAnimator.apply(button, .13f, 2f);

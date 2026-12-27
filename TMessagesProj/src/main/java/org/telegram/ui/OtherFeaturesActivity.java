@@ -99,9 +99,6 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_FAST_SCROLLBAR = 40;
     private static final int ID_VIDEO_PREVIEW_QUALITY = 41;
     private static final int ID_VIDEO_DOWNLOAD_QUALITY = 42;
-    private static final int ID_SHOW_WATERMARK = 43;
-    private static final int ID_HIDE_CHANNEL_FORWARD_ARROW = 44;
-    private static final int ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE = 45;
     private static final int[] VIDEO_QUALITY_VALUES = {0, 144, 240, 360, 480, 720, 1080, 1440, 2160, -1};
     private static final String[] VIDEO_QUALITY_TITLES = {"自动", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "2160p", "原画"};
 
@@ -235,18 +232,6 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_HIDE_CHATLIST_HOT_BANNER) {
                 OtherFeatures.setHideChatListHotBanner(!OtherFeatures.isHideChatListHotBanner());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isHideChatListHotBanner());
-            } else if (item.id == ID_SHOW_WATERMARK) {
-                OtherFeatures.setWatermarkEnabled(!OtherFeatures.isWatermarkEnabled());
-                ((TextCheckCell) view).setChecked(OtherFeatures.isWatermarkEnabled());
-                if (getParentActivity() != null) {
-                    org.telegram.ui.Components.AnMsgDebugWatermarkView.apply(getParentActivity());
-                }
-            } else if (item.id == ID_HIDE_CHANNEL_FORWARD_ARROW) {
-                OtherFeatures.setHideChannelForwardArrowEnabled(!OtherFeatures.isHideChannelForwardArrowEnabled());
-                ((TextCheckCell) view).setChecked(OtherFeatures.isHideChannelForwardArrowEnabled());
-            } else if (item.id == ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE) {
-                OtherFeatures.setHideChannelForwardQuickShareEnabled(!OtherFeatures.isHideChannelForwardQuickShareEnabled());
-                ((TextCheckCell) view).setChecked(OtherFeatures.isHideChannelForwardQuickShareEnabled());
             } else if (item.id == ID_FAST_SCROLLBAR) {
                 OtherFeatures.setFastScrollbarEnabled(!OtherFeatures.isFastScrollbarEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isFastScrollbarEnabled());
@@ -500,10 +485,10 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_STREAM_ALL_VIDEO, "流式播放所有视频", "默认开启。文件格式发送的视频也支持边下边看（需要服务器允许流式传输，或文件本身是视频格式）。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_VIDEO_PREVIEW_QUALITY, "视频预览默认画质", videoQualityLabel(OtherFeatures.getVideoPreviewQuality(), true)));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_VIDEO_DOWNLOAD_QUALITY, "视频下载默认画质", videoQualityLabel(OtherFeatures.getVideoDownloadQuality(), false)));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MX, "视频手势增强 (MX Player)", "开启后视频播放支持 MX Player 风格手势：左右滑快进/快退、左半屏上下滑调亮度、右半屏上下滑调音量、长按 2 倍速；关闭恢复默认触控。媒体切换按钮由「隐藏媒体预览器切换按钮」单独控制。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_MX, "视频手势增强 (MX Player)", "开启后视频播放支持：左右滑跳进度、左半屏上下滑调亮度、右半屏上下滑调音量、长按 2 倍速、进度条旁上/下一个按钮；关闭恢复默认。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_PULL, "下拉切换频道/话题", "开启后在频道/话题页顶部继续下拉会跳到下一个未读频道/话题；关闭后不再触发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_UNARCHIVE_SWIPE, "禁用归档列表滑动取消归档", "开启后在归档聊天列表里左右滑动不会再取消归档，只能通过菜单操作。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAV, "隐藏媒体预览器切换按钮", "默认关闭。关闭时图片/视频查看器显示左右切换按钮；视频播放时只能通过按钮切换上一个/下一个，点按屏幕左右边缘不会切换（图片仍可点按边缘切换）。开启后隐藏这些切换按钮，图片和视频均可点按屏幕左右边缘切换。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAV, "隐藏媒体预览器上下切换按钮", "开启后图片/视频查看器不显示左右切换箭头；视频改为点击右下角进度文字：当前时间为上一个，总时间为下一个。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SPEED, "传输速度显示", "在文件气泡、下载列表和视频播放器日期旁显示当前上传/下载速度。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_DOUBLE_TAP_TEXT, "双击消息查看全文", "开启后双击带文字的消息进入全屏文本页（类似微信），取代默认的双击回应。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_BUBBLE_AVATARS, "消息气泡显示头像", "开启后所有聊天的消息气泡旁都显示头像，对方在左、自己在右（类似微信）；关闭恢复默认。"));
@@ -513,9 +498,6 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CONFIRM_OPEN_LINK, "打开链接时确认", "默认关闭。开启后，打开链接前先弹窗确认并显示目标地址；若已启用应用内浏览器，可在弹窗中选择应用内或外部浏览器打开。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_PROFILE_SANITIZE, "个人资料页净化", profileSanitizeSummary()));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHATLIST_HOT_BANNER, "屏蔽聊天列表横幅热推送", "默认关闭。开启后隐藏聊天列表顶部由服务器推送的活动/推广横幅（如 Time to celebrate），不影响本地缓存/免打扰等提示。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_WATERMARK, "全局水印", "默认关闭；debug 包默认开启以保持原有水印。开启后在所有界面平铺显示两行半透明水印：普通包为 AnMessenger 与 版本号#构建号，debug 包保持 AnMsgDebug 水印。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_ARROW, "隐藏频道消息转发箭头", "默认关闭。开启后频道消息右侧的转发箭头不显示，同时隐藏对应的长按转发头像入口。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE, "隐藏长按转发箭头的头像菜单", "默认关闭。开启后长按频道消息右侧转发箭头不再弹出可转发到私聊的头像快捷菜单。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_FAST_SCROLLBAR, "快速滚动条", "默认开启。开启后在聊天列表、聊天记录和缓存列表显示可拖动的快速滚动条，并隐藏原版滚动条；关闭恢复原版滚动条。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_NAME_BADGES, "昵称旁定制emoji替换为会员星号", "默认关闭。开启后昵称旁的自定义emoji状态替换为会员星号标识，会员星标正常显示，已验证/官方标识保留。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_LANG, "软件语言代码", TranslateAlert2.getToLanguage()));
@@ -656,12 +638,6 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isStoriesNoBackground();
                 } else if (item.id == ID_HIDE_CHATLIST_HOT_BANNER) {
                     checked = OtherFeatures.isHideChatListHotBanner();
-                } else if (item.id == ID_SHOW_WATERMARK) {
-                    checked = OtherFeatures.isWatermarkEnabled();
-                } else if (item.id == ID_HIDE_CHANNEL_FORWARD_ARROW) {
-                    checked = OtherFeatures.isHideChannelForwardArrowEnabled();
-                } else if (item.id == ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE) {
-                    checked = OtherFeatures.isHideChannelForwardQuickShareEnabled();
                 } else if (item.id == ID_FAST_SCROLLBAR) {
                     checked = OtherFeatures.isFastScrollbarEnabled();
                 } else if (item.id == ID_HIDE_NAME_BADGES) {

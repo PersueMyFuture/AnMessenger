@@ -48935,13 +48935,60 @@ public class ChatActivity extends BaseFragment implements
         return false;
     }
 
+    private static void appendRichBlocksForFullText(ArrayList<TL_iv.PageBlock> blocks, boolean isOut, TL_iv.RichMessage richMessage, SpannableStringBuilder out) {
+        if (blocks == null) return;
+        for (int i = 0; i < blocks.size(); i++) {
+            TL_iv.PageBlock block = blocks.get(i);
+            if (block == null) continue;
+            if (block instanceof TL_iv.pageBlockGroup) {
+                appendRichBlocksForFullText(TL_iv.pageBlockGroup.unwrap(((TL_iv.pageBlockGroup) block).blocks), isOut, richMessage, out);
+                continue;
+            }
+            if (out.length() > 0) out.append("  ");
+            if (block instanceof TL_iv.pageBlockDetails) {
+                TL_iv.pageBlockDetails details = (TL_iv.pageBlockDetails) block;
+                MessageObject.formatRichText(details.title, isOut, true, Integer.MAX_VALUE, out, 0);
+                ArrayList<TL_iv.PageBlock> children = TL_iv.pageBlockGroup.unwrap(details.blocks);
+                if (children != null && !children.isEmpty()) {
+                    if (out.length() > 0) out.append("  ");
+                    appendRichBlocksForFullText(children, isOut, richMessage, out);
+                }
+            } else {
+                MessageObject.formatRichBlock(block, isOut, true, Integer.MAX_VALUE, out, richMessage);
+            }
+        }
+    }
+
+    private static ArrayList<TL_iv.PageBlock> prepareRichBlocksForReader(ArrayList<TL_iv.PageBlock> blocks) {
+        ArrayList<TL_iv.PageBlock> out = new ArrayList<>();
+        if (blocks == null) return out;
+        ArrayList<TL_iv.PageBlock> unwrapped = TL_iv.pageBlockGroup.unwrap(blocks);
+        for (int i = 0; i < unwrapped.size(); i++) {
+            TL_iv.PageBlock block = unwrapped.get(i);
+            if (block == null) continue;
+            if (block instanceof TL_iv.pageBlockDetails) {
+                TL_iv.pageBlockDetails src = (TL_iv.pageBlockDetails) block;
+                TL_iv.pageBlockDetails copy = new TL_iv.pageBlockDetails();
+                copy.flags = src.flags;
+                copy.blocks = prepareRichBlocksForReader(src.blocks);
+                copy.title = src.title;
+                copy.open = true;
+                out.add(copy);
+            } else {
+                out.add(block);
+            }
+        }
+        return out;
+    }
+
     private CharSequence getFullTextForReaderForFullText(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
         if (messageObject == null) return "";
         TL_iv.RichMessage richMessage = messageObject.getDisplayRichMessage();
         if (richMessage != null) {
-            CharSequence richText = MessageObject.formatRichMessage(richMessage, messageObject.isOutOwner(), true, Integer.MAX_VALUE);
-            if (!textIsEmptyForFullText(richText)) {
-                return richText;
+            SpannableStringBuilder richOut = new SpannableStringBuilder();
+            appendRichBlocksForFullText(TL_iv.pageBlockGroup.unwrap(richMessage.blocks), messageObject.isOutOwner(), richMessage, richOut);
+            if (!textIsEmptyForFullText(richOut)) {
+                return richOut;
             }
         }
         CharSequence caption = messageObject.caption;
@@ -49049,15 +49096,8 @@ public class ChatActivity extends BaseFragment implements
 
     private void openMessageMarkdownReader(MessageObject messageObject, CharSequence text, ArrayList<MessageObject> mediaMessages) {
         if (getParentActivity() == null || messageObject == null || text == null) return;
-        final String source = messageTextToMarkdown(text);
+        final TL_iv.RichMessage richMessage = messageObject.getDisplayRichMessage();
         final ArrayList<MessageObject> mediaCopy = mediaMessages == null ? null : new ArrayList<>(mediaMessages);
-        final ArrayList<TL_iv.PageBlock> textBlocks = new ArrayList<>();
-        String parsedTitle = null;
-        try {
-            parsedTitle = MarkdownParser.parse(source, textBlocks);
-        } catch (Throwable t) {
-            FileLog.e(t);
-        }
         TLRPC.TL_webPage webpage = new TLRPC.TL_webPage();
         webpage.url = "";
         webpage.display_url = "";
@@ -49068,20 +49108,38 @@ public class ChatActivity extends BaseFragment implements
         TL_iv.TL_page page = new TL_iv.TL_page();
         page.url = "";
         ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
-        appendMessageMediaBlocks(blocks, page, mediaCopy);
-        if (textBlocks.isEmpty() && !TextUtils.isEmpty(source)) {
-            TL_iv.pageBlockParagraph fallback = new TL_iv.pageBlockParagraph();
-            TL_iv.textPlain plain = new TL_iv.textPlain();
-            plain.text = source;
-            fallback.text = plain;
-            textBlocks.add(fallback);
+        if (richMessage != null) {
+            page.rtl = richMessage.rtl;
+            if (richMessage.photos != null) page.photos.addAll(richMessage.photos);
+            if (richMessage.documents != null) page.documents.addAll(richMessage.documents);
+            blocks.addAll(prepareRichBlocksForReader(richMessage.blocks));
+        } else {
+            final String source = messageTextToMarkdown(text);
+            final ArrayList<TL_iv.PageBlock> textBlocks = new ArrayList<>();
+            try {
+                MarkdownParser.parse(source, textBlocks);
+            } catch (Throwable t) {
+                FileLog.e(t);
+            }
+            appendMessageMediaBlocks(blocks, page, mediaCopy);
+            if (textBlocks.isEmpty() && !TextUtils.isEmpty(source)) {
+                TL_iv.pageBlockParagraph fallback = new TL_iv.pageBlockParagraph();
+                TL_iv.textPlain plain = new TL_iv.textPlain();
+                plain.text = source;
+                fallback.text = plain;
+                textBlocks.add(fallback);
+            }
+            blocks.addAll(textBlocks);
         }
-        blocks.addAll(textBlocks);
         page.blocks = blocks;
         page.local = new File("");
         webpage.cached_page = page;
         ArticleViewer viewer = createArticleViewer(false);
         java.util.HashMap<Long, Object> mediaParents = new java.util.HashMap<>();
+        if (richMessage != null) {
+            for (int i = 0; i < page.photos.size(); i++) mediaParents.put(page.photos.get(i).id, messageObject);
+            for (int i = 0; i < page.documents.size(); i++) mediaParents.put(page.documents.get(i).id, messageObject);
+        }
         if (mediaCopy != null) {
             for (MessageObject msg : mediaCopy) {
                 if (msg == null || msg.messageOwner == null || msg.messageOwner.media == null) continue;

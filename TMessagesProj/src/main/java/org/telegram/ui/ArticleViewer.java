@@ -11812,7 +11812,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
                 tv.setGravity(Gravity.CENTER);
                 tv.setPadding(dp(14), dp(8), dp(14), dp(8));
-                tv.setTextColor(parent.getThemedColor(Theme.key_windowBackgroundWhiteBlueText));
+                tv.setTextColor(parent.getThemedColor(Theme.key_featuredStickers_buttonText));
                 tv.setBackground(Theme.createRoundRectDrawable(dp(6), parent.getThemedColor(Theme.key_switch2TrackChecked)));
                 LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
                 lp.rightMargin = dp(8);

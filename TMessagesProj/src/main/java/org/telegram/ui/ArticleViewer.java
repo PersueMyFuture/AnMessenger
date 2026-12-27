@@ -154,6 +154,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_iv;
+import org.telegram.tgnet.tl.TL_keyboard;
 import org.telegram.tgnet.tl.TL_update;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarLayout;
@@ -2946,6 +2947,50 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 spannableStringBuilder.setSpan(span, 0, spannableStringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             }
             return spannableStringBuilder;
+        } else if (richText instanceof TL_iv.textHashtag || richText instanceof TL_iv.textCashtag || richText instanceof TL_iv.textMention || richText instanceof TL_iv.textAutoUrl) {
+            TL_iv.RichText inner = richText instanceof TL_iv.textHashtag ? ((TL_iv.textHashtag) richText).text
+                    : richText instanceof TL_iv.textCashtag ? ((TL_iv.textCashtag) richText).text
+                    : richText instanceof TL_iv.textMention ? ((TL_iv.textMention) richText).text
+                    : ((TL_iv.textAutoUrl) richText).text;
+            SpannableStringBuilder spannableStringBuilder = new SpannableStringBuilder(getText(parent, page, parentView, parentRichText, inner, parentBlock, maxWidth));
+            MetricAffectingSpan[] innerSpans = spannableStringBuilder.getSpans(0, spannableStringBuilder.length(), MetricAffectingSpan.class);
+            TextPaint paint = innerSpans == null || innerSpans.length == 0 ? getTextPaint(parent, parentRichText, richText, parentBlock) : null;
+            String url;
+            if (richText instanceof TL_iv.textHashtag) {
+                url = "https://t.me/search?query=" + Uri.encode("#" + getPlainText(inner));
+            } else if (richText instanceof TL_iv.textCashtag) {
+                url = "https://t.me/search?query=" + Uri.encode("$" + getPlainText(inner));
+            } else if (richText instanceof TL_iv.textMention) {
+                url = "https://t.me/" + getPlainText(inner);
+            } else {
+                url = getPlainText(inner).toString();
+            }
+            if (spannableStringBuilder.length() != 0) {
+                spannableStringBuilder.setSpan(new TextPaintUrlSpan(paint, url), 0, spannableStringBuilder.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            }
+            return spannableStringBuilder;
+        } else if (richText instanceof TL_iv.textBotCommand || richText instanceof TL_iv.textMentionName || richText instanceof TL_iv.textAutoEmail || richText instanceof TL_iv.textAutoPhone) {
+            TL_iv.RichText inner = richText instanceof TL_iv.textBotCommand ? ((TL_iv.textBotCommand) richText).text
+                    : richText instanceof TL_iv.textMentionName ? ((TL_iv.textMentionName) richText).text
+                    : richText instanceof TL_iv.textAutoEmail ? ((TL_iv.textAutoEmail) richText).text
+                    : ((TL_iv.textAutoPhone) richText).text;
+            return getText(parent, page, parentView, parentRichText, inner, parentBlock, maxWidth);
+        } else if (richText instanceof TL_iv.textHashtag) {
+            return getPlainText(((TL_iv.textHashtag) richText).text);
+        } else if (richText instanceof TL_iv.textCashtag) {
+            return getPlainText(((TL_iv.textCashtag) richText).text);
+        } else if (richText instanceof TL_iv.textMention) {
+            return getPlainText(((TL_iv.textMention) richText).text);
+        } else if (richText instanceof TL_iv.textBotCommand) {
+            return getPlainText(((TL_iv.textBotCommand) richText).text);
+        } else if (richText instanceof TL_iv.textAutoUrl) {
+            return getPlainText(((TL_iv.textAutoUrl) richText).text);
+        } else if (richText instanceof TL_iv.textAutoEmail) {
+            return getPlainText(((TL_iv.textAutoEmail) richText).text);
+        } else if (richText instanceof TL_iv.textAutoPhone) {
+            return getPlainText(((TL_iv.textAutoPhone) richText).text);
+        } else if (richText instanceof TL_iv.textMentionName) {
+            return getPlainText(((TL_iv.textMentionName) richText).text);
         } else if (richText instanceof TL_iv.textPlain) {
             return ((TL_iv.textPlain) richText).text;
         } else if (richText instanceof TL_iv.textAnchor) {
@@ -4261,7 +4306,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 return false;
             });
             page.listView.setOnItemClickListener((view, position, x, y) -> {
-                if (sheet != null) {
+                if (sheet != null && sheet.halfSize()) {
                     position--;
                     if (position < 0) return;
                 }
@@ -4323,29 +4368,33 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                         if (!(view instanceof BlockDetailsCell)) {
                             return;
                         }
-
                         pressedLinkOwnerLayout = null;
                         pressedLinkOwnerView = null;
-                        int index = adapter.blocks.indexOf(originalBlock);
-                        if (index < 0) {
+                        BlockDetailsCell cell = (BlockDetailsCell) view;
+                        TL_iv.pageBlockDetails pageBlockDetails = cell.currentBlock;
+                        if (pageBlockDetails == null) {
                             return;
                         }
-                        TL_iv.pageBlockDetails pageBlockDetails = (TL_iv.pageBlockDetails) pageBlock;
                         pageBlockDetails.open = !pageBlockDetails.open;
-
+                        pageBlockDetails.flags = TLObject.setFlag(pageBlockDetails.flags, 0, pageBlockDetails.open);
+                        int togglePosition = position;
+                        if (togglePosition < 0 || togglePosition >= adapter.localBlocks.size()) {
+                            togglePosition = adapter.localBlocks.indexOf(originalBlock);
+                        }
+                        if (togglePosition < 0) {
+                            return;
+                        }
                         int oldCount = adapter.getItemCount();
                         adapter.updateRows();
                         int newCount = adapter.getItemCount();
                         int changeCount = Math.abs(newCount - oldCount);
-
-                        BlockDetailsCell cell = (BlockDetailsCell) view;
                         cell.arrow.setAnimationProgressAnimated(pageBlockDetails.open ? 0.0f : 1.0f);
                         cell.invalidate();
                         if (changeCount != 0) {
                             if (pageBlockDetails.open) {
-                                adapter.notifyItemRangeInserted(position + 1, changeCount);
+                                adapter.notifyItemRangeInserted(togglePosition + 1, changeCount);
                             } else {
-                                adapter.notifyItemRangeRemoved(position + 1, changeCount);
+                                adapter.notifyItemRangeRemoved(togglePosition + 1, changeCount);
                             }
                         }
                     }
@@ -6765,7 +6814,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 TL_pageBlockDetailsChild blockDetailsChild = (TL_pageBlockDetailsChild) block;
                 block = blockDetailsChild.block;
             }
-            if (!(block instanceof TL_iv.pageBlockList || block instanceof TL_iv.pageBlockOrderedList)) {
+            if (!(block instanceof TL_iv.pageBlockList || block instanceof TL_iv.pageBlockOrderedList || block instanceof TL_iv.pageBlockBlockquoteBlocks)) {
                 setRichTextParents(block);
                 addAllMediaFromBlock(adapter, block);
             }
@@ -6784,7 +6833,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 }
             }
 
-            if (!(block instanceof TL_iv.pageBlockList || block instanceof TL_iv.pageBlockOrderedList)) {
+            if (!(block instanceof TL_iv.pageBlockList || block instanceof TL_iv.pageBlockOrderedList || block instanceof TL_iv.pageBlockBlockquoteBlocks)) {
                 blocks.add(originalBlock);
             }
 
@@ -7249,6 +7298,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     view = new BlockRelatedArticlesShadowCell(context, ArticleViewer.this);
                     break;
                 }
+                case 29: {
+                    view = new BlockDocumentCell(context, ArticleViewer.this, this);
+                    break;
+                }
+                case 30: {
+                    view = new BlockButtonRowCell(context, ArticleViewer.this, this);
+                    break;
+                }
                 case 90: {
                     view = new ReportCell(context, false);
                     break;
@@ -7454,6 +7511,17 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                     BlockDetailsBottomCell cell = (BlockDetailsBottomCell) holder.itemView;
                     break;
                 }
+                case 29: {
+                    BlockDocumentCell cell = (BlockDocumentCell) holder.itemView;
+                    TLRPC.Document doc = adapter.currentPage != null ? WebPageUtils.getDocumentWithId(adapter.currentPage, ((TL_iv.pageBlockDocument) block).document_id) : null;
+                    cell.setBlock((TL_iv.pageBlockDocument) block, doc);
+                    break;
+                }
+                case 30: {
+                    BlockButtonRowCell cell = (BlockButtonRowCell) holder.itemView;
+                    cell.setBlock((TL_iv.pageBlockButtonRow) block);
+                    break;
+                }
                 case 92: {
                     BlockMathCell cell = (BlockMathCell) holder.itemView;
                     cell.setBlock((TL_iv.pageBlockMath) block);
@@ -7526,6 +7594,10 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 return 27;
             } else if (block instanceof TL_pageBlockRelatedArticlesShadow) {
                 return 28;
+            } else if (block instanceof TL_iv.pageBlockDocument) {
+                return 29;
+            } else if (block instanceof TL_iv.pageBlockButtonRow) {
+                return 30;
             } else if (block instanceof TL_iv.pageBlockMath) {
                 return 92;
             } else if (block instanceof TL_pageBlockDetailsChild) {
@@ -11649,6 +11721,115 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
         }
     }
 
+    public static class BlockDocumentCell extends FrameLayout implements IBlock {
+        private final IArticleViewer parent;
+        private final WebpageAdapter adapter;
+        private final TextView nameView;
+        private final TextView infoView;
+        private final TextView captionView;
+        private TL_iv.pageBlockDocument currentBlock;
+        private TLRPC.Document document;
+
+        public BlockDocumentCell(Context context, IArticleViewer parent, WebpageAdapter adapter) {
+            super(context);
+            this.parent = parent;
+            this.adapter = adapter;
+            setPadding(dp(12), dp(10), dp(12), dp(10));
+            setBackground(Theme.createRoundRectDrawable(dp(8), parent.getThemedColor(Theme.key_windowBackgroundGray)));
+            setOnClickListener(v -> openDocument());
+            LinearLayout layout = new LinearLayout(context);
+            layout.setOrientation(LinearLayout.VERTICAL);
+            addView(layout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            nameView = new TextView(context);
+            nameView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+            nameView.setTextColor(parent.getTextColor());
+            nameView.setSingleLine(true);
+            nameView.setEllipsize(TextUtils.TruncateAt.MIDDLE);
+            layout.addView(nameView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+            infoView = new TextView(context);
+            infoView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+            infoView.setTextColor(parent.getGrayTextColor());
+            layout.addView(infoView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+            captionView = new TextView(context);
+            captionView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+            captionView.setTextColor(parent.getGrayTextColor());
+            layout.addView(captionView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+        }
+
+        public void setBlock(TL_iv.pageBlockDocument block, TLRPC.Document doc) {
+            currentBlock = block;
+            document = doc;
+            String name = doc != null ? FileLoader.getDocumentFileName(doc) : "File";
+            if (TextUtils.isEmpty(name)) name = "File";
+            nameView.setText(name);
+            infoView.setText(doc != null ? AndroidUtilities.formatFileSize(doc.size) + " · Open" : "File unavailable");
+            CharSequence caption = block != null && block.caption != null ? getPlainText(block.caption.text) : "";
+            captionView.setText(caption);
+            captionView.setVisibility(TextUtils.isEmpty(caption) ? View.GONE : View.VISIBLE);
+        }
+
+        private void openDocument() {
+            if (document == null) return;
+            ArticleViewer viewer = (ArticleViewer) parent;
+            Activity activity = viewer.parentActivity;
+            if (activity == null) return;
+            File file = FileLoader.getInstance(viewer.getCurrentAccount()).getPathToAttach(document, false);
+            String name = FileLoader.getDocumentFileName(document);
+            if (file != null && file.exists()) {
+                AndroidUtilities.openForView(file, name, document.mime_type, activity, viewer.getResourcesProvider(), false);
+            } else {
+                FileLoader.getInstance(viewer.getCurrentAccount()).loadFile(document, null, 1, 1);
+            }
+        }
+
+        @Override public int getBoundLeft() { return -1; }
+        @Override public int getBoundRight() { return -1; }
+        @Override public int getLastLineBoundRight() { return -1; }
+    }
+
+    public static class BlockButtonRowCell extends LinearLayout implements IBlock {
+        private final IArticleViewer parent;
+        private final WebpageAdapter adapter;
+        private TL_iv.pageBlockButtonRow currentBlock;
+
+        public BlockButtonRowCell(Context context, IArticleViewer parent, WebpageAdapter adapter) {
+            super(context);
+            this.parent = parent;
+            this.adapter = adapter;
+            setOrientation(HORIZONTAL);
+            setPadding(dp(12), dp(6), dp(12), dp(6));
+        }
+
+        public void setBlock(TL_iv.pageBlockButtonRow block) {
+            currentBlock = block;
+            removeAllViews();
+            if (block == null || block.buttons == null) return;
+            for (int i = 0; i < block.buttons.size(); i++) {
+                TL_keyboard.PageButton button = block.buttons.get(i);
+                if (button == null) continue;
+                TextView tv = new TextView(getContext());
+                tv.setText(getPlainText(button.text));
+                tv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+                tv.setGravity(Gravity.CENTER);
+                tv.setPadding(dp(14), dp(8), dp(14), dp(8));
+                tv.setTextColor(parent.getThemedColor(Theme.key_windowBackgroundWhiteBlueText));
+                tv.setBackground(Theme.createRoundRectDrawable(dp(6), parent.getThemedColor(Theme.key_switch2TrackChecked)));
+                LayoutParams lp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+                lp.rightMargin = dp(8);
+                tv.setLayoutParams(lp);
+                final String url = button.type instanceof TL_keyboard.TL_inlineButtonTypeUrl ? ((TL_keyboard.TL_inlineButtonTypeUrl) button.type).url : null;
+                if (url != null) {
+                    tv.setOnClickListener(v -> ((ArticleViewer) parent).openWebpageUrl(url, null, null));
+                }
+                addView(tv);
+            }
+        }
+
+        @Override public int getBoundLeft() { return -1; }
+        @Override public int getBoundRight() { return -1; }
+        @Override public int getLastLineBoundRight() { return -1; }
+    }
+
     public static class BlockDetailsCell extends View implements Drawable.Callback, TextSelectionHelper.ArticleSelectableView {
 
         private final IArticleViewer parent;
@@ -11740,9 +11921,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         @Override
         public void fillTextLayoutBlocks(ArrayList<TextSelectionHelper.TextLayoutBlock> blocks) {
-            if (textLayout != null) {
-                blocks.add(textLayout);
-            }
+            // Details headers are toggle controls; do not register their title for text selection.
         }
 
         @Override

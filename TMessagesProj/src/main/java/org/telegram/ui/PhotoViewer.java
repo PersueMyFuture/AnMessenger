@@ -1031,49 +1031,35 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     private android.widget.ImageView imagePrevButton, imageNextButton;
 
     private static class MxChevronDrawable extends android.graphics.drawable.Drawable {
-        private final int type; // 0 left chevron, 1 right chevron, 2 prev skip, 3 next skip
+        private final boolean left;
         private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        MxChevronDrawable(boolean left) { this(left ? 0 : 1); }
-        MxChevronDrawable(int type) {
-            this.type = type;
+        MxChevronDrawable(boolean left) {
+            this.left = left;
             paint.setColor(0xffffffff);
-            if (type < 2) {
-                paint.setStyle(android.graphics.Paint.Style.STROKE);
-                paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-                paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
-                paint.setStrokeWidth(dp(2.6f));
-            } else {
-                paint.setStyle(android.graphics.Paint.Style.FILL);
-            }
+            paint.setStyle(android.graphics.Paint.Style.STROKE);
+            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
+            paint.setStrokeJoin(android.graphics.Paint.Join.ROUND);
+            paint.setStrokeWidth(dp(2.6f));
         }
+        MxChevronDrawable(int type) { this(type == 0 || type == 2); }
         @Override public void draw(android.graphics.Canvas canvas) {
             android.graphics.Rect b = getBounds();
             float cx = b.exactCenterX(), cy = b.exactCenterY();
+            float halfW = dp(2.8f), halfH = dp(6.5f), gap = dp(3.4f);
             android.graphics.Path path = new android.graphics.Path();
-            if (type < 2) {
-                float sx = dp(3.5f), sy = dp(7f);
-                if (type == 0) {
-                    path.moveTo(cx + sx, cy - sy); path.lineTo(cx - sx, cy); path.lineTo(cx + sx, cy + sy);
+            for (int i = -1; i <= 1; i += 2) {
+                float c = cx + i * gap;
+                if (left) {
+                    path.moveTo(c + halfW, cy - halfH);
+                    path.lineTo(c - halfW, cy);
+                    path.lineTo(c + halfW, cy + halfH);
                 } else {
-                    path.moveTo(cx - sx, cy - sy); path.lineTo(cx + sx, cy); path.lineTo(cx - sx, cy + sy);
+                    path.moveTo(c - halfW, cy - halfH);
+                    path.lineTo(c + halfW, cy);
+                    path.lineTo(c - halfW, cy + halfH);
                 }
-                canvas.drawPath(path, paint);
-            } else {
-                float h = dp(7f), w = dp(4.5f);
-                boolean left = type == 2;
-                float dir = left ? -1f : 1f;
-                // triangle pointing to dir
-                float tipX = cx + dir * (w - dp(1.5f));
-                float baseX = cx - dir * dp(0.5f);
-                path.moveTo(baseX, cy - h);
-                path.lineTo(tipX, cy);
-                path.lineTo(baseX, cy + h);
-                path.close();
-                canvas.drawPath(path, paint);
-                // bar
-                float barX = cx - dir * dp(5.5f);
-                canvas.drawRect(barX - dp(1.1f), cy - h, barX + dp(1.1f), cy + h, paint);
             }
+            canvas.drawPath(path, paint);
         }
         @Override public void setAlpha(int alpha) { paint.setAlpha(alpha); }
         @Override public void setColorFilter(android.graphics.ColorFilter colorFilter) { paint.setColorFilter(colorFilter); }
@@ -2806,6 +2792,15 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             scale = value;
         }
 
+        public void clearPlaybackIcon() {
+            previousBackgroundState = -2;
+            animatedAlphaValue = 0f;
+            if (backgroundState == PROGRESS_PLAY || backgroundState == PROGRESS_PAUSE) {
+                onBackgroundStateUpdated(backgroundState = PROGRESS_NONE);
+            }
+            parent.invalidate();
+        }
+
         public void setIndexedAlpha(int index, float alpha, boolean animated) {
             if (alphas[index] != alpha) {
                 alphas[index] = alpha;
@@ -2910,7 +2905,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
             }
 
-            if (backgroundState == PROGRESS_EMPTY || backgroundState == PROGRESS_CANCEL || previousBackgroundState == PROGRESS_EMPTY || previousBackgroundState == PROGRESS_CANCEL) {
+            boolean progressAnimation = backgroundState == PROGRESS_EMPTY || backgroundState == PROGRESS_CANCEL || previousBackgroundState == PROGRESS_EMPTY || previousBackgroundState == PROGRESS_CANCEL;
+            if (progressAnimation) {
                 int diff = dp(4);
                 if (previousBackgroundState != -2) {
                     progressPaint.setAlpha((int) (255 * animatedAlphaValue * alpha));
@@ -2919,10 +2915,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 }
                 progressRect.set(x + diff, y + diff, x + sizeScaled - diff, y + sizeScaled - diff);
                 canvas.drawArc(progressRect, -90 + radOffset, Math.max(4, 360 * animatedProgressValue), false, progressPaint);
-                updateAnimation(true);
-            } else {
-                updateAnimation(false);
             }
+            updateAnimation(progressAnimation || previousBackgroundState != -2);
         }
     }
 
@@ -16775,6 +16769,13 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             editState.reset();
         }
 
+        if (prevIsVideo && !isVideo) {
+            for (int a = 0; a < 3; a++) {
+                if (photoProgressViews[a] != null) {
+                    photoProgressViews[a].clearPlaybackIcon();
+                }
+            }
+        }
         centerImageIsVideo = isVideo;
         centerImageIsLivePhoto = isLivePhoto;
 
@@ -17330,6 +17331,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             boolean isVideoFinal = isVideo;
 
             boolean finalFileExist = fileExist;
+            final int expectedIndex = index;
+            final String expectedFileName = currentFileNames[a];
             Utilities.globalQueue.postRunnable(() -> {
                 boolean exists = finalFileExist;
                 if (!exists && f1Final != null) {
@@ -17364,6 +17367,10 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                 boolean existsFinal = exists;
                 File finalF2Local = f2Local;
                 AndroidUtilities.runOnUIThread(() -> {
+                    final int currentExpectedIndex = currentIndex + (a == 1 ? 1 : (a == 2 ? -1 : 0));
+                    if (currentExpectedIndex != expectedIndex || !TextUtils.equals(currentFileNames[a], expectedFileName)) {
+                        return;
+                    }
                     if (shownControlsByEnd && !actionBarWasShownBeforeByEnd && isPlaying) {
                         photoProgressViews[a].setBackgroundState(PROGRESS_PLAY, false, false);
                         return;
@@ -19877,6 +19884,34 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     float longPressX;
     Runnable longPressRunnable = this::onLongPress;
 
+    private boolean isCurrentMediaVideo() {
+        if (currentMessageObject != null) {
+            return mxIsVideoMessage(currentMessageObject);
+        }
+        if (currentBotInlineResult != null) {
+            if (currentBotInlineResult.document != null) {
+                return MessageObject.isVideoDocument(currentBotInlineResult.document);
+            }
+            if (currentBotInlineResult.content instanceof TLRPC.TL_webDocument) {
+                return "video".equals(currentBotInlineResult.type);
+            }
+        }
+        if (pageBlocksAdapter != null) {
+            return pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex);
+        }
+        MediaController.PhotoEntry cacheEntry = getCurrentCachePhotoEntry();
+        if (cacheEntry != null) {
+            return cacheEntry.isVideo;
+        }
+        if (imagesArrLocals != null && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
+            Object object = imagesArrLocals.get(currentIndex);
+            if (object instanceof MediaController.PhotoEntry) {
+                return ((MediaController.PhotoEntry) object).isVideo;
+            }
+        }
+        return isCurrentVideo || videoPlayer != null;
+    }
+
     private boolean mxPlayerGesturesEnabledForCurrentVideo() {
         if (!OtherFeatures.isMxPlayerGestures() || videoPlayer == null || currentEditMode != EDIT_MODE_NONE
                 || (sendPhotoType != 0 && sendPhotoType != SELECT_TYPE_NO_SELECT) || scale > 1.35f) {
@@ -22099,7 +22134,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (checkImageView.getVisibility() != View.VISIBLE) {
             boolean insideTapBounds = !isActionBarVisible || y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40);
-            if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER) {
+            final boolean blockVideoEdgeTap = isCurrentMediaVideo() && !OtherFeatures.isHideMediaNav();
+            if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER && !blockVideoEdgeTap) {
                 int side;
                 if (containerView.getMeasuredWidth() > containerView.getMeasuredHeight()) {
                     side = Math.max(dp(120), containerView.getMeasuredWidth() / 5);

@@ -145,6 +145,7 @@ public class GithubUpdateHelper {
             "https://ghproxy.monkeyray.net/",
             "https://github.boki.moe/",
             "https://gh-proxy.com/",
+            "https://edgeone.gh-proxy.org/",
             "https://ghfast.top/",
             "https://ghproxy.net/",
             "https://ghfile.geekertao.top/",
@@ -402,6 +403,7 @@ public class GithubUpdateHelper {
             final String[] mirrors = {
                     "",
                     "https://gh-proxy.com/",
+                    "https://edgeone.gh-proxy.org/",
                     "https://ghfast.top/",
                     "https://ghproxy.net/",
                     "https://ghproxy.monkeyray.net/",

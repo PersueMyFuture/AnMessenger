@@ -6568,6 +6568,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     drawSideButton = 2;
                 }
             }
+            if (drawSideButton == 1 && OtherFeatures.isHideChannelForwardArrowEnabled()
+                    && ChatObject.isChannelAndNotMegaGroup(messageObject.getChatId(), currentAccount)) {
+                drawSideButton = 0;
+            }
             drawSummarizeButton = TranslateController.isSummarizable(messageObject);
             if (isCompactMode()) {
                 // no share/go-to side buttons in compact mode; comments and sponsored actions have no other entry point
@@ -11037,10 +11041,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (pressedSideButton != SIDE_BUTTON_SPONSORED_CLOSE &&
                     pressedSideButton != SIDE_BUTTON_SPONSORED_MORE
                 ) {
-                    delegate.didQuickShareStart(this, lastTouchX, lastTouchY);
+                    final boolean suppressQuickShare = OtherFeatures.isHideChannelForwardQuickShareEnabled()
+                            && ChatObject.isChannelAndNotMegaGroup(currentMessageObject.getChatId(), currentAccount);
+                    if (!suppressQuickShare) {
+                        delegate.didQuickShareStart(this, lastTouchX, lastTouchY);
+                        inQuickShareMode = true;
+                    }
                     sideButtonPressed = false;
                     pressedSideButton = 0;
-                    inQuickShareMode = true;
                     handled = true;
 
                     return false;

@@ -3172,6 +3172,14 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
             return getPlainText(((TL_iv.textPhone) richText).text);
         } else if (richText instanceof TL_iv.textImage) {
             return "";
+        } else if (richText instanceof TL_iv.textCustomEmoji) {
+            TL_iv.textCustomEmoji emoji = (TL_iv.textCustomEmoji) richText;
+            return emoji.alt != null ? emoji.alt : "";
+        } else if (richText instanceof TL_iv.textMath) {
+            TL_iv.textMath math = (TL_iv.textMath) richText;
+            return math.source != null ? math.source : "";
+        } else if (richText.text != null) {
+            return getPlainText(richText.text);
         }
         return "";
     }

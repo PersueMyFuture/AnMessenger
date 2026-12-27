@@ -48937,6 +48937,13 @@ public class ChatActivity extends BaseFragment implements
 
     private CharSequence getFullTextForReaderForFullText(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
         if (messageObject == null) return "";
+        TL_iv.RichMessage richMessage = messageObject.getDisplayRichMessage();
+        if (richMessage != null) {
+            CharSequence richText = MessageObject.formatRichMessage(richMessage, messageObject.isOutOwner(), true, Integer.MAX_VALUE);
+            if (!textIsEmptyForFullText(richText)) {
+                return richText;
+            }
+        }
         CharSequence caption = messageObject.caption;
         if (textIsEmptyForFullText(caption) && mediaMessages != null) {
             for (MessageObject m : mediaMessages) {

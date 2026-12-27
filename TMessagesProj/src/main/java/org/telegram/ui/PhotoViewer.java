@@ -19884,6 +19884,34 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
     float longPressX;
     Runnable longPressRunnable = this::onLongPress;
 
+    private boolean isCurrentMediaVideo() {
+        if (currentMessageObject != null) {
+            return mxIsVideoMessage(currentMessageObject);
+        }
+        if (currentBotInlineResult != null) {
+            if (currentBotInlineResult.document != null) {
+                return MessageObject.isVideoDocument(currentBotInlineResult.document);
+            }
+            if (currentBotInlineResult.content instanceof TLRPC.TL_webDocument) {
+                return "video".equals(currentBotInlineResult.type);
+            }
+        }
+        if (pageBlocksAdapter != null) {
+            return pageBlocksAdapter.isVideo(currentIndex) || pageBlocksAdapter.isHardwarePlayer(currentIndex);
+        }
+        MediaController.PhotoEntry cacheEntry = getCurrentCachePhotoEntry();
+        if (cacheEntry != null) {
+            return cacheEntry.isVideo;
+        }
+        if (imagesArrLocals != null && currentIndex >= 0 && currentIndex < imagesArrLocals.size()) {
+            Object object = imagesArrLocals.get(currentIndex);
+            if (object instanceof MediaController.PhotoEntry) {
+                return ((MediaController.PhotoEntry) object).isVideo;
+            }
+        }
+        return isCurrentVideo || videoPlayer != null;
+    }
+
     private boolean mxPlayerGesturesEnabledForCurrentVideo() {
         if (!OtherFeatures.isMxPlayerGestures() || videoPlayer == null || currentEditMode != EDIT_MODE_NONE
                 || (sendPhotoType != 0 && sendPhotoType != SELECT_TYPE_NO_SELECT) || scale > 1.35f) {
@@ -22106,7 +22134,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
         }
         if (checkImageView.getVisibility() != View.VISIBLE) {
             boolean insideTapBounds = !isActionBarVisible || y > ActionBar.getCurrentActionBarHeight() + AndroidUtilities.statusBarHeight + dp(40);
-            final boolean blockVideoEdgeTap = isCurrentVideo && !OtherFeatures.isHideMediaNav();
+            final boolean blockVideoEdgeTap = isCurrentMediaVideo() && !OtherFeatures.isHideMediaNav();
             if (insideTapBounds && SharedConfig.nextMediaTap && sendPhotoType != SELECT_TYPE_STICKER && !blockVideoEdgeTap) {
                 int side;
                 if (containerView.getMeasuredWidth() > containerView.getMeasuredHeight()) {

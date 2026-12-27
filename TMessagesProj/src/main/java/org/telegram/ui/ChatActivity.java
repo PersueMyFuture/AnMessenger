@@ -8981,7 +8981,7 @@ public class ChatActivity extends BaseFragment implements
                             getMessagesController().addUserToChat(currentChat.id, getUserConfig().getCurrentUser(), 0, null, ChatActivity.this,
                                     false, () -> {
                                         currentChat = getMessagesController().getChat(currentChat.id);
-                                        if (isNewsChannel() && (currentChat.in_news || !ChatObject.isNotInChat(currentChat))) {
+                                        if (addToNews && (currentChat.in_news || !ChatObject.isNotInChat(currentChat))) {
                                             channelRemovedFromNews = false;
                                             if (addToNews && !currentChat.in_news) {
                                                 changeChannelNews(true, false, true);
@@ -17745,7 +17745,8 @@ public class ChatActivity extends BaseFragment implements
 
     /** A channel with the News membership button and menu; without News for this user (news_feed app config) it's the plain Join / Mute button. */
     private boolean isNewsChannel() {
-        return ChatObject.isChannelAndNotMegaGroup(currentChat) && !isThreadChat() && chatMode == MODE_DEFAULT && getMessagesController().newsFeedAllowed();
+        return ChatObject.isChannelAndNotMegaGroup(currentChat) && !isThreadChat() && chatMode == MODE_DEFAULT && getMessagesController().newsFeedAllowed()
+                && !(OtherFeatures.isChannelJoinButtonEnabled() && !currentChat.in_news);
     }
 
     // MARK: [NEWS-ADD-CHATS]
@@ -29913,7 +29914,10 @@ public class ChatActivity extends BaseFragment implements
                             }
                         } else {
                             if (isNewsChannel()) setChannelMembershipText(channelMembershipLabel(false), "add_news");
-                            else bottomOverlayChatText.setText(LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? R.string.ChannelJoinNoCaps : R.string.GroupJoinNoCaps));
+                            else {
+                                int joinLabel = OtherFeatures.isChannelJoinButtonEnabled() ? R.string.ProfileJoinChannel : R.string.ChannelJoinNoCaps;
+                                bottomOverlayChatText.setText(LocaleController.getString(ChatObject.isChannelAndNotMegaGroup(currentChat) ? joinLabel : R.string.GroupJoinNoCaps));
+                            }
                             bottomOverlayChatText.setEnabled(true);
                             showGiftButton = chatInfo != null && chatInfo.stargifts_available;
                             showSuggestButton = currentChat.broadcast_messages_allowed && currentChat.linked_monoforum_id != 0;

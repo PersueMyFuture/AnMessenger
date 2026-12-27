@@ -81,6 +81,7 @@ public class OtherFeatures {
     public static final String KEY_SHOW_WATERMARK = "other_show_watermark";
     public static final String KEY_HIDE_CHANNEL_FORWARD_ARROW = "other_hide_channel_forward_arrow";
     public static final String KEY_HIDE_CHANNEL_FORWARD_QUICK_SHARE = "other_hide_channel_forward_quick_share";
+    public static final String KEY_CHANNEL_JOIN_BUTTON = "other_channel_join_button";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -848,6 +849,14 @@ public class OtherFeatures {
 
     public static void setHideChannelForwardQuickShareEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_CHANNEL_FORWARD_QUICK_SHARE, value).apply();
+    }
+
+    public static boolean isChannelJoinButtonEnabled() {
+        return prefs().getBoolean(KEY_CHANNEL_JOIN_BUTTON, false);
+    }
+
+    public static void setChannelJoinButtonEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_CHANNEL_JOIN_BUTTON, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

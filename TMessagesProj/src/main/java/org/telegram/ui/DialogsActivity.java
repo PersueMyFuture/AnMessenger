@@ -1773,7 +1773,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                                 actionBar.setEnabled(true);
                                 filterTabsView.setEnabled(true);
                                 checkListLoad(viewPages[0]);
-                                if (!backAnimation && temporaryShowFolderTabs && viewPages[0].selectedType != 0) {
+                                if (!backAnimation && temporaryShowFolderTabs && !isDefaultDialogFilter(viewPages[0].selectedType)) {
                                     AndroidUtilities.cancelRunOnUIThread(hideTemporaryFolderTabsRunnable);
                                     AndroidUtilities.runOnUIThread(hideTemporaryFolderTabsRunnable, 350);
                                 }
@@ -3717,12 +3717,28 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             temporaryShowFolderTabs = true;
             updateFilterTabs(true, true);
-            if (viewPages[0].selectedType != 0) {
-                viewPages[0].selectedType = 0;
+            int defaultFolderIndex = -1;
+            ArrayList<MessagesController.DialogFilter> dialogFilters = getMessagesController().getDialogFilters();
+            for (int a = 0; a < dialogFilters.size(); a++) {
+                if (dialogFilters.get(a).isDefault()) {
+                    defaultFolderIndex = a;
+                    break;
+                }
+            }
+            if (defaultFolderIndex < 0 && filterTabsView != null) {
+                defaultFolderIndex = filterTabsView.getDefaultTabId();
+            }
+            if (defaultFolderIndex < 0) {
+                return;
+            }
+            if (viewPages[0].selectedType != defaultFolderIndex) {
+                viewPages[0].selectedType = defaultFolderIndex;
                 viewPages[0].dialogsType = initialDialogsType;
                 viewPages[0].dialogsAdapter.setDialogsType(initialDialogsType);
             }
-            filterTabsView.selectTabWithId(0, 1f);
+            if (filterTabsView != null) {
+                filterTabsView.selectTabWithId(defaultFolderIndex, 1f);
+            }
             switchToCurrentSelectedMode(false);
         });
         actionBar.setTitleActionRunnable(() -> {
@@ -3829,7 +3845,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     switchToCurrentSelectedMode(true);
                     updateUnreadOnlyBanner(tab.id, true);
                     animatingForward = forward;
-                    if (temporaryShowFolderTabs) {
+                    if (temporaryShowFolderTabs && !tab.isDefault) {
                         AndroidUtilities.cancelRunOnUIThread(hideTemporaryFolderTabsRunnable);
                         AndroidUtilities.runOnUIThread(hideTemporaryFolderTabsRunnable, 350);
                     }
@@ -3864,7 +3880,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                         checkListLoad(viewPages[0]);
                         viewPages[0].dialogsAdapter.resume();
                         viewPages[1].dialogsAdapter.pause();
-                        if (temporaryShowFolderTabs) {
+                        if (temporaryShowFolderTabs && !isDefaultDialogFilter(viewPages[0].selectedType)) {
                             AndroidUtilities.cancelRunOnUIThread(hideTemporaryFolderTabsRunnable);
                             AndroidUtilities.runOnUIThread(hideTemporaryFolderTabsRunnable, 350);
                         }
@@ -7111,6 +7127,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private boolean temporaryShowFolderTabs;
     private boolean fragmentContextRequestedVisible;
     private final Runnable hideTemporaryFolderTabsRunnable = () -> {
+        if (viewPages != null && viewPages.length > 0 && isDefaultDialogFilter(viewPages[0].selectedType)) {
+            return;
+        }
         temporaryShowFolderTabs = false;
         updateFilterTabs(true, true);
     };
@@ -9628,6 +9647,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         return null;
+    }
+
+    private boolean isDefaultDialogFilter(int filterIndex) {
+        final ArrayList<MessagesController.DialogFilter> filters = getMessagesController().getDialogFilters();
+        return filterIndex >= 0 && filterIndex < filters.size() && filters.get(filterIndex).isDefault();
     }
 
     /** the "Show Unread" mode on the All chats tab of the main list */

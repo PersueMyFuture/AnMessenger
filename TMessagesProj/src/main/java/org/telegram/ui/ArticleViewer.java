@@ -7513,7 +7513,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
                 }
                 case 29: {
                     BlockDocumentCell cell = (BlockDocumentCell) holder.itemView;
-                    TLRPC.Document doc = adapter.currentPage != null ? WebPageUtils.getDocumentWithId(adapter.currentPage, ((TL_iv.pageBlockDocument) block).document_id) : null;
+                    TLRPC.Document doc = currentPage != null ? WebPageUtils.getDocumentWithId(currentPage, ((TL_iv.pageBlockDocument) block).document_id) : null;
                     cell.setBlock((TL_iv.pageBlockDocument) block, doc);
                     break;
                 }

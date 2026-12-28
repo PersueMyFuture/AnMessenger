@@ -6525,10 +6525,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             flipImage = false;
             isThreadPost = isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
             isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge);
-            if (isAvatarVisible && messageObject.isOutOwner() && currentPosition != null && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
-                // 相册等消息组不给右侧气泡头像留位，避免整体平移溢出/多图遮挡
-                isAvatarVisible = false;
-            }
             boolean drawAvatar = needDrawAvatar();
             if ((messageObject.customAvatarDrawable != null || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) && !isCompactIn()) {
                 isAvatarVisible = true;
@@ -12427,7 +12423,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         int currentSize = getMeasuredHeight() + (getMeasuredWidth() << 16);
         if (lastSize != currentSize || !wasLayout || forcedLayout) {
             layoutWidth = getMeasuredWidth();
-            if (isAvatarVisible && currentMessageObject != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
+            if (currentMessageObject != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()
+                    && (isAvatarVisible || currentPosition != null) && needDrawAvatar()) {
                 layoutWidth -= dp(48) + dp(mediaBackground ? 9 : 3);
             }
             layoutHeight = getMeasuredHeight() - substractBackgroundHeight - getPaddingTop() - getPaddingBottom() - additionalPaddingHeight;
@@ -15895,7 +15892,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 currentTimeString = TextUtils.concat(formatString(R.string.MessageScheduledRepeatSeconds, period), ", ", currentTimeString);
             }
         }
-        if (OtherFeatures.isReadTimeEnabled() && currentMessageObject.isOutOwner() && !currentMessageObject.scheduled && !currentMessageObject.isSending() && !currentMessageObject.isSendError()) {
+        if (OtherFeatures.isReadTimeEnabled() && currentMessageObject.isOutOwner() && !currentMessageObject.scheduled && !currentMessageObject.isSending() && !currentMessageObject.isSendError() && (transitionParams.createStatusDrawableParams() & 1) != 0) {
             long rt = OtherFeatures.getReadTime(currentMessageObject.currentAccount, currentMessageObject.getDialogId(), currentMessageObject.getId());
             if (rt > 0) {
                 java.util.Calendar cal = java.util.Calendar.getInstance();

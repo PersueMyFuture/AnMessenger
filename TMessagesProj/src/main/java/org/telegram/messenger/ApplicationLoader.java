@@ -293,7 +293,7 @@ public class ApplicationLoader extends Application {
 
     @Override
     public Resources getResources() {
-        return ExpressiveIconResources.wrap(super.getResources());
+        return VkuiIconResources.wrap(super.getResources());
     }
 
     @Override
@@ -306,7 +306,7 @@ public class ApplicationLoader extends Application {
         }
 
         super.onCreate();
-        ExpressiveIconPack.init(this);
+        VkuiIconPack.init(this);
         try {
             ReminderReceiver.ensureNotificationChannel(this);
         } catch (Throwable ignore) {}

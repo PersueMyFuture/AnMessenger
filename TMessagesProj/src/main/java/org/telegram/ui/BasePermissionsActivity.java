@@ -14,7 +14,7 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.FileLog;
-import org.telegram.messenger.ExpressiveIconResources;
+import org.telegram.messenger.VkuiIconResources;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
@@ -28,7 +28,7 @@ import org.telegram.ui.Components.AlertsCreator;
 public class BasePermissionsActivity extends FragmentActivity {
     @Override
     public Resources getResources() {
-        return ExpressiveIconResources.wrap(super.getResources());
+        return VkuiIconResources.wrap(super.getResources());
     }
 
     public final static int REQUEST_CODE_GEOLOCATION = 2,

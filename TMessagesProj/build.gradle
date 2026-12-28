@@ -127,6 +127,12 @@ dependencies {
 }
 
 android {
+    sourceSets {
+        main {
+            res.srcDirs = ['src/main/res', 'src/main/res-vkui']
+        }
+    }
+
     compileSdk 36
     buildToolsVersion '36.0.0'
     ndkVersion "27.2.12479018"

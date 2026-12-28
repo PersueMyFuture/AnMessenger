@@ -8802,7 +8802,7 @@ public class MessageObject {
                 maxWidth = generatedWithMinSize - dp(COMPACT_IN_HORIZONTAL_PADDING * 2) - compactSideMenuWidth;
             } else if (sideMenuEnabled) {
                 maxWidth -= dp(64);
-            } else if ((needDrawAvatarInternal() || bubbleAvatarsEnabled) && !isOutOwner() && !messageOwner.isThreadMessage) {
+            } else if ((needDrawAvatarInternal() || bubbleAvatarsEnabled) && !isOutOwner() && (!messageOwner.isThreadMessage || bubbleAvatarsEnabled)) {
                 maxWidth -= dp(52);
             }
         } else if (getMedia(messageOwner) instanceof TLRPC.TL_messageMediaWebPage && getMedia(messageOwner).webpage != null && "telegram_background".equals(getMedia(messageOwner).webpage.type)) {
@@ -8830,7 +8830,7 @@ public class MessageObject {
                 // A rich message fills this width: the side menu shifts its bubble as far as the cell
                 // does (ChatMessageCell#getBackgroundDrawableLeft), one dp more as for the avatar.
                 maxWidth -= dp(type == TYPE_ARTICLE ? ChatActivity.SIDE_MENU_WIDTH + 52 - 48 : 64);
-            } else if ((needDrawAvatarInternal || bubbleAvatarsEnabled) && !isOutOwner() && !messageOwner.isThreadMessage) {
+            } else if ((needDrawAvatarInternal || bubbleAvatarsEnabled) && !isOutOwner() && (!messageOwner.isThreadMessage || bubbleAvatarsEnabled)) {
                 maxWidth -= dp(52);
             }
             if (needDrawShareButton() && (isSaved || !isOutOwner())) {

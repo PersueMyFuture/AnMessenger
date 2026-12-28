@@ -12427,7 +12427,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (lastSize != currentSize || !wasLayout || forcedLayout) {
             layoutWidth = getMeasuredWidth();
             if (currentMessageObject != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()
-                    && needDrawAvatar() && (isAvatarVisible || currentPosition != null)) {
+                    && needDrawAvatar() && currentPosition == null) {
                 layoutWidth -= dp(48) + dp(mediaBackground ? 9 : 3);
             }
             layoutHeight = getMeasuredHeight() - substractBackgroundHeight - getPaddingTop() - getPaddingBottom() - additionalPaddingHeight;

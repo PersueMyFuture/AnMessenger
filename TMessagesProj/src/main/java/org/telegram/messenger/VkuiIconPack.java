@@ -168,6 +168,17 @@ public final class VkuiIconPack {
             map.put(R.drawable.filled_profile_settings, R.drawable.settings_outline_28);
             map.put(R.drawable.filled_profile_story, R.drawable.story_outline_28);
             map.put(R.drawable.filled_profile_video_24, R.drawable.videocam_outline_28);
+            map.put(R.drawable.ic_ab_back, R.drawable.arrow_left_outline_28);
+            map.put(R.drawable.ic_ab_close, R.drawable.cancel_outline_28);
+            map.put(R.drawable.ic_ab_new, R.drawable.add_circle_outline_28);
+            map.put(R.drawable.ic_ab_other, R.drawable.more_horizontal_28);
+            map.put(R.drawable.msg_close, R.drawable.cancel_outline_28);
+            map.put(R.drawable.msg_arrow_back, R.drawable.chevron_back_28);
+            map.put(R.drawable.chats_archive, R.drawable.archive_outline_28);
+            map.put(R.drawable.chats_pin, R.drawable.pin_outline_28);
+            map.put(R.drawable.chats_unpin, R.drawable.unpin_outline_28);
+            map.put(R.drawable.filled_requests_24, R.drawable.inbox_outline_28);
+            map.put(R.drawable.msg_video, R.drawable.videocam_outline_28);
             replacements = map;
         }
         int index = replacements.indexOfKey(resId);

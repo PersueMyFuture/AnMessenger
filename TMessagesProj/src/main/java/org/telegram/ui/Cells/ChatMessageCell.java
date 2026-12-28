@@ -9477,11 +9477,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         w -= dp(9);
                         if (currentMessageObject != null && !currentMessageObject.isOutOwner() && isSideMenuPossibleLeftMargin()) {
                             w -= dp(ChatActivity.SIDE_MENU_WIDTH);
-                        } else if (isAvatarVisible) {
+                        } else if (isAvatarVisible && !currentMessageObject.isOutOwner()) {
                             w -= dp(48);
-                            if (currentMessageObject.isOutOwner()) {
-                                w -= dp(mediaBackground ? 9 : 3);
-                            }
                         }
                         if (currentPosition.siblingHeights != null) {
                             h = 0;
@@ -12430,7 +12427,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (lastSize != currentSize || !wasLayout || forcedLayout) {
             layoutWidth = getMeasuredWidth();
             if (currentMessageObject != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()
-                    && isAvatarVisible && needDrawAvatar()) {
+                    && needDrawAvatar() && (isAvatarVisible || currentPosition != null)) {
                 layoutWidth -= dp(48) + dp(mediaBackground ? 9 : 3);
             }
             layoutHeight = getMeasuredHeight() - substractBackgroundHeight - getPaddingTop() - getPaddingBottom() - additionalPaddingHeight;

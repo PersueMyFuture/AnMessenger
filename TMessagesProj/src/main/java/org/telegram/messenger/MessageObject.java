@@ -1804,6 +1804,19 @@ public class MessageObject {
                             pos.leftSpanOffset += avatarOffset;
                         }
                     }
+                } else if (isOut && OtherFeatures.isBubbleAvatarsEnabled()) {
+                    if (pos.edge) {
+                        if (pos.spanSize != 1000) {
+                            pos.spanSize += avatarOffset;
+                        }
+                        pos.pw += avatarOffset;
+                    } else if ((pos.flags & POSITION_FLAG_LEFT) != 0) {
+                        if (pos.spanSize != 1000) {
+                            pos.spanSize -= avatarOffset;
+                        } else if (pos.leftSpanOffset != 0) {
+                            pos.leftSpanOffset += avatarOffset;
+                        }
+                    }
                 }
             }
             if (compactIn) {

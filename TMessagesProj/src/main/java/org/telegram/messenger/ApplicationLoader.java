@@ -20,6 +20,7 @@ import android.content.SharedPreferences;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageInfo;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
@@ -291,6 +292,11 @@ public class ApplicationLoader extends Application {
     }
 
     @Override
+    public Resources getResources() {
+        return ExpressiveIconResources.wrap(super.getResources());
+    }
+
+    @Override
     public void onCreate() {
         applicationLoaderInstance = this;
         try {
@@ -300,6 +306,7 @@ public class ApplicationLoader extends Application {
         }
 
         super.onCreate();
+        ExpressiveIconPack.init(this);
         try {
             ReminderReceiver.ensureNotificationChannel(this);
         } catch (Throwable ignore) {}

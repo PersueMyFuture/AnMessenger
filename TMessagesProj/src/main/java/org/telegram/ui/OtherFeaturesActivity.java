@@ -106,6 +106,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_VKUI_ICONS = 47;
     private static final int ID_FORWARD_MENU_INTERFACE = 48;
     private static final int ID_FORWARD_ARROW_INTERFACE = 49;
+    private static final int ID_SHOW_ALL_FORWARD_ARROW = 50;
     private static final int[] VIDEO_QUALITY_VALUES = {0, 144, 240, 360, 480, 720, 1080, 1440, 2160, -1};
     private static final String[] VIDEO_QUALITY_TITLES = {"自动", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "2160p", "原画"};
 
@@ -251,6 +252,10 @@ public class OtherFeaturesActivity extends BaseFragment {
             } else if (item.id == ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE) {
                 OtherFeatures.setHideChannelForwardQuickShareEnabled(!OtherFeatures.isHideChannelForwardQuickShareEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isHideChannelForwardQuickShareEnabled());
+            } else if (item.id == ID_SHOW_ALL_FORWARD_ARROW) {
+                OtherFeatures.setShowAllForwardArrowEnabled(!OtherFeatures.isShowAllForwardArrowEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isShowAllForwardArrowEnabled());
+                NotificationCenter.getInstance(currentAccount).postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_ALL);
             } else if (item.id == ID_CHANNEL_JOIN_BUTTON) {
                 OtherFeatures.setChannelJoinButtonEnabled(!OtherFeatures.isChannelJoinButtonEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isChannelJoinButtonEnabled());
@@ -542,7 +547,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "消息"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_REMIND, "消息定时提醒", "开启后，长按聊天中的消息可在菜单里设置「定时提醒」，到点弹出通知，点击通知跳转到该消息。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_ERROR_DIALOG, "发送失败显示弹窗", "默认关闭。开启后消息发送失败时弹窗显示失败原因，并支持忽略、复制或重发。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_ERROR_DIALOG, "发送失败显示弹窗", "默认关闭。开启后消息或转发失败时弹窗显示失败原因，支持忽略、复制或重发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_AS, "显示切换发言身份按钮", "关闭后输入框左侧不显示发言身份头像。重新进入聊天生效。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HASHTAG, "标签搜索在当前聊天", "点击消息里的 #标签 时，直接在当前聊天的搜索页里查找；关闭后恢复为打开公开帖子搜索。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_READ_TIME, "显示已读时间", "开启后在已发送消息的气泡时间后显示本机收到已读回执的大致时间（服务端不提供精确阅读时间；仅记录开启后收到的回执）。"));
@@ -569,6 +574,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_WATERMARK, "全局水印", "默认关闭；debug 包默认开启以保持原有水印。开启后在所有界面平铺显示两行半透明水印：普通包为 AnMessenger 与 版本号#构建号，debug 包保持 AnMsgDebug 水印。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_ARROW, "隐藏频道消息转发箭头", "默认关闭。开启后频道消息右侧的转发箭头不显示，同时隐藏对应的长按转发头像入口。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE, "隐藏长按转发箭头的头像菜单", "默认关闭。开启后长按频道消息右侧转发箭头不再弹出可转发到私聊的头像快捷菜单。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_ALL_FORWARD_ARROW, "所有聊天消息显示转发箭头", "默认关闭。开启后在所有聊天气泡右侧显示转发箭头（频道隐藏转发箭头开关优先生效）。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHANNEL_JOIN_BUTTON, "未加入频道底栏显示加入频道", "默认关闭。开启后，未加入的频道底栏默认按钮由「添加到新闻」改为「加入频道」，点击后按普通加入频道处理；不在新闻中的频道使用普通静音按钮。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_FAST_SCROLLBAR, "快速滚动条", "默认开启。开启后在聊天列表、聊天记录和缓存列表显示可拖动的快速滚动条，并隐藏原版滚动条；关闭恢复原版滚动条。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_VKUI_ICONS, "VKUI 图标包", "默认关闭。开启后使用 Catogram 风格的 VKUI 图标包替换部分应用图标，切换后自动重启应用生效。"));
@@ -719,6 +725,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isHideChannelForwardArrowEnabled();
                 } else if (item.id == ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE) {
                     checked = OtherFeatures.isHideChannelForwardQuickShareEnabled();
+                } else if (item.id == ID_SHOW_ALL_FORWARD_ARROW) {
+                    checked = OtherFeatures.isShowAllForwardArrowEnabled();
                 } else if (item.id == ID_CHANNEL_JOIN_BUTTON) {
                     checked = OtherFeatures.isChannelJoinButtonEnabled();
                 } else if (item.id == ID_VKUI_ICONS) {

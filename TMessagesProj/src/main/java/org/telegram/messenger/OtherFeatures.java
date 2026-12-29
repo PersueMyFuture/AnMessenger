@@ -85,6 +85,7 @@ public class OtherFeatures {
     public static final String KEY_VKUI_ICONS = "other_vkui_icons";
     public static final String KEY_FORWARD_MENU_HALFSCREEN = "other_forward_menu_halfscreen";
     public static final String KEY_FORWARD_ARROW_FULLSCREEN = "other_forward_arrow_fullscreen";
+    public static final String KEY_SHOW_ALL_FORWARD_ARROW = "other_show_all_forward_arrow";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -852,6 +853,14 @@ public class OtherFeatures {
 
     public static void setHideChannelForwardQuickShareEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_CHANNEL_FORWARD_QUICK_SHARE, value).apply();
+    }
+
+    public static boolean isShowAllForwardArrowEnabled() {
+        return prefs().getBoolean(KEY_SHOW_ALL_FORWARD_ARROW, false);
+    }
+
+    public static void setShowAllForwardArrowEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_SHOW_ALL_FORWARD_ARROW, value).apply();
     }
 
     public static boolean isChannelJoinButtonEnabled() {

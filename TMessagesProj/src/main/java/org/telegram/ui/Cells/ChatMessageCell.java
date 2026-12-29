@@ -16051,6 +16051,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 return false;
             }
         }
+        if (OtherFeatures.isShowAllForwardArrowEnabled()) {
+            return true;
+        }
         return messageObject.needDrawShareButton();
     }
 

@@ -13200,6 +13200,21 @@ public class ChatActivity extends BaseFragment implements
         if (selectionReactionsOverlay != null && selectionReactionsOverlay.isVisible()) {
             selectionReactionsOverlay.setHiddenByScroll(true);
         }
+        if (OtherFeatures.isForwardMenuHalfScreenEnabled()) {
+            ArrayList<MessageObject> selectedForward = new ArrayList<>();
+            for (int a = 1; a >= 0; a--) {
+                for (int b = 0; b < selectedMessagesIds[a].size(); b++) {
+                    MessageObject selectedMsg = selectedMessagesIds[a].valueAt(b);
+                    if (selectedMsg != null) {
+                        selectedForward.add(selectedMsg);
+                    }
+                }
+            }
+            if (!selectedForward.isEmpty()) {
+                openForwardSheet(selectedForward);
+                return;
+            }
+        }
         Bundle args = new Bundle();
         args.putBoolean("onlySelect", true);
         args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
@@ -49110,6 +49125,14 @@ public class ChatActivity extends BaseFragment implements
             arrayList = new ArrayList<>();
             arrayList.add(messageObject);
         }
+        openForwardSheet(arrayList);
+    }
+
+    private void openForwardSheet(ArrayList<MessageObject> arrayList) {
+        if (getParentActivity() == null || arrayList == null || arrayList.isEmpty()) {
+            return;
+        }
+        MessageObject messageObject = arrayList.get(0);
         final boolean includeStory = getMessagesController().storiesEnabled() && StoryEntry.canRepostMessage(messageObject);
         showDialog(new ShareAlert(getContext(), ChatActivity.this, arrayList, null, null, ChatObject.isChannel(currentChat), null, null, false, false, includeStory, null, themeDelegate) {
             { includeStoryFromMessage = includeStory; }

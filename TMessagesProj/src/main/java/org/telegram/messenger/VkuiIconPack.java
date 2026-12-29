@@ -129,6 +129,14 @@ public final class VkuiIconPack {
             map.put(R.drawable.msg_folders_requests, R.drawable.inbox_outline_28);
             map.put(R.drawable.menu_call_create, R.drawable.phone_outline_28);
             map.put(R.drawable.menu_download_round, R.drawable.download_outline_28);
+            map.put(R.drawable.leave, R.drawable.door_arrow_right_outline_28);
+            map.put(R.drawable.media_download, R.drawable.download_outline_28);
+            map.put(R.drawable.msg_calendar, R.drawable.calendar_add_outline_28);
+            map.put(R.drawable.msg_home, R.drawable.home_arrow_down_outline_28);
+            map.put(R.drawable.header_qr_24, R.drawable.qr_code_outline_28);
+            map.put(R.drawable.msg_qrcode, R.drawable.qr_code_outline_28);
+            map.put(R.drawable.msg_topics, R.drawable.list_outline_28);
+            map.put(R.drawable.menu_sidebar_right, R.drawable.horizontal_rectangle_2_vertical_left_outline_28);
             map.put(R.drawable.menu_feature_paid, R.drawable.payment_card_outline_28);
             map.put(R.drawable.menu_night_mode_24, R.drawable.moon_outline_28);
             map.put(R.drawable.menu_privacy, R.drawable.privacy_outline_28);

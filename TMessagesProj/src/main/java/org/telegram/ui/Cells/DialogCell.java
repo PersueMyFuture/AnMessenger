@@ -2447,25 +2447,48 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameLeft += namePaddingEnd;
             }
         }
+        int typeIconSize = dp(15);
+        int typeIconGap = dp(4);
+        int typeIconSpace = 0;
+        Drawable typeIconDrawable = null;
+        int typeIconColor = 0;
+        if (OtherFeatures.isChatListTypeIconsEnabled()) {
+            int typeIconRes = 0;
+            if (chat != null) {
+                typeIconRes = ChatObject.isChannelAndNotMegaGroup(chat) ? R.drawable.msg_channel : R.drawable.msg_groups;
+            } else if (user != null && user.bot) {
+                typeIconRes = R.drawable.msg_bot;
+            }
+            if (typeIconRes != 0) {
+                typeIconDrawable = getResources().getDrawable(typeIconRes).mutate();
+                typeIconColor = Theme.getColor(currentDialogFolderId != 0 ? Theme.key_chats_nameArchived : (encryptedChat != null || customDialog != null && customDialog.type == 2) ? Theme.key_chats_secretName : Theme.key_chats_name, resourcesProvider);
+                typeIconDrawable.setTint(typeIconColor);
+                typeIconSpace = typeIconSize + typeIconGap;
+            }
+        }
         try {
             int ellipsizeWidth = nameWidth - dp(12);
             if (ellipsizeWidth < 0) {
                 ellipsizeWidth = 0;
+            }
+            int textWidth = ellipsizeWidth - typeIconSpace;
+            if (textWidth < 0) {
+                textWidth = 0;
             }
             if (nameString instanceof String) {
                 nameString = ((String) nameString).replace('\n', ' ');
             }
             CharSequence nameStringFinal = nameString;
             if (nameLayoutEllipsizeByGradient) {
-                nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
+                nameLayoutFits = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], textWidth, TextUtils.TruncateAt.END).length();
                 ellipsizeWidth += dp(48);
                 channelShouldUseLineWidth = nameLayoutFits;
             } else if (isForChannelSubscriberCell) {
-                channelShouldUseLineWidth = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END).length();
+                channelShouldUseLineWidth = nameStringFinal.length() == TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], textWidth, TextUtils.TruncateAt.END).length();
             }
-            nameIsEllipsized = Theme.dialogs_namePaint[paintIndex].measureText(nameStringFinal.toString()) > ellipsizeWidth;
+            nameIsEllipsized = Theme.dialogs_namePaint[paintIndex].measureText(nameStringFinal.toString()) > textWidth;
             if (!twoLinesForName) {
-                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END);
+                nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], textWidth, TextUtils.TruncateAt.END);
             }
             nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.dialogs_namePaint[paintIndex].getFontMetricsInt(), false);
             if (message != null && message.hasHighlightedWords()) {
@@ -2473,6 +2496,13 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 if (s != null) {
                     nameStringFinal = s;
                 }
+            }
+            if (typeIconDrawable != null) {
+                SpannableStringBuilder typeBuilder = new SpannableStringBuilder();
+                typeBuilder.append(' ');
+                typeBuilder.setSpan(new ChatTypeIconSpan(typeIconDrawable, typeIconSize, typeIconGap, LocaleController.isRTL), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                typeBuilder.append(nameStringFinal);
+                nameStringFinal = typeBuilder;
             }
             if (twoLinesForName) {
                 nameLayout = StaticLayoutEx.createStaticLayout(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false, TextUtils.TruncateAt.END, ellipsizeWidth, 2);
@@ -6619,6 +6649,37 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 starsBlockedT.set(starsPriceBlocked > 0, true);
             }
             invalidate();
+        }
+    }
+
+    private static class ChatTypeIconSpan extends ReplacementSpan {
+        private final Drawable drawable;
+        private final int size;
+        private final int gap;
+        private final boolean rtl;
+
+        ChatTypeIconSpan(Drawable drawable, int size, int gap, boolean rtl) {
+            this.drawable = drawable;
+            this.size = size;
+            this.gap = gap;
+            this.rtl = rtl;
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            if (fm != null) {
+                fm.ascent = Math.min(fm.ascent, -size);
+                fm.top = Math.min(fm.top, -size);
+            }
+            return size + gap;
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
+            int left = (int) (rtl ? x + gap : x);
+            int iconTop = y - size;
+            drawable.setBounds(left, iconTop, left + size, y);
+            drawable.draw(canvas);
         }
     }
 }

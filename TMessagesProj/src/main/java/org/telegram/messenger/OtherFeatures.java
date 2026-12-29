@@ -83,7 +83,8 @@ public class OtherFeatures {
     public static final String KEY_HIDE_CHANNEL_FORWARD_QUICK_SHARE = "other_hide_channel_forward_quick_share";
     public static final String KEY_CHANNEL_JOIN_BUTTON = "other_channel_join_button";
     public static final String KEY_VKUI_ICONS = "other_vkui_icons";
-    public static final String KEY_FORWARD_SINGLE_DIRECT = "other_forward_single_direct";
+    public static final String KEY_FORWARD_MENU_HALFSCREEN = "other_forward_menu_halfscreen";
+    public static final String KEY_FORWARD_ARROW_FULLSCREEN = "other_forward_arrow_fullscreen";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -869,12 +870,20 @@ public class OtherFeatures {
         VkuiIconPack.setEnabled(ApplicationLoader.applicationContext, value);
     }
 
-    public static boolean isForwardSingleDirectEnabled() {
-        return prefs().getBoolean(KEY_FORWARD_SINGLE_DIRECT, false);
+    public static boolean isForwardMenuHalfScreenEnabled() {
+        return prefs().getBoolean(KEY_FORWARD_MENU_HALFSCREEN, false);
     }
 
-    public static void setForwardSingleDirectEnabled(boolean value) {
-        prefs().edit().putBoolean(KEY_FORWARD_SINGLE_DIRECT, value).apply();
+    public static void setForwardMenuHalfScreenEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_FORWARD_MENU_HALFSCREEN, value).apply();
+    }
+
+    public static boolean isForwardArrowFullScreenEnabled() {
+        return prefs().getBoolean(KEY_FORWARD_ARROW_FULLSCREEN, false);
+    }
+
+    public static void setForwardArrowFullScreenEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_FORWARD_ARROW_FULLSCREEN, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

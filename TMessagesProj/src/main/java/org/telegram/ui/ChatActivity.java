@@ -35675,21 +35675,11 @@ public class ChatActivity extends BaseFragment implements
                     selectedObjectGroup = null;
                     return;
                 }
-                forwardingMessage = selectedObject;
-                forwardingMessageGroup = selectedObjectGroup;
-                Bundle args = new Bundle();
-                args.putBoolean("onlySelect", true);
-                args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);
-                args.putInt("messagesCount", 1);
-                args.putInt("hasPoll", forwardingMessage.isTodo() ? 3 : forwardingMessage.isPoll() ? (forwardingMessage.isPublicPoll() ? 2 : 1) : 0);
-                if (ChatObject.isMonoForum(currentChat) && ChatObject.canManageMonoForum(currentAccount, currentChat) && currentChat.linked_monoforum_id != 0) {
-                    args.putLong("forward_into_channel", -currentChat.linked_monoforum_id);
+                if (OtherFeatures.isForwardMenuHalfScreenEnabled()) {
+                    openForwardSheet(selectedObject, selectedObjectGroup);
+                } else {
+                    openForwardForMessage(selectedObject, selectedObjectGroup);
                 }
-                args.putBoolean("hasInvoice", forwardingMessage.isInvoice());
-                args.putBoolean("canSelectTopics", true);
-                DialogsActivity fragment = new DialogsActivity(args);
-                fragment.setDelegate(this);
-                presentFragment(fragment);
                 break;
             }
             case OPTION_COPY: {
@@ -36775,7 +36765,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (!fragment.isQuote && ((fragment.hasSelectedDialogs() && OtherFeatures.isForwardSingleDirectEnabled()) || dids.size() > 1 || dids.get(0).dialogId == getUserConfig().getClientUserId() || message != null || scheduleDate != 0 || !notify)) {
+        if (!fragment.isQuote && (dids.size() > 1 || dids.get(0).dialogId == getUserConfig().getClientUserId() || message != null || scheduleDate != 0 || !notify)) {
             return !AlertsCreator.ensurePaidMessagesMultiConfirmationTopicKeys(currentAccount, dids, fmessages.size() + (TextUtils.isEmpty(message) ? 0 : 1), prices -> {
                 if (fragment.resetDelegate) {
                     fragment.setDelegate(null);
@@ -41759,90 +41749,12 @@ public class ChatActivity extends BaseFragment implements
                     openOriginalReplyChat(messageObject);
                 }
             } else {
-                ArrayList<MessageObject> arrayList = null;
-                if (messageObject.getGroupId() != 0) {
-                    MessageObject.GroupedMessages groupedMessages = groupedMessagesMap.get(messageObject.getGroupId());
-                    if (groupedMessages != null) {
-                        arrayList = groupedMessages.messages;
-                    }
+                MessageObject.GroupedMessages groupedMessages = messageObject.getGroupId() != 0 ? groupedMessagesMap.get(messageObject.getGroupId()) : null;
+                if (OtherFeatures.isForwardArrowFullScreenEnabled()) {
+                    openForwardForMessage(messageObject, groupedMessages);
+                } else {
+                    openForwardSheet(messageObject, groupedMessages);
                 }
-                if (arrayList == null) {
-                    arrayList = new ArrayList<>();
-                    arrayList.add(messageObject);
-                }
-                final boolean includeStory = getMessagesController().storiesEnabled() && StoryEntry.canRepostMessage(messageObject);
-                showDialog(new ShareAlert(getContext(), ChatActivity.this, arrayList, null, null, ChatObject.isChannel(currentChat), null, null, false, false, includeStory, null, themeDelegate) {
-                    { includeStoryFromMessage = includeStory; }
-                    @Override
-                    public void dismissInternal() {
-                        AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
-                        super.dismissInternal();
-                        if (chatActivityEnterView.getVisibility() == View.VISIBLE) {
-                            fragmentView.requestLayout();
-                        }
-                    }
-
-                    @Override
-                    protected void onShareStory(View cell) {
-                        StoryRecorder.SourceView sourceView = null;
-                        if (cell instanceof ShareDialogCell) {
-                            sourceView = StoryRecorder.SourceView.fromShareCell((ShareDialogCell) cell);
-                        }
-                        final ArrayList<MessageObject> messageObjects = new ArrayList<>();
-                        MessageObject.GroupedMessages groupedMessages = messageObject.getGroupId() != 0 ? groupedMessagesMap.get(messageObject.getGroupId()) : null;
-                        if (groupedMessages != null) {
-                            messageObjects.addAll(groupedMessages.messages);
-                        } else {
-                            messageObjects.add(messageObject);
-                        }
-                        StoryRecorder editor = StoryRecorder.getInstance(getParentActivity(), currentAccount);
-                        editor.setOnPrepareCloseListener((t, close, sent, did) -> {
-                            if (sent) {
-                                AndroidUtilities.runOnUIThread(() -> {
-                                    String chatTitle = "";
-                                    if (did < 0) {
-                                        TLRPC.Chat chat = getMessagesController().getChat(-did);
-                                        if (chat != null) {
-                                            chatTitle = chat.title;
-                                        }
-                                    }
-                                    BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, AndroidUtilities.replaceTags(
-                                        TextUtils.isEmpty(chatTitle) ?
-                                            LocaleController.getString(R.string.RepostedToProfile) :
-                                            LocaleController.formatString(R.string.RepostedToChannelProfile, chatTitle)
-                                    )).show();
-                                });
-                                dismiss();
-                                editor.replaceSourceView(null);
-                            } else {
-                                StoryRecorder.SourceView sourceView2 = null;
-                                if (cell instanceof ShareDialogCell && cell.isAttachedToWindow()) {
-                                    sourceView2 = StoryRecorder.SourceView.fromShareCell((ShareDialogCell) cell);
-                                }
-                                editor.replaceSourceView(sourceView2);
-                            }
-                            AndroidUtilities.runOnUIThread(close);
-                        });
-                        editor.openRepost(sourceView, StoryEntry.repostMessage(messageObjects));
-                    }
-
-                    @Override
-                    protected void onSend(LongSparseArray<TLRPC.Dialog> dids, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
-                        createUndoView();
-                        if (undoView == null || !showToast) {
-                            return;
-                        }
-                        if (dids.size() == 1) {
-                            if (dids.valueAt(0).id != getUserConfig().getClientUserId() || !BulletinFactory.of(ChatActivity.this).showForwardedBulletinWithTag(dids.valueAt(0).id, count)) {
-                                undoView.showWithAction(dids.valueAt(0).id, UndoView.ACTION_FWD_MESSAGES, count, topic, null, null);
-                            }
-                        } else {
-                            undoView.showWithAction(0, UndoView.ACTION_FWD_MESSAGES, count, dids.size(), null, null);
-                        }
-                    }
-                });
-                AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
-                fragmentView.requestLayout();
             }
         }
 
@@ -49180,13 +49092,110 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private void openForwardSheet(MessageObject messageObject, MessageObject.GroupedMessages groupedMessages) {
+        if (getParentActivity() == null) {
+            return;
+        }
+        ArrayList<MessageObject> arrayList = null;
+        if (groupedMessages != null) {
+            arrayList = groupedMessages.messages;
+        }
+        if (arrayList == null && messageObject.getGroupId() != 0) {
+            MessageObject.GroupedMessages currentGroup = groupedMessagesMap.get(messageObject.getGroupId());
+            if (currentGroup != null) {
+                arrayList = currentGroup.messages;
+            }
+        }
+        if (arrayList == null) {
+            arrayList = new ArrayList<>();
+            arrayList.add(messageObject);
+        }
+        final boolean includeStory = getMessagesController().storiesEnabled() && StoryEntry.canRepostMessage(messageObject);
+        showDialog(new ShareAlert(getContext(), ChatActivity.this, arrayList, null, null, ChatObject.isChannel(currentChat), null, null, false, false, includeStory, null, themeDelegate) {
+            { includeStoryFromMessage = includeStory; }
+            @Override
+            public void dismissInternal() {
+                AndroidUtilities.requestAdjustResize(getParentActivity(), classGuid);
+                super.dismissInternal();
+                if (chatActivityEnterView.getVisibility() == View.VISIBLE) {
+                    fragmentView.requestLayout();
+                }
+            }
+
+            @Override
+            protected void onShareStory(View cell) {
+                StoryRecorder.SourceView sourceView = null;
+                if (cell instanceof ShareDialogCell) {
+                    sourceView = StoryRecorder.SourceView.fromShareCell((ShareDialogCell) cell);
+                }
+                final ArrayList<MessageObject> messageObjects = new ArrayList<>();
+                MessageObject.GroupedMessages groupedMessages = messageObject.getGroupId() != 0 ? groupedMessagesMap.get(messageObject.getGroupId()) : null;
+                if (groupedMessages != null) {
+                    messageObjects.addAll(groupedMessages.messages);
+                } else {
+                    messageObjects.add(messageObject);
+                }
+                StoryRecorder editor = StoryRecorder.getInstance(getParentActivity(), currentAccount);
+                editor.setOnPrepareCloseListener((t, close, sent, did) -> {
+                    if (sent) {
+                        AndroidUtilities.runOnUIThread(() -> {
+                            String chatTitle = "";
+                            if (did < 0) {
+                                TLRPC.Chat chat = getMessagesController().getChat(-did);
+                                if (chat != null) {
+                                    chatTitle = chat.title;
+                                }
+                            }
+                            BulletinFactory.of(ChatActivity.this).createSimpleBulletin(R.raw.contact_check, AndroidUtilities.replaceTags(
+                                TextUtils.isEmpty(chatTitle) ?
+                                    LocaleController.getString(R.string.RepostedToProfile) :
+                                    LocaleController.formatString(R.string.RepostedToChannelProfile, chatTitle)
+                            )).show();
+                        });
+                        dismiss();
+                        editor.replaceSourceView(null);
+                    } else {
+                        StoryRecorder.SourceView sourceView2 = null;
+                        if (cell instanceof ShareDialogCell && cell.isAttachedToWindow()) {
+                            sourceView2 = StoryRecorder.SourceView.fromShareCell((ShareDialogCell) cell);
+                        }
+                        editor.replaceSourceView(sourceView2);
+                    }
+                    AndroidUtilities.runOnUIThread(close);
+                });
+                editor.openRepost(sourceView, StoryEntry.repostMessage(messageObjects));
+            }
+
+            @Override
+            protected void onSend(LongSparseArray<TLRPC.Dialog> dids, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
+                createUndoView();
+                if (undoView == null || !showToast) {
+                    return;
+                }
+                if (dids.size() == 1) {
+                    if (dids.valueAt(0).id != getUserConfig().getClientUserId() || !BulletinFactory.of(ChatActivity.this).showForwardedBulletinWithTag(dids.valueAt(0).id, count)) {
+                        undoView.showWithAction(dids.valueAt(0).id, UndoView.ACTION_FWD_MESSAGES, count, topic, null, null);
+                    }
+                } else {
+                    undoView.showWithAction(0, UndoView.ACTION_FWD_MESSAGES, count, dids.size(), null, null);
+                }
+            }
+        });
+        AndroidUtilities.setAdjustResizeToNothing(getParentActivity(), classGuid);
+        fragmentView.requestLayout();
+    }
+
     public void openForwardForMessage(MessageObject messageObject) {
+        openForwardForMessage(messageObject, null);
+    }
+
+    private void openForwardForMessage(MessageObject messageObject, MessageObject.GroupedMessages group) {
         if (getMessagesController().isFrozen()) {
             AccountFrozenAlert.show(currentAccount);
             return;
         }
         forwardingMessage = messageObject;
-        forwardingMessageGroup = null;
+        forwardingMessageGroup = group;
         Bundle args = new Bundle();
         args.putBoolean("onlySelect", true);
         args.putInt("dialogsType", DialogsActivity.DIALOGS_TYPE_FORWARD);

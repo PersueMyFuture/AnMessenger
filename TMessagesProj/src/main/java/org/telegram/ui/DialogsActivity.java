@@ -13672,10 +13672,6 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         return initialDialogsType == DIALOGS_TYPE_WIDGET;
     }
 
-    public boolean hasSelectedDialogs() {
-        return !selectedDialogs.isEmpty();
-    }
-
     private ImageUpdater imageUpdater;
     private int avatarUploadingRequest;
     private TLRPC.FileLocation avatar;

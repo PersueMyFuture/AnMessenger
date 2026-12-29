@@ -6528,11 +6528,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             flipImage = false;
             isThreadPost = isThreadChat && messageObject.messageOwner.fwd_from != null && messageObject.messageOwner.fwd_from.channel_post != 0 && messageObject.messageOwner.reply_to == null;
             isAvatarVisible = needDrawAvatar() && (currentPosition == null || currentPosition.edge);
-            if (currentPosition != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
-                isAvatarVisible = needDrawAvatar() && (currentPosition.flags & MessageObject.POSITION_FLAG_BOTTOM) != 0 && (currentPosition.flags & MessageObject.POSITION_FLAG_RIGHT) != 0;
+            final boolean hideOutgoingGroupAvatar = currentPosition != null && currentMessageObject.isOutOwner() && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled();
+            if (hideOutgoingGroupAvatar) {
+                isAvatarVisible = false;
             }
             boolean drawAvatar = needDrawAvatar();
-            if ((messageObject.customAvatarDrawable != null || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) && !isCompactIn()) {
+            if (!hideOutgoingGroupAvatar && (messageObject.customAvatarDrawable != null || messageObject.forceAvatar || messageObject.messageOwner.guestchat_via_from != null) && !isCompactIn()) {
                 isAvatarVisible = true;
                 drawAvatar = true;
             }

@@ -569,6 +569,11 @@ public class AlertsCreator {
                     case "SCHEDULE_TOO_MUCH":
                         showSimpleToast(fragment, LocaleController.getString(R.string.MessageScheduledLimitReached));
                         break;
+                    default:
+                        if (request instanceof TLRPC.TL_messages_forwardMessages && OtherFeatures.isSendErrorDialogEnabled()) {
+                            showSimpleAlert(fragment, LocaleController.getString(R.string.ErrorOccurred) + "\n" + error.text);
+                        }
+                        break;
                 }
             }
         } else if (request instanceof TLRPC.TL_messages_importChatInvite) {

@@ -946,6 +946,9 @@ public class FilterTabsView extends FrameLayout {
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
+            canvas.drawRect(0, 0, getWidth(), getHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
+        }
                 // drawSelector(canvas);
                 super.dispatchDraw(canvas);
             }

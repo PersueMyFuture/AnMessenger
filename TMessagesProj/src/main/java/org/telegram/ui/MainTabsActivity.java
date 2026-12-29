@@ -39,6 +39,7 @@ import androidx.core.math.MathUtils;
 import androidx.core.view.WindowInsetsCompat;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.BuildConfig;
@@ -490,7 +491,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
         tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
         tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        tabsView.setBackground(tabsViewBackground);
+        if (OtherFeatures.isChatSharedIslandEnabled()) {
+            tabsView.setBackground(null);
+            tabsViewBackground = null;
+        } else {
+            tabsView.setBackground(tabsViewBackground);
+        }
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
         iBlur3FactoryFade.setSourceRootView(viewPositionWatcher, contentView);
@@ -503,6 +509,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
 
         tabsViewWrapper = new FrameLayout(context);
+        if (OtherFeatures.isChatSharedIslandEnabled()) {
+            tabsViewWrapper.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            fadeView.setVisibility(View.GONE);
+        }
         tabsViewWrapper.setOnClickListener(v -> {});
         tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT_WITH_MARGINS, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
         tabsViewWrapper.setClipToPadding(false);
@@ -1146,7 +1156,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
         if (githubUpdateBanner != null) {
             final ViewGroup.MarginLayoutParams bannerLp = (ViewGroup.MarginLayoutParams) githubUpdateBanner.getLayoutParams();
-            final int bannerMargin = navigationBarHeight;
+            final boolean desktopBars = OtherFeatures.isChatSharedIslandEnabled();
+            final int bannerMargin = desktopBars ? 0 : navigationBarHeight;
+            final int paddingBottom = desktopBars ? navigationBarHeight + dp(12) : dp(12);
+            if (githubUpdateBanner.getPaddingBottom() != paddingBottom) {
+                githubUpdateBanner.setPadding(dp(16), dp(12), dp(16), paddingBottom);
+            }
             if (bannerLp.bottomMargin != bannerMargin || bannerLp.leftMargin != systemInsets.left || bannerLp.rightMargin != systemInsets.right) {
                 bannerLp.leftMargin = systemInsets.left;
                 bannerLp.rightMargin = systemInsets.right;

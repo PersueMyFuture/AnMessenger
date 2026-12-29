@@ -4787,6 +4787,7 @@ public class ChatActivity extends BaseFragment implements
         final boolean sharedChatIsland = OtherFeatures.isChatSharedIslandEnabled();
         actionBar.setSharedIslandEnabled(sharedChatIsland);
         if (sharedChatIsland) {
+            actionBar.setSharedIslandDividerVisible(false);
             actionBar.setSharedIslandInvalidator(contentView::invalidate);
             chatSharedIslandDrawable = glassBackgroundDrawableFactory.create(contentView)
                 .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate))
@@ -19276,14 +19277,13 @@ public class ChatActivity extends BaseFragment implements
             if (chatSharedIslandDrawable == null || actionBar == null || actionBar.getVisibility() != View.VISIBLE) {
                 return;
             }
-            final int top = actionBar.getTop() + Math.round(actionBar.getTranslationY()) + actionBar.getSharedGlassTop();
-            int bottom = actionBar.getTop() + Math.round(actionBar.getTranslationY()) + actionBar.getSharedGlassBottom();
+            int bottom = actionBar.getTop() + Math.round(actionBar.getTranslationY()) + actionBar.getHeight();
             if (topPanelLayout != null && topPanelLayout.getVisibility() == View.VISIBLE && topPanelLayout.getBackgroundVisibility() > 0.01f) {
                 bottom = Math.max(bottom, topPanelLayout.getTop() + Math.round(topPanelLayout.getTranslationY()) + (int) Math.ceil(topPanelLayout.getBackgroundBottom()));
             }
-            if (bottom > top) {
-                chatSharedIslandDrawable.setBounds(0, top, getWidth(), bottom);
-                chatSharedIslandDrawable.draw(canvas);
+            if (bottom > 0) {
+                canvas.drawRect(0, 0, getWidth(), bottom, Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
+                canvas.drawRect(0, bottom - Math.max(1, dp(1)), getWidth(), bottom, Theme.fillingPaint(Theme.getColor(Theme.key_divider)));
             }
         }
 
@@ -19453,6 +19453,19 @@ public class ChatActivity extends BaseFragment implements
         @Override
         protected void dispatchDraw(Canvas canvas) {
             chatSharedIslandDrawn = false;
+            if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()
+                    && bottomChannelButtonsLayout != null
+                    && bottomChannelButtonsLayout.getVisibility() == View.VISIBLE) {
+                int[] buttonLoc = new int[2];
+                int[] rootLoc = new int[2];
+                bottomChannelButtonsLayout.getLocationInWindow(buttonLoc);
+                getLocationInWindow(rootLoc);
+                final int top = buttonLoc[1] - rootLoc[1];
+                if (top > 0 && top < getHeight()) {
+                    canvas.drawRect(0, top, getWidth(), getHeight(), Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
+                    canvas.drawRect(0, top, getWidth(), top + Math.max(1, dp(1)), Theme.fillingPaint(Theme.getColor(Theme.key_divider)));
+                }
+            }
             chatActivityEnterView.checkAnimation();
             updateChatListViewTopPadding();
             if (invalidateMessagesVisiblePart || (chatListItemAnimator != null && chatListItemAnimator.isRunning())) {

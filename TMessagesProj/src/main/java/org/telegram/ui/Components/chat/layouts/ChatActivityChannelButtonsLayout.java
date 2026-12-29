@@ -480,11 +480,8 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             canvas.drawRoundRect(tmpRect, dp(19), dp(19), backgroundAccentPaint);
         }
 
-        if (sharedIsland && sharedIslandDrawable != null && !centerMenuVisible) {
-            tmpRect.set(dp(1), 0, getMeasuredWidth() - dp(1), getMeasuredHeight());
-            tmpRect.round(AndroidUtilities.rectTmp2);
-            sharedIslandDrawable.setBounds(AndroidUtilities.rectTmp2);
-            sharedIslandDrawable.draw(canvas);
+        if (sharedIsland && !centerMenuVisible) {
+            canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
         }
 
         super.dispatchDraw(canvas);

@@ -593,7 +593,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHANNEL_JOIN_BUTTON, "未加入频道底栏显示加入频道", "默认关闭。开启后，未加入的频道底栏默认按钮由「添加到新闻」改为「加入频道」，点击后按普通加入频道处理；不在新闻中的频道使用普通静音按钮。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_PROXY_BUTTON, "常驻显示代理按钮", "默认关闭。开启后在聊天列表顶栏和频道底栏常驻显示代理按钮，长按输入框表情按钮可跳转代理设置；关闭恢复原版样式。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHAT_LIST_TYPE_ICONS, "聊天列表显示类型图标", "默认关闭。开启后在聊天列表昵称前显示频道/群组/机器人图标。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHAT_SHARED_ISLAND, "聊天顶栏与频道底栏共享大岛", "默认关闭。开启后聊天顶栏的按钮、对话名称与置顶消息列表共用一个大岛背景，频道底栏按钮也共用一个背景。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHAT_SHARED_ISLAND, "桌面风格全宽栏", "默认关闭。开启后聊天顶栏、置顶列表、频道底栏、聊天列表顶栏/底栏和横幅使用全宽直角背景，背景色延伸到状态栏与系统导航栏；切换后部分界面需重启或重进生效。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_FAST_SCROLLBAR, "快速滚动条", "默认开启。开启后在聊天列表、聊天记录和缓存列表显示可拖动的快速滚动条，并隐藏原版滚动条；关闭恢复原版滚动条。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_VKUI_ICONS, "VKUI 图标包", "默认关闭。开启后使用 Catogram 风格的 VKUI 图标包替换部分应用图标，切换后自动重启应用生效。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_FORWARD_MENU_INTERFACE, "消息菜单转发界面", forwardInterfaceLabel(true)));

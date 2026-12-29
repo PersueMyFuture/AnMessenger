@@ -57,6 +57,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.ui.Adapters.FiltersView;
@@ -212,6 +213,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean glassMode;
     private boolean sharedIslandEnabled;
+    private boolean sharedIslandDrawDivider = true;
     private Runnable sharedIslandInvalidator;
     private boolean glassOnlyBack;
     private boolean glassModeIsForum;
@@ -242,6 +244,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         sharedIslandInvalidator = invalidator;
     }
 
+    public void setSharedIslandDividerVisible(boolean visible) {
+        sharedIslandDrawDivider = visible;
+    }
+
     public boolean isSharedIslandEnabled() {
         return sharedIslandEnabled;
     }
@@ -261,6 +267,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                            boolean isForum) {
         setBackground(null);
         setClipChildren(false);
+        sharedIslandEnabled = OtherFeatures.isChatSharedIslandEnabled();
         glassMode = true;
         glassModeIsForum = isForum;
         glassFactory = factory;
@@ -2522,6 +2529,13 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             canvas.restore();
         }
 
+        if (sharedIslandEnabled) {
+            canvas.drawRect(0, 0, getWidth(), getHeight(), Theme.fillingPaint(getThemedColor(Theme.key_windowBackgroundWhite)));
+            if (sharedIslandDrawDivider) {
+                canvas.drawRect(0, getHeight() - Math.max(1, dp(1)), getWidth(), getHeight(), Theme.fillingPaint(getThemedColor(Theme.key_divider)));
+            }
+        }
+
         final int p = dp(6);
         final int s = dp(46);
 
@@ -2582,7 +2596,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
             glassDrawableMenu.draw(canvas);
         }
 
-        if (blurredBackground && actionBarColor != Color.TRANSPARENT) {
+        if (!sharedIslandEnabled && blurredBackground && actionBarColor != Color.TRANSPARENT) {
             rectTmp.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
             blurScrimPaint.setColor(actionBarColor);
             blurredBackgroundDrawer.drawBlurRect(canvas, getY(), rectTmp, blurScrimPaint);

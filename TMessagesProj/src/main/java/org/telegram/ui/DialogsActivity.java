@@ -5399,7 +5399,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             filterTabsViewBackground.setRadius(dp(18));
             filterTabsViewBackground.setPadding(dp(6.666f));
             filterTabsView.setPadding(0, dp(7), 0, dp(7));
-            filterTabsView.setBlurredBackground(filterTabsViewBackground);
+            if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
+                filterTabsView.setBlurredBackground(null);
+            } else {
+                filterTabsView.setBlurredBackground(filterTabsViewBackground);
+            }
             filterTabsView.setOnUnreadOnlyBannerListeners(() -> {
                 if (org.telegram.messenger.OtherFeatures.isDndActiveNow()) {
                     presentFragment(new OtherFeaturesActivity());
@@ -5425,7 +5429,11 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             dndFallbackBanner.setTextSize(android.util.TypedValue.COMPLEX_UNIT_DIP, 13);
             dndFallbackBanner.setTypeface(AndroidUtilities.bold());
             dndFallbackBanner.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
-            dndFallbackBanner.setBackground(Theme.createRoundRectDrawable(dp(12), Theme.getColor(Theme.key_windowBackgroundWhite)));
+            if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
+                dndFallbackBanner.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            } else {
+                dndFallbackBanner.setBackground(Theme.createRoundRectDrawable(dp(12), Theme.getColor(Theme.key_windowBackgroundWhite)));
+            }
             dndFallbackBanner.setVisibility(View.GONE);
             dndFallbackBanner.setOnClickListener(v -> presentFragment(new OtherFeaturesActivity()));
             contentView.addView(dndFallbackBanner, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, dp(8), 0, dp(8), 0));

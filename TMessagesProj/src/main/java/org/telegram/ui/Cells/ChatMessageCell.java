@@ -11033,7 +11033,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     handled = delegate.didLongPressChannelAvatar(this, currentChat, id, lastTouchX, lastTouchY);
                 }
             } else if (sideButtonPressed) {
-                if (pressedSideButton == 2 || pressedSideButton == 3) {
+                if (pressedSideButton == 3) {
                     sideButtonPressed = false;
                     pressedSideButton = 0;
                     handled = true;

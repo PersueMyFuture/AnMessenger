@@ -265,7 +265,11 @@ public class GridLayoutManagerFixed extends GridLayoutManager {
                     if (layoutState.mLayoutDirection == LayoutState.LAYOUT_END) {
                         left -= right;
                     }
-                    layoutDecoratedWithMargins(view, left, top, left + right, bottom);
+                    int layoutRight = left + right;
+                    if (!fromOppositeSide && groupAvatarOffset != 0 && layoutState.mLayoutDirection == LayoutState.LAYOUT_END && i == count - 1) {
+                        layoutRight += groupAvatarOffset;
+                    }
+                    layoutDecoratedWithMargins(view, left, top, layoutRight, bottom);
                     if (layoutState.mLayoutDirection == LayoutState.LAYOUT_START) {
                         left += right;
                     }
@@ -292,7 +296,11 @@ public class GridLayoutManagerFixed extends GridLayoutManager {
                     if (layoutState.mLayoutDirection == LayoutState.LAYOUT_START) {
                         left -= right;
                     }
-                    layoutDecoratedWithMargins(view, left, top, left + right, bottom);
+                    int layoutRight = left + right;
+                    if (!fromOppositeSide && groupAvatarOffset != 0 && layoutState.mLayoutDirection == LayoutState.LAYOUT_START && i == 0) {
+                        layoutRight += groupAvatarOffset;
+                    }
+                    layoutDecoratedWithMargins(view, left, top, layoutRight, bottom);
                     if (layoutState.mLayoutDirection == LayoutState.LAYOUT_END) {
                         left += right;
                     }

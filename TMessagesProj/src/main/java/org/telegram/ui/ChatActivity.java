@@ -4434,16 +4434,6 @@ public class ChatActivity extends BaseFragment implements
         });
         updateReminderMenuItem();
 
-        if (OtherFeatures.isShowProxyButtonEnabled()) {
-            ActionBarMenuItem proxyMenuItem = menu.addItem(chat_menu_proxy, R.drawable.outline_shield_check);
-            proxyMenuItem.setContentDescription(LocaleController.getString(R.string.ProxySettings));
-            proxyMenuItem.setOnClickListener(v -> {
-                if (getParentActivity() != null) {
-                    presentFragment(new ProxyListActivity());
-                }
-            });
-        }
-
         if (chatMode == MODE_QUICK_REPLIES && !QuickRepliesController.isSpecial(quickReplyShortcut)) {
             menu.addItem(edit_quick_reply, R.drawable.group_edit).setContentDescription(LocaleController.getString(R.string.Edit));
         }
@@ -30066,10 +30056,7 @@ public class ChatActivity extends BaseFragment implements
             showGiftButton = false;
             showSuggestButton = false;
         }
-        if (chatMode == MODE_DEFAULT && currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat)) {
-            showProxyButton = OtherFeatures.isShowProxyButtonEnabled()
-                    || MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false);
-        }
+
         if (inPreviewMode) {
             bottomViewsVisibilityController.setViewVisible(MESSAGE_SEARCH_CONTAINER, false, false);
             bottomChannelButtonsLayout.setVisibility(View.INVISIBLE);
@@ -36825,7 +36812,7 @@ public class ChatActivity extends BaseFragment implements
             }
         }
 
-        if (!fragment.isQuote && (dids.size() > 1 || dids.get(0).dialogId == getUserConfig().getClientUserId() || message != null || scheduleDate != 0 || !notify)) {
+        if (!fragment.isQuote && (dids.size() > 1 || message != null || scheduleDate != 0 || !notify)) {
             return !AlertsCreator.ensurePaidMessagesMultiConfirmationTopicKeys(currentAccount, dids, fmessages.size() + (TextUtils.isEmpty(message) ? 0 : 1), prices -> {
                 if (fragment.resetDelegate) {
                     fragment.setDelegate(null);

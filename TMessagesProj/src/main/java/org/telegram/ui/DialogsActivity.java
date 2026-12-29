@@ -10856,7 +10856,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
         final boolean proxyEnabled = preferences.getBoolean("proxy_enabled", false);
         if (proxyTopBarItem != null) {
-            final boolean visible = proxyEnabled && (doneItem == null || doneItem.getVisibility() != View.VISIBLE);
+            final boolean visible = OtherFeatures.isShowProxyButtonEnabled() && (doneItem == null || doneItem.getVisibility() != View.VISIBLE);
             proxyTopBarItem.setVisibility(visible ? View.VISIBLE : View.GONE);
         }
         if (doneItem != null && doneItem.getVisibility() == View.VISIBLE) {

@@ -83,6 +83,7 @@ public class OtherFeatures {
     public static final String KEY_HIDE_CHANNEL_FORWARD_QUICK_SHARE = "other_hide_channel_forward_quick_share";
     public static final String KEY_CHANNEL_JOIN_BUTTON = "other_channel_join_button";
     public static final String KEY_VKUI_ICONS = "other_vkui_icons";
+    public static final String KEY_FORWARD_SINGLE_DIRECT = "other_forward_single_direct";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -866,6 +867,14 @@ public class OtherFeatures {
 
     public static void setVkuiIconsEnabled(boolean value) {
         VkuiIconPack.setEnabled(ApplicationLoader.applicationContext, value);
+    }
+
+    public static boolean isForwardSingleDirectEnabled() {
+        return prefs().getBoolean(KEY_FORWARD_SINGLE_DIRECT, false);
+    }
+
+    public static void setForwardSingleDirectEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_FORWARD_SINGLE_DIRECT, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

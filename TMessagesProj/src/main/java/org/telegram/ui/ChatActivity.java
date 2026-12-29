@@ -30056,6 +30056,9 @@ public class ChatActivity extends BaseFragment implements
             showGiftButton = false;
             showSuggestButton = false;
         }
+        if (chatMode == MODE_DEFAULT && currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat)) {
+            showProxyButton = OtherFeatures.isShowProxyButtonEnabled();
+        }
 
         if (inPreviewMode) {
             bottomViewsVisibilityController.setViewVisible(MESSAGE_SEARCH_CONTAINER, false, false);

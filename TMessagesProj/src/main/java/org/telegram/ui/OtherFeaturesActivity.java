@@ -581,7 +581,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE, "隐藏长按转发箭头的头像菜单", "默认关闭。开启后长按频道消息右侧转发箭头不再弹出可转发到私聊的头像快捷菜单。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_ALL_FORWARD_ARROW, "所有聊天消息显示转发箭头", "默认关闭。开启后在所有聊天气泡右侧显示转发箭头（频道隐藏转发箭头开关优先生效）。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHANNEL_JOIN_BUTTON, "未加入频道底栏显示加入频道", "默认关闭。开启后，未加入的频道底栏默认按钮由「添加到新闻」改为「加入频道」，点击后按普通加入频道处理；不在新闻中的频道使用普通静音按钮。"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_PROXY_BUTTON, "常驻显示代理按钮", "默认关闭。开启后在聊天顶栏和频道底栏常驻显示代理按钮，长按输入框表情按钮可跳转代理设置；关闭恢复原版样式。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_PROXY_BUTTON, "常驻显示代理按钮", "默认关闭。开启后在聊天列表顶栏和频道底栏常驻显示代理按钮，长按输入框表情按钮可跳转代理设置；关闭恢复原版样式。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_FAST_SCROLLBAR, "快速滚动条", "默认开启。开启后在聊天列表、聊天记录和缓存列表显示可拖动的快速滚动条，并隐藏原版滚动条；关闭恢复原版滚动条。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_VKUI_ICONS, "VKUI 图标包", "默认关闭。开启后使用 Catogram 风格的 VKUI 图标包替换部分应用图标，切换后自动重启应用生效。"));
         items.add(new ItemInner(VIEW_TYPE_SETTINGS, ID_FORWARD_MENU_INTERFACE, "消息菜单转发界面", forwardInterfaceLabel(true)));

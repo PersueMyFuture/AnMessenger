@@ -1277,7 +1277,12 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
             toDialog.pinnedNum = oldNum;
         }
         Collections.swap(dialogs, fromIndex, toIndex);
-        updateList(null);
+        if (fromPosition >= 0 && fromPosition < itemInternals.size() && toPosition >= 0 && toPosition < itemInternals.size()) {
+            Collections.swap(itemInternals, fromPosition, toPosition);
+            notifyItemMoved(fromPosition, toPosition);
+        } else {
+            updateList(null);
+        }
     }
 
     @Override

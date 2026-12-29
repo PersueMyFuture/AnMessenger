@@ -382,6 +382,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkUi_tabsPosition();
         checkUi_fadeView();
         blur3_updateFragmentsGlass();
+        for (int a = 0, N = fragmentsArr.size(); a < N; a++) {
+            final BaseFragment fragment = fragmentsArr.valueAt(a).fragment;
+            if (fragment instanceof TabFragmentDelegate) {
+                ((TabFragmentDelegate) fragment).onUpdateBannerVisibilityChanged();
+            }
+        }
     }
 
     private void checkContactsTabBadge() {
@@ -1057,6 +1063,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         default void onParentTabAppear() {
+
+        }
+
+        default void onUpdateBannerVisibilityChanged() {
 
         }
 

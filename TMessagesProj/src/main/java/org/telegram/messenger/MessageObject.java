@@ -1480,8 +1480,6 @@ public class MessageObject {
                     a++;
                 }
             }
-            final boolean outAvatar = isOut && org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()
-                    && !messages.get(0).isRepostPreview && !messages.get(0).isSponsored();
             if (isDocuments) {
                 for (int a = 0; a < count; a++) {
                     GroupedMessagePosition pos = posArray.get(a);
@@ -1501,7 +1499,7 @@ public class MessageObject {
                     pos.maxX = 0;
                     pos.minY = (byte) a;
                     pos.maxY = (byte) a;
-                    pos.spanSize = outAvatar ? 1000 - 128 : 1000;
+                    pos.spanSize = 1000;
                     pos.pw = maxSizeWidth;
                     pos.ph = 100;
                 }
@@ -1512,10 +1510,6 @@ public class MessageObject {
                 maxSizeWidth -= 50;
                 firstSpanAdditionalSize += 50;
             }
-            if (outAvatar) {
-                firstSpanAdditionalSize -= 128;
-            }
-
             int minHeight = dp(120);
             int minWidth = (int) (dp(120) / (Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y) / (float) maxSizeWidth));
             int paddingsWidth = (int) (dp(40) / (Math.min(AndroidUtilities.displaySize.x, AndroidUtilities.displaySize.y) / (float) maxSizeWidth));

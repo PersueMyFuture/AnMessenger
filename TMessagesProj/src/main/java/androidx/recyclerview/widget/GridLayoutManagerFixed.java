@@ -240,6 +240,10 @@ public class GridLayoutManagerFixed extends GridLayoutManager {
 
             int left, right, top, bottom;
             boolean fromOppositeSide = shouldLayoutChildFromOpositeSide(mSet[0]);
+            int groupAvatarOffset = 0;
+            if (!fromOppositeSide && mSet[0] instanceof ChatMessageCell) {
+                groupAvatarOffset = ((ChatMessageCell) mSet[0]).getGroupedAvatarOffset();
+            }
             if (
                 fromOppositeSide && layoutState.mLayoutDirection == LayoutState.LAYOUT_START ||
                 !fromOppositeSide && layoutState.mLayoutDirection == LayoutState.LAYOUT_END
@@ -251,7 +255,7 @@ public class GridLayoutManagerFixed extends GridLayoutManager {
                 } else {
                     top = layoutState.mOffset + result.mConsumed;
                     bottom = top + maxSize;
-                    left = getWidth();
+                    left = getWidth() - groupAvatarOffset;
                 }
                 for (int i = count - 1; i >= 0; i--) {
                     View view = mSet[i];
@@ -274,7 +278,7 @@ public class GridLayoutManagerFixed extends GridLayoutManager {
                 if (layoutState.mLayoutDirection == LayoutState.LAYOUT_START) {
                     bottom = layoutState.mOffset - result.mConsumed;
                     top = bottom - maxSize;
-                    left = getWidth();
+                    left = getWidth() - groupAvatarOffset;
                 } else {
                     top = layoutState.mOffset + result.mConsumed;
                     bottom = top + maxSize;

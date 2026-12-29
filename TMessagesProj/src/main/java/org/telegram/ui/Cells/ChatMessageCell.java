@@ -12366,6 +12366,14 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         setMessageObject(messageObject, currentMessagesGroup, pinnedBottom, pinnedTop, firstInChat);
     }
 
+    public int getGroupedAvatarOffset() {
+        if (currentPosition == null || currentMessageObject == null || !currentMessageObject.isOutOwner()
+                || !org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() || !needDrawAvatar()) {
+            return 0;
+        }
+        return dp(48) + dp(mediaBackground ? 9 : 3);
+    }
+
     private int getGroupPhotosWidth() {
         int width = getParentWidth();
         if (currentMessageObject != null && currentMessageObject.preview) {

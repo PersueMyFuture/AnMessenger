@@ -786,13 +786,13 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
         Bulletin.addDelegate(this, new Bulletin.Delegate() {
             @Override
             public void onBottomOffsetChange(float offset) {
-                additionalFloatingTranslation = Math.max(0, offset - navigationBarHeight - additionFloatingButtonOffset);
+                additionalFloatingTranslation = Math.max(0, offset - navigationBarHeight - additionFloatingButtonOffset - MainTabsActivity.getUpdateBannerOffset());
                 checkUi_floatingButtonPosition();
             }
 
             @Override
             public int getBottomOffset(int tag) {
-                return navigationBarHeight + additionFloatingButtonOffset;
+                return navigationBarHeight + additionFloatingButtonOffset + MainTabsActivity.getUpdateBannerOffset();
             }
         });
         if (LaunchActivity.instance != null) {
@@ -1360,14 +1360,21 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     private void checkUi_emptyView() {
         if (emptyView != null) {
-            emptyView.setKeyboardHeight(Math.max(navigationBarHeight + additionNavigationBarHeight, imeInsetAnimatedHeight), false);
+            emptyView.setKeyboardHeight(Math.max(navigationBarHeight + additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset(), imeInsetAnimatedHeight), false);
         }
     }
 
     private int statusBarInset;
 
+    @Override
+    public void onUpdateBannerVisibilityChanged() {
+        checkUi_listViewPadding();
+        checkUi_floatingButtonPosition();
+        checkUi_emptyView();
+    }
+
     private void checkUi_listViewPadding() {
-        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, statusBarInset, navigationBarHeight, ActionBar.getCurrentActionBarHeight(), additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset());
     }
 
     private boolean lastIsEmpty;
@@ -1394,7 +1401,7 @@ public class ContactsActivity extends BaseFragment implements FactorAnimator.Tar
 
     private void checkUi_floatingButtonPosition() {
         if (floatingButton != null) {
-            floatingButton.setTranslationY(-navigationBarHeight - additionFloatingButtonOffset - additionalFloatingTranslation);
+            floatingButton.setTranslationY(-navigationBarHeight - additionFloatingButtonOffset - MainTabsActivity.getUpdateBannerOffset() - additionalFloatingTranslation);
         }
     }
 

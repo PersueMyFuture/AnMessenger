@@ -2706,11 +2706,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             public int getBottomOffset(int tag) {
                 final int offset;
                 if (bottomButtonsContainer == null) {
-                    offset = navigationBarHeight + additionFloatingButtonOffset;
+                    offset = navigationBarHeight + additionFloatingButtonOffset + MainTabsActivity.getUpdateBannerOffset();
                 } else {
                     final float stories = sharedMediaLayout.getTabVisibility(SharedMediaLayout.TAB_STORIES, true);
                     final float archivedStories = sharedMediaLayout.getTabVisibility(SharedMediaLayout.TAB_ARCHIVED_STORIES, false);
-                    offset = navigationBarHeight + additionFloatingButtonOffset +
+                    offset = navigationBarHeight + additionFloatingButtonOffset + MainTabsActivity.getUpdateBannerOffset() +
                         (int) (dp(52) - bottomButtonsContainer.getTranslationY() - archivedStories * getBottomButtonHiddenOffset(bottomButtonContainer[1]) - stories * getBottomButtonHiddenOffset(bottomButtonContainer[0]));
                 }
                 final float gifts = sharedMediaLayout != null && sharedMediaLayout.giftsContainer != null ? sharedMediaLayout.getTabVisibility(SharedMediaLayout.TAB_GIFTS, false) : 0;
@@ -8789,7 +8789,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         sharedMediaLayout.setPagesInsets(tabsTop,
             pagesOverscanTop,
             BaseFragmentSimpleGlass.getOverscan(navigationBarHeight),
-            navigationBarHeight + additionNavigationBarHeight);
+            navigationBarHeight + additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset());
         // the blur of the header as on the other simple screens; over the media their tabs and the player are on it too
         // (as on the media screen), both blurs are the same, they take each other's place. The old design: the blur
         // also under the subtitle at the bottom of the header row, the player alone joins it over the media
@@ -17851,6 +17851,29 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         return false;
     }
 
+    @Override
+    public void onUpdateBannerVisibilityChanged() {
+        final int updateBannerOffset = MainTabsActivity.getUpdateBannerOffset();
+        if (bottomButtonsContainer != null && bottomButtonsContainer.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            final ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) bottomButtonsContainer.getLayoutParams();
+            final int bottomMargin = navigationBarHeight + additionFloatingButtonOffset + updateBannerOffset;
+            if (lp.bottomMargin != bottomMargin) {
+                lp.bottomMargin = bottomMargin;
+                bottomButtonsContainer.setLayoutParams(lp);
+            }
+        }
+        if (sharedMediaLayout != null) {
+            applyPagesInsets();
+            if (sharedMediaLayout.giftsContainer != null) {
+                sharedMediaLayout.giftsContainer.setButtonOffset(navigationBarHeight + additionFloatingButtonOffset + updateBannerOffset);
+            }
+        }
+        final Bulletin bulletin = Bulletin.getVisibleBulletin();
+        if (bulletin != null) {
+            bulletin.updatePosition();
+        }
+    }
+
     private int additionNavigationBarHeight;
     private int additionFloatingButtonOffset;
     private int navigationBarHeight;
@@ -17864,7 +17887,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (bottomButtonsContainer != null) {
             lp = (ViewGroup.MarginLayoutParams) bottomButtonsContainer.getLayoutParams();
 
-            final int bottomMargin = navigationBarHeight + additionFloatingButtonOffset;
+            final int bottomMargin = navigationBarHeight + additionFloatingButtonOffset + MainTabsActivity.getUpdateBannerOffset();
             if (lp != null && lp.bottomMargin != bottomMargin) {
                 lp.bottomMargin = bottomMargin;
                 bottomButtonsContainer.setLayoutParams(lp);
@@ -17875,11 +17898,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             applyPagesInsets();
 
             if (sharedMediaLayout.giftsContainer != null) {
-                sharedMediaLayout.giftsContainer.setButtonOffset(navigationBarHeight + additionFloatingButtonOffset);
+                sharedMediaLayout.giftsContainer.setButtonOffset(navigationBarHeight + additionFloatingButtonOffset + MainTabsActivity.getUpdateBannerOffset());
             }
         }
 
-        // listView.setPadding(0, 0, 0, navigationBarHeight + additionNavigationBarHeight);
+        // listView.setPadding(0, 0, 0, navigationBarHeight + additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset());
         return WindowInsetsCompat.CONSUMED;
     }
 

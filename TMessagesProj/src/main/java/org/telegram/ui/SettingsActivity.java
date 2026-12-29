@@ -324,7 +324,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         listView.adapter.setApplyBackground(false);
         listView.setSections();
         listView.setSectionsDrawBackground(true);
-        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, 0, 0, dp(12), additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset());
         listView.setClipToPadding(false);
         listView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
@@ -1064,6 +1064,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
     }
 
     private int navigationBarHeight;
+    @Override
+    public void onUpdateBannerVisibilityChanged() {
+        if (fragmentView != null) {
+            ViewCompat.requestApplyInsets(fragmentView);
+        }
+    }
+
     private int additionNavigationBarHeight;
 
     @NonNull
@@ -1071,7 +1078,7 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
         final Insets systemInsets = AndroidUtilities.getDefaultWindowInsets(insets, false);
         navigationBarHeight = systemInsets.bottom;
         updateActionBarFadeHeight(systemInsets.top);
-        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, dp(12), additionNavigationBarHeight);
+        BaseFragmentSimpleGlass.setListViewParams(listView, systemInsets.top, systemInsets.bottom, dp(12), additionNavigationBarHeight + MainTabsActivity.getUpdateBannerOffset());
         return WindowInsetsCompat.CONSUMED;
     }
 

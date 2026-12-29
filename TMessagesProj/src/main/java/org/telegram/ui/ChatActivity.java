@@ -49241,8 +49241,7 @@ public class ChatActivity extends BaseFragment implements
         if (messageObject == null) return;
         CharSequence text = messageObject.caption;
         if (text == null || text.length() == 0) {
-            if (messageObject.isPhoto() || messageObject.isVideo() || messageObject.isDocument() || messageObject.isGif()
-                    || messageObject.isVoice() || messageObject.isRoundVideo() || messageObject.isMusic() || messageObject.isSticker()) {
+            if (isMediaMessageForReaderForFullText(messageObject)) {
                 return;
             }
             text = messageObject.messageText;

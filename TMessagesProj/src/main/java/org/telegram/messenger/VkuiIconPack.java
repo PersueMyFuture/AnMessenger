@@ -61,7 +61,10 @@ public final class VkuiIconPack {
             map.put(R.drawable.input_notify_on, R.drawable.notifications_28);
             map.put(R.drawable.input_attach, R.drawable.attach_outline_28);
             map.put(R.drawable.input_mic, R.drawable.voice_outline_28);
+            map.put(R.drawable.input_mic_pressed, R.drawable.voice_28);
             map.put(R.drawable.input_video, R.drawable.videocam_outline_28);
+            map.put(R.drawable.input_video_story, R.drawable.story_outline_28);
+            map.put(R.drawable.input_video_pressed, R.drawable.story_28);
             map.put(R.drawable.input_schedule, R.drawable.calendar_outline_28);
             map.put(R.drawable.input_keyboard, R.drawable.keyboard_outline_28);
             map.put(R.drawable.input_bot1, R.drawable.chevron_right_circle_outline_28);
@@ -114,7 +117,7 @@ public final class VkuiIconPack {
             map.put(R.drawable.msg_stories_archive, R.drawable.archive_outline_28);
             map.put(R.drawable.msg_stories_saved, R.drawable.bookmark_outline_28);
             map.put(R.drawable.msg_stories_stealth2, R.drawable.hide_outline_28);
-            map.put(R.drawable.msg_premium_liststar, R.drawable.favorite_outline_28);
+            map.put(R.drawable.msg_premium_liststar, R.drawable.crown_verified_28);
             map.put(R.drawable.msg_stealth_locked, R.drawable.hide_outline_28);
             map.put(R.drawable.msg_folders_archive, R.drawable.archive_outline_28);
             map.put(R.drawable.msg_folders_bots, R.drawable.keyboard_bots_outline_28);
@@ -179,6 +182,13 @@ public final class VkuiIconPack {
             map.put(R.drawable.chats_unpin, R.drawable.unpin_outline_28);
             map.put(R.drawable.filled_requests_24, R.drawable.inbox_outline_28);
             map.put(R.drawable.msg_video, R.drawable.videocam_outline_28);
+            map.put(R.drawable.msg2_chats_add, R.drawable.message_add_badge_outline_28);
+            map.put(R.drawable.msg_openin, R.drawable.arrow_up_right_out_square_outline_28);
+            map.put(R.drawable.msg_photo_sticker, R.drawable.sticker_smile_outline_28);
+            map.put(R.drawable.round_translate_24, R.drawable.hieroglyph_character_outline_28);
+            map.put(R.drawable.smiles_tab_stickers, R.drawable.sticker_smile_outline_28);
+            map.put(R.drawable.msg_instant_link, R.drawable.arrow_up_right_out_square_outline_28);
+            map.put(R.drawable.msg_pinnedlist, R.drawable.list_pin_outline_24);
             replacements = map;
         }
         int index = replacements.indexOfKey(resId);

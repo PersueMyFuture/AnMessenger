@@ -86,6 +86,7 @@ public class OtherFeatures {
     public static final String KEY_FORWARD_MENU_HALFSCREEN = "other_forward_menu_halfscreen";
     public static final String KEY_FORWARD_ARROW_FULLSCREEN = "other_forward_arrow_fullscreen";
     public static final String KEY_SHOW_ALL_FORWARD_ARROW = "other_show_all_forward_arrow";
+    public static final String KEY_SHOW_PROXY_BUTTON = "other_show_proxy_button";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -893,6 +894,14 @@ public class OtherFeatures {
 
     public static void setForwardArrowFullScreenEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_FORWARD_ARROW_FULLSCREEN, value).apply();
+    }
+
+    public static boolean isShowProxyButtonEnabled() {
+        return prefs().getBoolean(KEY_SHOW_PROXY_BUTTON, false);
+    }
+
+    public static void setShowProxyButton(boolean value) {
+        prefs().edit().putBoolean(KEY_SHOW_PROXY_BUTTON, value).apply();
     }
 
     public static void drawOnlineDot(Canvas canvas, float cx, float cy) {

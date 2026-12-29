@@ -315,6 +315,10 @@ public class ChatActivityEnterView extends FrameLayout implements
 
         }
 
+        default void onEmojiButtonLongClick() {
+
+        }
+
         void onStickersTab(boolean opened);
 
         void onMessageEditEnd(boolean loading);
@@ -4119,6 +4123,14 @@ public class ChatActivityEnterView extends FrameLayout implements
                 }
             }
         });
+        if (org.telegram.messenger.OtherFeatures.isShowProxyButtonEnabled()) {
+            emojiButton.setOnLongClickListener(v -> {
+                if (delegate != null) {
+                    delegate.onEmojiButtonLongClick();
+                }
+                return true;
+            });
+        }
         messageEditTextContainer.addView(emojiButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.BOTTOM | Gravity.LEFT, 2, 0, 0, 0));
         setEmojiButtonImage(false, false);
 

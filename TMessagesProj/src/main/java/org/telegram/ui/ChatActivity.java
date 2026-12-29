@@ -1745,6 +1745,7 @@ public class ChatActivity extends BaseFragment implements
 
     private final static int chat_menu_topic_create = 73;
     private final static int chat_menu_reminder = 84;
+    private final static int chat_menu_proxy = 85;
     private final static int chat_menu_topics_panel = 75;
     private final static int save_chat_wallpaper = 76;
 
@@ -2555,6 +2556,13 @@ public class ChatActivity extends BaseFragment implements
                 return false;
             }
             return scheduledMessagesCount > 0 && (chatMode == 0 || chatMode == MODE_SAVED && getSavedDialogId() == getUserConfig().getClientUserId());
+        }
+
+        @Override
+        public void onEmojiButtonLongClick() {
+            if (OtherFeatures.isShowProxyButtonEnabled() && getParentActivity() != null) {
+                presentFragment(new ProxyListActivity());
+            }
         }
 
         @Override
@@ -4425,6 +4433,16 @@ public class ChatActivity extends BaseFragment implements
             }
         });
         updateReminderMenuItem();
+
+        if (OtherFeatures.isShowProxyButtonEnabled()) {
+            ActionBarMenuItem proxyMenuItem = menu.addItem(chat_menu_proxy, R.drawable.outline_shield_check);
+            proxyMenuItem.setContentDescription(LocaleController.getString(R.string.ProxySettings));
+            proxyMenuItem.setOnClickListener(v -> {
+                if (getParentActivity() != null) {
+                    presentFragment(new ProxyListActivity());
+                }
+            });
+        }
 
         if (chatMode == MODE_QUICK_REPLIES && !QuickRepliesController.isSpecial(quickReplyShortcut)) {
             menu.addItem(edit_quick_reply, R.drawable.group_edit).setContentDescription(LocaleController.getString(R.string.Edit));
@@ -30049,7 +30067,8 @@ public class ChatActivity extends BaseFragment implements
             showSuggestButton = false;
         }
         if (chatMode == MODE_DEFAULT && currentChat != null && ChatObject.isChannelAndNotMegaGroup(currentChat)) {
-            showProxyButton = MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false);
+            showProxyButton = OtherFeatures.isShowProxyButtonEnabled()
+                    || MessagesController.getGlobalMainSettings().getBoolean("proxy_enabled", false);
         }
         if (inPreviewMode) {
             bottomViewsVisibilityController.setViewVisible(MESSAGE_SEARCH_CONTAINER, false, false);

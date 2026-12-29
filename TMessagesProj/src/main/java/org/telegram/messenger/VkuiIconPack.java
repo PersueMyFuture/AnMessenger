@@ -140,7 +140,7 @@ public final class VkuiIconPack {
             map.put(R.drawable.msg_stories_archive, R.drawable.archive_outline_28);
             map.put(R.drawable.msg_stories_saved, R.drawable.bookmark_outline_28);
             map.put(R.drawable.msg_stories_stealth2, R.drawable.hide_outline_28);
-            map.put(R.drawable.msg_premium_liststar, R.drawable.crown_verified_28);
+            map.put(R.drawable.msg_premium_liststar, R.drawable.crown_verified_14);
             map.put(R.drawable.msg_stealth_locked, R.drawable.hide_outline_28);
             map.put(R.drawable.msg_folders_archive, R.drawable.archive_outline_28);
             map.put(R.drawable.msg_folders_bots, R.drawable.keyboard_bots_outline_28);

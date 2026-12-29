@@ -1263,22 +1263,36 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
         ArrayList<TLRPC.Dialog> dialogs = parentFragment.getDialogsArray(currentAccount, dialogsType, folderId, false);
         int fromIndex = fixPosition(fromPosition);
         int toIndex = fixPosition(toPosition);
-        TLRPC.Dialog fromDialog = dialogs.get(fromIndex);
-        TLRPC.Dialog toDialog = dialogs.get(toIndex);
-        if (dialogsType == 7 || dialogsType == 8) {
-            MessagesController.DialogFilter filter = MessagesController.getInstance(currentAccount).selectedDialogFilter[dialogsType == 8 ? 1 : 0];
-            int idx1 = filter.pinnedDialogs.get(fromDialog.id);
-            int idx2 = filter.pinnedDialogs.get(toDialog.id);
-            filter.pinnedDialogs.put(fromDialog.id, idx2);
-            filter.pinnedDialogs.put(toDialog.id, idx1);
-        } else {
-            int oldNum = fromDialog.pinnedNum;
-            fromDialog.pinnedNum = toDialog.pinnedNum;
-            toDialog.pinnedNum = oldNum;
+        if (fromIndex == toIndex) {
+            return;
         }
-        Collections.swap(dialogs, fromIndex, toIndex);
+        int minIndex = Math.min(fromIndex, toIndex);
+        int maxIndex = Math.max(fromIndex, toIndex);
+        if (minIndex < 0 || maxIndex >= dialogs.size()) {
+            return;
+        }
+        MessagesController.DialogFilter filter = null;
+        if (dialogsType == 7 || dialogsType == 8) {
+            filter = MessagesController.getInstance(currentAccount).selectedDialogFilter[dialogsType == 8 ? 1 : 0];
+        }
+        int[] orderValues = new int[maxIndex - minIndex + 1];
+        for (int i = minIndex; i <= maxIndex; i++) {
+            TLRPC.Dialog d = dialogs.get(i);
+            orderValues[i - minIndex] = filter != null ? filter.pinnedDialogs.get(d.id) : d.pinnedNum;
+        }
+        TLRPC.Dialog movedDialog = dialogs.remove(fromIndex);
+        dialogs.add(toIndex, movedDialog);
+        for (int i = minIndex; i <= maxIndex; i++) {
+            TLRPC.Dialog d = dialogs.get(i);
+            if (filter != null) {
+                filter.pinnedDialogs.put(d.id, orderValues[i - minIndex]);
+            } else {
+                d.pinnedNum = orderValues[i - minIndex];
+            }
+        }
         if (fromPosition >= 0 && fromPosition < itemInternals.size() && toPosition >= 0 && toPosition < itemInternals.size()) {
-            Collections.swap(itemInternals, fromPosition, toPosition);
+            ItemInternal movedItem = itemInternals.remove(fromPosition);
+            itemInternals.add(toPosition, movedItem);
             notifyItemMoved(fromPosition, toPosition);
         } else {
             updateList(null);

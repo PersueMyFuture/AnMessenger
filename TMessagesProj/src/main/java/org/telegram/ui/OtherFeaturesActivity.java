@@ -551,7 +551,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_MULTILINE, ID_WHITELIST, "免打扰白名单", OtherFeatures.getDndWhitelistCount() + " 个聊天 · 在聊天右上角菜单里可加入或移出白名单"));
         items.add(new ItemInner(VIEW_TYPE_SHADOW, 0, null));
         items.add(new ItemInner(VIEW_TYPE_HEADER, 0, "消息"));
-        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_REMIND, "消息定时提醒", "开启后，长按聊天中的消息可在菜单里设置「定时提醒」，到点弹出通知，点击通知跳转到该消息。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_REMIND, "消息定时提醒", "开启后，长按聊天中的消息可在菜单里设置「定时提醒」，到点弹出通知，点击通知跳转到该消息。长按输入框添加附件按钮可打开全部提醒列表。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_ERROR_DIALOG, "发送失败显示弹窗", "默认关闭。开启后消息或转发失败时弹窗显示失败原因，支持忽略、复制或重发。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SEND_AS, "显示切换发言身份按钮", "关闭后输入框左侧不显示发言身份头像。重新进入聊天生效。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HASHTAG, "标签搜索在当前聊天", "点击消息里的 #标签 时，直接在当前聊天的搜索页里查找；关闭后恢复为打开公开帖子搜索。"));

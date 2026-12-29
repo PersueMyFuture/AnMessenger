@@ -211,6 +211,8 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     private boolean glassMode;
+    private boolean sharedIslandEnabled;
+    private Runnable sharedIslandInvalidator;
     private boolean glassOnlyBack;
     private boolean glassModeIsForum;
 
@@ -227,6 +229,31 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory, BlurredBackgroundColorProvider colorProvider) {
         setupGlass(factory, colorProvider, false);
+    }
+
+    public void setSharedIslandEnabled(boolean enabled) {
+        if (sharedIslandEnabled != enabled) {
+            sharedIslandEnabled = enabled;
+            invalidate();
+        }
+    }
+
+    public void setSharedIslandInvalidator(Runnable invalidator) {
+        sharedIslandInvalidator = invalidator;
+    }
+
+    public boolean isSharedIslandEnabled() {
+        return sharedIslandEnabled;
+    }
+
+    public int getSharedGlassTop() {
+        final int s = dp(46);
+        final int p = dp(6);
+        return getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
+    }
+
+    public int getSharedGlassBottom() {
+        return getSharedGlassTop() + dp(46) + dp(12);
     }
 
     public void setupGlass(BlurredBackgroundDrawableViewFactory factory,
@@ -2075,7 +2102,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (chatAvatarContainer != null && glassMode) {
+        if (chatAvatarContainer != null && glassMode && !sharedIslandEnabled) {
             if (ev.getAction() == MotionEvent.ACTION_DOWN) {
                 final int x = (int) ev.getX();
                 final int y = (int) ev.getY();
@@ -2507,7 +2534,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         final int t = getHeight() - extraHeight - (getCurrentActionBarHeight() + s) / 2 - p;
         final int b = t + s + p * 2;
 
-        if (glassDrawable != null && !glassOnlyBack && drawGlassTitle) {
+        if (!sharedIslandEnabled && glassDrawable != null && !glassOnlyBack && drawGlassTitle) {
             if (centerTitleAndGlass && titleTextView[0] != null && titleTextView[0].getVisibility() == View.VISIBLE) {
                 int titleWidth = (int) Math.ceil(titleTextView[0].getTextWidth()) + p * 2 + dp(48);
                 int titleLeft = (getWidth() - titleWidth) / 2 + Math.round(titleTextView[0].getTranslationX());
@@ -2545,11 +2572,11 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 }
             }
         }
-        if (glassDrawableBack != null && hasBackButton) {
+        if (!sharedIslandEnabled && glassDrawableBack != null && hasBackButton) {
             glassDrawableBack.setBounds(0, t, s + p * 2, b);
             glassDrawableBack.draw(canvas);
         }
-        if (glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
+        if (!sharedIslandEnabled && glassDrawableMenu != null && menuWidth > 0 && !glassOnlyBack && !doNotDrawGlassMenu && !isMenuPillInOverlay()) {
             glassDrawableMenu.setBounds(getWidth() - Math.max(s, menuWidth) - p * 2, t, getWidth(), b);
             glassDrawableMenu.setAlpha(hasForcedMenuWidth ? 255 : (int) (255 * animatorHasMenuItems.getFloatValue()));
             glassDrawableMenu.draw(canvas);

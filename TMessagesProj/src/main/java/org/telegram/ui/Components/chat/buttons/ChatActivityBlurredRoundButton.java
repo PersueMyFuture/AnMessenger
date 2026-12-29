@@ -59,7 +59,9 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
 
     @Override
     public void draw(@NonNull Canvas canvas) {
-        backgroundDrawable.draw(canvas);
+        if (drawBackground && backgroundDrawable != null) {
+            backgroundDrawable.draw(canvas);
+        }
         super.draw(canvas);
     }
 
@@ -124,6 +126,14 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
     }
 
     private BlurredBackgroundDrawable backgroundDrawable;
+    private boolean drawBackground = true;
+
+    public void setDrawBackground(boolean draw) {
+        if (drawBackground != draw) {
+            drawBackground = draw;
+            invalidate();
+        }
+    }
     public void setBlurredBackgroundDrawable(BlurredBackgroundDrawable drawable) {
         backgroundDrawable = drawable;
         backgroundDrawable.setPadding(dp(CLICK_ZONE_MARGIN));

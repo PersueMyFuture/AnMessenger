@@ -28,6 +28,7 @@ public class ChatActivityTopPanelLayout extends AnimatedLinearLayout {
     }
 
     BlurredBackgroundDrawable backgroundDrawable;
+    private boolean backgroundEnabled = true;
 
     public void setBlurredBackground(BlurredBackgroundDrawable background) {
         backgroundDrawable = background;
@@ -57,6 +58,21 @@ public class ChatActivityTopPanelLayout extends AnimatedLinearLayout {
     public boolean dispatchTouchEvent(MotionEvent ev) {
         return super.dispatchTouchEvent(ev)
                 || ev.getAction() == MotionEvent.ACTION_DOWN && backgroundDrawable != null && backgroundDrawable.getBounds().contains((int) ev.getX(), (int) ev.getY());
+    }
+
+    public void setBackgroundEnabled(boolean enabled) {
+        if (backgroundEnabled != enabled) {
+            backgroundEnabled = enabled;
+            invalidate();
+        }
+    }
+
+    public float getBackgroundBottom() {
+        return getPaddingTop() + getPaddingBottom() + getMetadata().getTotalHeight();
+    }
+
+    public float getBackgroundVisibility() {
+        return getMetadata().getTotalVisibility();
     }
 
     private final Path clipPath = new Path();
@@ -106,7 +122,7 @@ public class ChatActivityTopPanelLayout extends AnimatedLinearLayout {
     protected void dispatchDraw(@NonNull Canvas canvas) {
         if (getMetadata().getTotalVisibility() == 0) return;
 
-        if (backgroundDrawable != null) {
+        if (backgroundDrawable != null && backgroundEnabled) {
             backgroundDrawable.draw(canvas);
         }
 

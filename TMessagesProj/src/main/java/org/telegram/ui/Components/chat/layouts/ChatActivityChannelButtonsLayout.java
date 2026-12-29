@@ -92,6 +92,9 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
     /** also called on every theme update (Theme.Colorable) */
     @Override
     public void updateColors() {
+        if (sharedIslandDrawable != null) {
+            sharedIslandDrawable.updateColors();
+        }
         for (ButtonHolder holder : buttonHolders) {
             if (holder != null && holder.button != null) {
                 holder.button.updateColors();
@@ -130,6 +133,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 48
             );
 
+            button.setDrawBackground(!sharedIsland);
             if (buttonId == BUTTON_GIFT) {
                 button.setContentDescription(getString(R.string.ProfileActionsGift));
             } else if (buttonId == BUTTON_DIRECT) {
@@ -167,11 +171,30 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
     }
 
     private BlurredBackgroundDrawable containerDrawable;
+    private boolean sharedIsland;
+    private BlurredBackgroundDrawable sharedIslandDrawable;
     public void setupDrawableForContainer() {
         containerDrawable = blurredBackgroundDrawableViewFactory.create(this)
             .setColorProvider(colorProvider)
             .setRadius(dp(22))
             .setPadding(dp(6));
+    }
+
+    public void setSharedIsland(boolean enabled) {
+        if (sharedIsland == enabled) return;
+        sharedIsland = enabled;
+        if (enabled && sharedIslandDrawable == null) {
+            sharedIslandDrawable = blurredBackgroundDrawableViewFactory.create(this)
+                .setColorProvider(colorProvider)
+                .setRadius(dp(22))
+                .setPadding(dp(6));
+        }
+        for (ButtonHolder holder : buttonHolders) {
+            if (holder != null && holder.button != null) {
+                holder.button.setDrawBackground(!enabled);
+            }
+        }
+        invalidate();
     }
 
     public boolean isButtonVisible(final int buttonId) {
@@ -428,7 +451,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
 
     @Override
     protected boolean drawChild(@NonNull Canvas canvas, View child, long drawingTime) {
-        if (child == container && containerDrawable != null && !centerMenuVisible) {
+        if (!sharedIsland && child == container && containerDrawable != null && !centerMenuVisible) {
             tmpRect.set(
                 totalWidthLeft + dp(1), 0,
                 getMeasuredWidth() - dp(1) - totalWidthRight,
@@ -455,6 +478,13 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             backgroundAccentPaint.setColor(accentColor);
             backgroundAccentPaint.setAlpha(accentAlpha);
             canvas.drawRoundRect(tmpRect, dp(19), dp(19), backgroundAccentPaint);
+        }
+
+        if (sharedIsland && sharedIslandDrawable != null && !centerMenuVisible) {
+            tmpRect.set(dp(1), 0, getMeasuredWidth() - dp(1), getMeasuredHeight());
+            tmpRect.round(AndroidUtilities.rectTmp2);
+            sharedIslandDrawable.setBounds(AndroidUtilities.rectTmp2);
+            sharedIslandDrawable.draw(canvas);
         }
 
         super.dispatchDraw(canvas);

@@ -519,6 +519,8 @@ public class ChatActivity extends BaseFragment implements
     private HintView2 guestBotHintView;
     private HintView2 bottomSuggestHintView;
     private ChatActivityTopPanelLayout topPanelLayout;
+    private BlurredBackgroundDrawable chatSharedIslandDrawable;
+    private boolean chatSharedIslandDrawn;
 
     private boolean ignoreItemAnimation;
     private ChatActivityChannelButtonsLayout bottomChannelButtonsLayout;
@@ -4320,6 +4322,9 @@ public class ChatActivity extends BaseFragment implements
             invalidateMessagesVisiblePart();
             checkUi_messagesSearchListPadding();
             checkUi_topFade();
+            if (chatSharedIslandDrawable != null && contentView != null) {
+                contentView.invalidate();
+            }
         });
         if (avatarContainer != null) {
             avatarContainer.onDestroy();
@@ -4779,6 +4784,15 @@ public class ChatActivity extends BaseFragment implements
             glassBackgroundDrawableFactory,
             BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate),
             ChatObject.isForum(currentChat));
+        final boolean sharedChatIsland = OtherFeatures.isChatSharedIslandEnabled();
+        actionBar.setSharedIslandEnabled(sharedChatIsland);
+        if (sharedChatIsland) {
+            actionBar.setSharedIslandInvalidator(contentView::invalidate);
+            chatSharedIslandDrawable = glassBackgroundDrawableFactory.create(contentView)
+                .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate))
+                .setRadius(dp(23))
+                .setPadding(dp(6));
+        }
         setupHeaderMenuOverlay(parentView);
 
         if (chatMode == MODE_PINNED) {
@@ -8755,6 +8769,7 @@ public class ChatActivity extends BaseFragment implements
         };
         bottomChannelButtonsLayout.setVisibility(View.INVISIBLE);
         bottomChannelButtonsLayout.setClipChildren(false);
+        bottomChannelButtonsLayout.setSharedIsland(sharedChatIsland);
         bottomChannelButtonsLayout.setAccentColor(getThemedColor(Theme.key_featuredStickers_addButton));
         bottomChannelButtonsLayout.setButtonOnClickListener(ChatActivityChannelButtonsLayout.BUTTON_SEARCH, v -> {
             openSearchWithText(isSupportedTags() ? "" : null);
@@ -9367,6 +9382,7 @@ public class ChatActivity extends BaseFragment implements
             .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate))
             .setRadius(dp(18))
             .setPadding(dp(7)));
+        topPanelLayout.setBackgroundEnabled(!sharedChatIsland);
 
         if (chatMode == MODE_SEARCH) {
             animatorSearchResultAsListVisibility.setValue(true, false);
@@ -19256,7 +19272,26 @@ public class ChatActivity extends BaseFragment implements
             return result;
         }
 
+        private void drawSharedChatIsland(Canvas canvas) {
+            if (chatSharedIslandDrawable == null || actionBar == null || actionBar.getVisibility() != View.VISIBLE) {
+                return;
+            }
+            final int top = actionBar.getTop() + Math.round(actionBar.getTranslationY()) + actionBar.getSharedGlassTop();
+            int bottom = actionBar.getTop() + Math.round(actionBar.getTranslationY()) + actionBar.getSharedGlassBottom();
+            if (topPanelLayout != null && topPanelLayout.getVisibility() == View.VISIBLE && topPanelLayout.getBackgroundVisibility() > 0.01f) {
+                bottom = Math.max(bottom, topPanelLayout.getTop() + Math.round(topPanelLayout.getTranslationY()) + (int) Math.ceil(topPanelLayout.getBackgroundBottom()));
+            }
+            if (bottom > top) {
+                chatSharedIslandDrawable.setBounds(0, top, getWidth(), bottom);
+                chatSharedIslandDrawable.draw(canvas);
+            }
+        }
+
         private boolean drawChildUnpushed(Canvas canvas, View child, long drawingTime) {
+            if (chatSharedIslandDrawable != null && !chatSharedIslandDrawn && (child == actionBar || child == topPanelLayout)) {
+                drawSharedChatIsland(canvas);
+                chatSharedIslandDrawn = true;
+            }
             if ((scrimView != null || messageEnterTransitionContainer.isRunning()) && (child == sideControlsButtonsLayout || child == floatingDateView || child == floatingTopicSeparator || child == fireworksOverlay || child == quickShareSelectorOverlay || child == gifHintTextView || child == emojiHintTextView || child == undoView || child == topUndoView)) {
                 return false;
             }
@@ -19417,6 +19452,7 @@ public class ChatActivity extends BaseFragment implements
 
         @Override
         protected void dispatchDraw(Canvas canvas) {
+            chatSharedIslandDrawn = false;
             chatActivityEnterView.checkAnimation();
             updateChatListViewTopPadding();
             if (invalidateMessagesVisiblePart || (chatListItemAnimator != null && chatListItemAnimator.isRunning())) {

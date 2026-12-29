@@ -24333,6 +24333,10 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    public void showForwardSendErrorDialog(final MessageObject object, String rawReason) {
+        showSendErrorDialog(object, rawReason);
+    }
+
     private void showSendErrorDialog(final MessageObject object, String rawReason) {
         if (getParentActivity() == null || (sendErrorDialog != null && sendErrorDialog.isShowing())) {
             return;
@@ -24445,11 +24449,13 @@ public class ChatActivity extends BaseFragment implements
         if (object == null || getParentActivity() == null) {
             return;
         }
-        AlertsCreator.ensurePaidMessageConfirmation(currentAccount, getDialogId(), 1, payStars -> {
+        AlertsCreator.ensurePaidMessageConfirmation(currentAccount, object.getDialogId(), 1, payStars -> {
             if (getSendMessagesHelper().retrySendMessage(object, false, payStars)) {
-                updateVisibleRows();
-                if (chatMode == 0) {
-                    moveScrollToLastMessage(false);
+                if (object.getDialogId() == getDialogId()) {
+                    updateVisibleRows();
+                    if (chatMode == 0) {
+                        moveScrollToLastMessage(false);
+                    }
                 }
             }
         });

@@ -11041,7 +11041,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     pressedSideButton != SIDE_BUTTON_SPONSORED_MORE
                 ) {
                     final boolean suppressQuickShare = OtherFeatures.isHideChannelForwardQuickShareEnabled()
-                            && ChatObject.isChannelAndNotMegaGroup(currentMessageObject.getChatId(), currentAccount);
+                            && (ChatObject.isChannelAndNotMegaGroup(currentMessageObject.getChatId(), currentAccount)
+                                || OtherFeatures.isShowAllForwardArrowEnabled());
                     if (!suppressQuickShare) {
                         delegate.didQuickShareStart(this, lastTouchX, lastTouchY);
                         inQuickShareMode = true;

@@ -2968,7 +2968,17 @@ public class SendMessagesHelper extends BaseController implements NotificationCe
                                     AndroidUtilities.runOnUIThread(onForwarded);
                                 }
                             } else {
-                                AndroidUtilities.runOnUIThread(() -> AlertsCreator.processError(currentAccount, error, null, req));
+                                final String errorText = error != null ? error.text : null;
+                                AndroidUtilities.runOnUIThread(() -> {
+                                    if (OtherFeatures.isSendErrorDialogEnabled()) {
+                                        BaseFragment lastFragment = LaunchActivity.getSafeLastFragment();
+                                        if (lastFragment instanceof ChatActivity && !newMsgArr.isEmpty()) {
+                                            ((ChatActivity) lastFragment).showForwardSendErrorDialog(newMsgArr.get(0), errorText);
+                                            return;
+                                        }
+                                    }
+                                    AlertsCreator.processError(currentAccount, error, null, req);
+                                });
                             }
                             for (int a1 = 0; a1 < newMsgObjArr.size(); a1++) {
                                 final TLRPC.Message newMsgObj1 = newMsgObjArr.get(a1);

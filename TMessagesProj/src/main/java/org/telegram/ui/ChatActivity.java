@@ -34195,6 +34195,18 @@ public class ChatActivity extends BaseFragment implements
                     }
                     popupLayout.addView(cell);
                     final int i = a;
+                    if (option == OPTION_FORWARD) {
+                        String interfaceName = OtherFeatures.isForwardMenuHalfScreenEnabled() ? "半屏弹窗" : "全屏列表";
+                        cell.setTextAndIcon(items.get(a) + "（" + interfaceName + "）", icons.get(a));
+                        cell.setOnLongClickListener(v1 -> {
+                            if (selectedObject == null || i >= options.size() || getParentActivity() == null) {
+                                return true;
+                            }
+                            temporaryForwardMenuSwitched = true;
+                            processSelectedOption(OPTION_FORWARD);
+                            return true;
+                        });
+                    }
                     cell.setOnClickListener(v1 -> {
                         if (selectedObject == null || i >= options.size()) {
                             return;
@@ -35646,10 +35658,14 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    private boolean temporaryForwardMenuSwitched;
+
     private void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
         }
+        final boolean forceOppositeForwardInterface = temporaryForwardMenuSwitched;
+        temporaryForwardMenuSwitched = false;
         boolean preserveDim = false;
         switch (option) {
             case OPTION_RETRY: {
@@ -35696,7 +35712,11 @@ public class ChatActivity extends BaseFragment implements
                     selectedObjectGroup = null;
                     return;
                 }
-                if (OtherFeatures.isForwardMenuHalfScreenEnabled()) {
+                boolean useHalfScreen = OtherFeatures.isForwardMenuHalfScreenEnabled();
+                if (forceOppositeForwardInterface) {
+                    useHalfScreen = !useHalfScreen;
+                }
+                if (useHalfScreen) {
                     openForwardSheet(selectedObject, selectedObjectGroup);
                 } else {
                     openForwardForMessage(selectedObject, selectedObjectGroup);
@@ -41672,6 +41692,24 @@ public class ChatActivity extends BaseFragment implements
             }
 
             quickShareSelectorOverlay.open(cell);
+        }
+
+        @Override
+        public void didForwardArrowLongPress(ChatMessageCell cell) {
+            if (getParentActivity() == null || cell == null) {
+                return;
+            }
+            MessageObject messageObject = cell.getMessageObject();
+            if (messageObject == null) {
+                return;
+            }
+            MessageObject.GroupedMessages group = cell.getCurrentMessagesGroup();
+            boolean useFullScreen = !OtherFeatures.isForwardArrowFullScreenEnabled();
+            if (useFullScreen) {
+                openForwardForMessage(messageObject, group);
+            } else {
+                openForwardSheet(messageObject, group);
+            }
         }
 
         @Override

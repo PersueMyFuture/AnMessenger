@@ -687,6 +687,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         default void didQuickShareStart(ChatMessageCell cell, float x, float y) {
         }
 
+        default void didForwardArrowLongPress(ChatMessageCell cell) {
+        }
+
         default void didQuickShareMove(ChatMessageCell cell, float x, float y) {
         }
 
@@ -11046,6 +11049,8 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     if (!suppressQuickShare) {
                         delegate.didQuickShareStart(this, lastTouchX, lastTouchY);
                         inQuickShareMode = true;
+                    } else {
+                        delegate.didForwardArrowLongPress(this);
                     }
                     sideButtonPressed = false;
                     pressedSideButton = 0;

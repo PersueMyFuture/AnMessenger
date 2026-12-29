@@ -285,15 +285,21 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
-        if (drawInputBackground)
+        if (drawInputBackground && org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
+            final int top = tmpRect.top;
+            canvas.drawRect(0, top, getMeasuredWidth(), getMeasuredHeight(), Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
+            canvas.drawRect(0, top, getMeasuredWidth(), top + Math.max(1, dp(1)), Theme.fillingPaint(0x33000000));
+            canvas.drawRect(0, top - dp(1), getMeasuredWidth(), top, Theme.fillingPaint(0x12000000));
+        } else if (drawInputBackground) {
             blurredBackgroundDrawable.draw(canvas);
-        if (dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
+        }
+        if (dictationDrawer != null && drawInputBackground && !org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) { // [DICTATION] glow above the island's glass, under its content
             dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }
-        if (voiceRimDrawer != null && drawInputBackground) { // [VOICE-RIM-WAVES] the same slot: above the glass, under the content
+        if (voiceRimDrawer != null && drawInputBackground && !org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) { // [VOICE-RIM-WAVES] the same slot: above the glass, under the content
             voiceRimDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }
-        if (aiGlowDrawer != null && drawInputBackground) { // [AI-ALWAYS]
+        if (aiGlowDrawer != null && drawInputBackground && !org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) { // [AI-ALWAYS]
             aiGlowDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }
 

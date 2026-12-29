@@ -8463,6 +8463,11 @@ public class ChatActivity extends BaseFragment implements
         checkSendButtonBlockedByTyping(false);
 
         chatInputBubbleContainer.addView(chatActivityEnterView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.LEFT | Gravity.BOTTOM, 7, 0, 7, 0));
+        if (OtherFeatures.isChatSharedIslandEnabled()) {
+            ViewGroup.MarginLayoutParams enterLp = (ViewGroup.MarginLayoutParams) chatActivityEnterView.getLayoutParams();
+            enterLp.leftMargin = enterLp.rightMargin = 0;
+            chatActivityEnterView.setLayoutParams(enterLp);
+        }
 
         int chatListIndex = contentView.indexOfChild(chatListView);
         chatListIndex = chatListIndex < 0 ? contentView.getChildCount() : (chatListIndex + 1);
@@ -8749,6 +8754,11 @@ public class ChatActivity extends BaseFragment implements
         bottomOverlay.setFocusableInTouchMode(true);
         bottomOverlay.setClickable(true);
         chatInputBubbleContainer.addView(bottomOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM, 7, 0, 7, 0));
+        if (OtherFeatures.isChatSharedIslandEnabled()) {
+            ViewGroup.MarginLayoutParams overlayLp = (ViewGroup.MarginLayoutParams) bottomOverlay.getLayoutParams();
+            overlayLp.leftMargin = overlayLp.rightMargin = 0;
+            bottomOverlay.setLayoutParams(overlayLp);
+        }
 
         bottomOverlayText = new TextView(context);
         bottomOverlayText.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
@@ -19283,7 +19293,10 @@ public class ChatActivity extends BaseFragment implements
             }
             if (bottom > 0) {
                 canvas.drawRect(0, 0, getWidth(), bottom, Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
-                canvas.drawRect(0, bottom - Math.max(1, dp(1)), getWidth(), bottom, Theme.fillingPaint(Theme.getColor(Theme.key_divider)));
+                canvas.drawRect(0, bottom - Math.max(1, dp(1)), getWidth(), bottom, Theme.fillingPaint(0x33000000));
+                canvas.drawRect(0, bottom, getWidth(), bottom + dp(1), Theme.fillingPaint(0x22000000));
+                canvas.drawRect(0, bottom + dp(1), getWidth(), bottom + dp(2), Theme.fillingPaint(0x12000000));
+                canvas.drawRect(0, bottom + dp(2), getWidth(), bottom + dp(3), Theme.fillingPaint(0x08000000));
             }
         }
 
@@ -49624,7 +49637,11 @@ public class ChatActivity extends BaseFragment implements
                 * (1f - animatorSearchResultAsListVisibility.getFloatValue())
                 * (1f - getHashtagTabsShownT());
 
-            topPanelLayout.setPadding(dp(7) + (int) sideMenu, dp(7), dp(7), dp(7));
+            if (OtherFeatures.isChatSharedIslandEnabled()) {
+                topPanelLayout.setPadding(0, 0, 0, 0);
+            } else {
+                topPanelLayout.setPadding(dp(7) + (int) sideMenu, dp(7), dp(7), dp(7));
+            }
         }
     }
 

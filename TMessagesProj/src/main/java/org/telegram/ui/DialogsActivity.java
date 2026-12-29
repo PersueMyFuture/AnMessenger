@@ -2884,6 +2884,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (viewHolder != null && viewHolder.itemView instanceof DialogCell) {
                 ((DialogCell) viewHolder.itemView).swipeCanceled = false;
             }
+            if (viewHolder == null && actionState == ItemTouchHelper.ACTION_STATE_IDLE) {
+                savePinnedDialogsOrder();
+            }
             super.onSelectedChanged(viewHolder, actionState);
         }
 
@@ -9423,6 +9426,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         animatorSet.start();
     }
 
+    private void savePinnedDialogsOrder() {
+        if (!movingDialogFilters.isEmpty()) {
+            for (int a = 0, N = movingDialogFilters.size(); a < N; a++) {
+                MessagesController.DialogFilter filter = movingDialogFilters.get(a);
+                FilterCreateActivity.saveFilterToServer(filter, filter.flags, filter.name, filter.entities, filter.title_noanimate, filter.color, filter.alwaysShow, filter.neverShow, filter.pinnedDialogs, false, false, true, true, false, DialogsActivity.this, null);
+            }
+            movingDialogFilters.clear();
+        }
+        if (movingWas) {
+            getMessagesController().reorderPinnedDialogs(folderId, null, 0);
+            movingWas = false;
+        }
+    }
+
     private void hideActionMode(boolean animateCheck) {
         actionBar.hideActionMode();
         selectedDialogs.clear();
@@ -9490,17 +9507,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionBarColorAnimator.setDuration(200);
         actionBarColorAnimator.start();
         allowMoving = false;
-        if (!movingDialogFilters.isEmpty()) {
-            for (int a = 0, N = movingDialogFilters.size(); a < N; a++) {
-                MessagesController.DialogFilter filter = movingDialogFilters.get(a);
-                FilterCreateActivity.saveFilterToServer(filter, filter.flags, filter.name, filter.entities, filter.title_noanimate, filter.color, filter.alwaysShow, filter.neverShow, filter.pinnedDialogs, false, false, true, true, false, DialogsActivity.this, null);
-            }
-            movingDialogFilters.clear();
-        }
-        if (movingWas) {
-            getMessagesController().reorderPinnedDialogs(folderId, null, 0);
-            movingWas = false;
-        }
+        savePinnedDialogsOrder();
         updateCounters(true);
         if (viewPages != null) {
             for (int a = 0; a < viewPages.length; a++) {

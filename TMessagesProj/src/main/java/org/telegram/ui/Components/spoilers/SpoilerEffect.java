@@ -44,10 +44,8 @@ import org.telegram.messenger.Utilities;
 import org.telegram.messenger.utils.Choreographer60FpsContent;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.CachedStaticLayout;
-import org.telegram.ui.Cells.BaseCell;
 import org.telegram.ui.Components.Easings;
 import org.telegram.ui.Components.QuoteSpan;
-import org.telegram.ui.Components.SizeNotifierFrameLayout;
 import org.telegram.ui.Components.TextStyleSpan;
 
 import java.util.ArrayList;
@@ -55,7 +53,6 @@ import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Stack;
-import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicReference;
 
 public class SpoilerEffect extends Drawable {
@@ -518,8 +515,6 @@ public class SpoilerEffect extends Drawable {
             View v = mParent;
             if (v.getParent() != null && invalidateParent) {
                 ((View) v.getParent()).invalidate();
-            } else if (v instanceof BaseCell) {
-                ((BaseCell) v).invalidateLite();
             } else if (v != null) {
                 v.invalidate();
             }
@@ -738,39 +733,6 @@ public class SpoilerEffect extends Drawable {
         canvas.clipPath(tempPath, Region.Op.DIFFERENCE);
     }
 
-    private static WeakHashMap<Layout, ArrayList<RectF>> lazyLayoutLines;
-    public static void layoutDrawMaybe(Layout layout, Canvas canvas) {
-        if (canvas instanceof SizeNotifierFrameLayout.SimplerCanvas) {
-            final int wasAlpha = layout.getPaint().getAlpha();
-            layout.getPaint().setAlpha((int) (wasAlpha * .4f));
-            if (lazyLayoutLines == null) {
-                lazyLayoutLines = new WeakHashMap<>();
-            }
-            ArrayList<RectF> linesRect = lazyLayoutLines.get(layout);
-            if (linesRect == null) {
-                linesRect = new ArrayList<>();
-                final int lineCount = layout.getLineCount();
-                for (int i = 0; i < lineCount; ++i) {
-                    linesRect.add(new RectF(
-                        layout.getLineLeft(i),
-                        layout.getLineTop(i),
-                        layout.getLineRight(i),
-                        layout.getLineBottom(i)
-                    ));
-                }
-                lazyLayoutLines.put(layout, linesRect);
-            }
-            if (linesRect != null) {
-                for (int i = 0; i < linesRect.size(); ++i) {
-                    canvas.drawRect(linesRect.get(i), layout.getPaint());
-                }
-            }
-            layout.getPaint().setAlpha(wasAlpha);
-        } else {
-            layout.draw(canvas);
-        }
-    }
-
     /**
      * Optimized version of text layout double-render
      *
@@ -789,7 +751,7 @@ public class SpoilerEffect extends Drawable {
     @MainThread
     public static void renderWithRipple(View v, boolean invalidateSpoilersParent, int spoilersColor, int verticalOffset, AtomicReference<Layout> patchedLayoutRef, int patchedLayoutType, Layout textLayout, List<SpoilerEffect> spoilers, Canvas canvas, boolean useParentWidth) {
         if (spoilers == null || spoilers.isEmpty()) {
-            layoutDrawMaybe(textLayout, canvas);
+            textLayout.draw(canvas);
             return;
         }
         Layout pl = patchedLayoutRef.get();
@@ -845,7 +807,7 @@ public class SpoilerEffect extends Drawable {
             pl.draw(canvas);
             canvas.restore();
         } else {
-            layoutDrawMaybe(textLayout, canvas);
+            textLayout.draw(canvas);
         }
 
         if (!spoilers.isEmpty()) {
@@ -863,7 +825,7 @@ public class SpoilerEffect extends Drawable {
                 }
                 canvas.clipPath(tempPath);
                 canvas.translate(0, -v.getPaddingTop());
-                layoutDrawMaybe(textLayout, canvas);
+                textLayout.draw(canvas);
                 canvas.restore();
             }
 

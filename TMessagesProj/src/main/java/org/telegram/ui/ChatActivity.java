@@ -6688,8 +6688,8 @@ public class ChatActivity extends BaseFragment implements
                         }
                         imageReceiver.draw(canvas);
                         if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled()) {
-                            final org.telegram.tgnet.TLGen_User dotUser = MessagesController.getInstance(currentAccount).getUser(message.getFromChatId());
-                            if (dotUser != null && dotUser.status instanceof org.telegram.tgnet.TLGen_UserStatus_userStatusOnline
+                            final org.telegram.tlgen.TLGen_User dotUser = MessagesController.getInstance(currentAccount).getUser(message.getFromChatId());
+                            if (dotUser != null && dotUser.status instanceof org.telegram.tlgen.TLGen_UserStatus_userStatusOnline
                                     && dotUser.status.expires > getConnectionsManager().getCurrentTime()) {
                                 org.telegram.messenger.OtherFeatures.drawOnlineDot(canvas,
                                         imageReceiver.getImageX() + imageReceiver.getImageWidth() * 0.78f,

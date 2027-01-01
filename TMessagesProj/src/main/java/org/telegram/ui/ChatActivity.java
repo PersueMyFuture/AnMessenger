@@ -8506,9 +8506,10 @@ public class ChatActivity extends BaseFragment implements
             updateSelectedMessageReactions();
         });
         bottomViewsVisibilityController.setViewVisible(MESSAGE_ACTION_CONTAINER, false, false);
-        actionsButtonsLayout.setPadding(0, dp(56), 0, 0);
+        final boolean sharedActionsBar = OtherFeatures.isChatSharedIslandEnabled();
+        actionsButtonsLayout.setPadding(0, sharedActionsBar ? 0 : dp(56), 0, 0);
         actionsButtonsLayout.setClipToPadding(false);
-        chatInputBubbleContainer.addView(actionsButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 106, Gravity.BOTTOM));
+        chatInputBubbleContainer.addView(actionsButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, sharedActionsBar ? 56 : 106, Gravity.BOTTOM));
         chatActivityEnterView.setSuggestionButtonVisible(ChatObject.isMonoForum(currentChat), false);
 
         chatActivityEnterTopView = new ChatActivityEnterTopView(context) {
@@ -13013,20 +13014,22 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void checkUi_topPanelPositions() {
+        final boolean sharedIslandPos = OtherFeatures.isChatSharedIslandEnabled();
+        final int topPadPos = sharedIslandPos ? 0 : 7;
         float ty = contentPanTranslation;
 
         if (actionBarSearchTags != null) {
             actionBarSearchTags.setTranslationY(ty);
-            ty += dp(28 + 7) * actionBarSearchTags.shownT;
+            ty += dp(28 + topPadPos) * actionBarSearchTags.shownT;
         }
 
         if (hashtagSearchTabs != null) {
             hashtagSearchTabs.setTranslationY(ty);
         }
-        ty += dp(36 + 7) * getHashtagTabsShownT();
+        ty += dp(36 + topPadPos) * getHashtagTabsShownT();
 
         if (topicsTabs != null) {
-            topicsTabs.setSideMenuBackgroundMarginTop(ty   + getTopPanelHeightWithPadding(dp(7)) * getHashtagTabsShownT());
+            topicsTabs.setSideMenuBackgroundMarginTop(ty   + getTopPanelHeightWithPadding(sharedIslandPos ? 0 : dp(7)) * getHashtagTabsShownT());
             ty += getTopicTabsSideSize(TopicsTabsView.Position.TOP) * FBool.or(
                 FBool.not(animatorSearchResultAsListVisibility.getFloatValue()),
                 getHashtagTabsShownT()
@@ -18583,7 +18586,7 @@ public class ChatActivity extends BaseFragment implements
 
     public boolean isShouldHaveLightNavigationBarIcons() {
         if (OtherFeatures.isChatSharedIslandEnabled() && !inPreviewMode) {
-            return false;
+            return Theme.isCurrentThemeDark();
         }
         return shouldHaveLightNavigationBarIcons && (!windowInsetsStateHolder.inAppViewIsVisible() || themeDelegate != null && themeDelegate.isDark);
     }
@@ -28328,7 +28331,8 @@ public class ChatActivity extends BaseFragment implements
     // space above the opened post for pinned message + translate panels that appear after opening
     private int getNewsTopPanelsReserve() {
         // The pinned bar's room is already in the padding when the channel is known to have a pin (newsReservePinned).
-        return newsReservePinned ? dp(36 + 7 + 4) : dp(48 + 36 + 7 + 7 + 4);
+        final int sharedPad = OtherFeatures.isChatSharedIslandEnabled() ? 0 : 7;
+        return newsReservePinned ? dp(36 + sharedPad + 4) : dp(48 + 36 + sharedPad + sharedPad + 4);
     }
 
     private void releaseNewsAnchor() {
@@ -49587,18 +49591,20 @@ public class ChatActivity extends BaseFragment implements
         }
 
         float fadeHeight = 0;
+        final boolean sharedIslandFade = OtherFeatures.isChatSharedIslandEnabled();
+        final int topPadFade = sharedIslandFade ? 0 : 7;
         if (!isInsideContainer) {
             fadeHeight += actionBar.getMeasuredHeight();
-            fadeHeight += dp(7 - 6);
+            fadeHeight += sharedIslandFade ? 0 : dp(7 - 6);
         }
-        fadeHeight += getTopPanelHeightWithPadding(dp(7));
+        fadeHeight += getTopPanelHeightWithPadding(sharedIslandFade ? 0 : dp(7));
         if (topicsTabs != null) {
             fadeHeight += getTopicTabsSideSize(TopicsTabsView.Position.TOP);
         }
         if (actionBarSearchTags != null) {
-            fadeHeight += dp(28 + 7) * actionBarSearchTags.shownT;
+            fadeHeight += dp(28 + topPadFade) * actionBarSearchTags.shownT;
         }
-        fadeHeight += dp(36 + 7) * getHashtagTabsShownT();
+        fadeHeight += dp(36 + topPadFade) * getHashtagTabsShownT();
 
         chatActivityFadeView.setFadeZoneTop((int) fadeHeight);
     }
@@ -49608,10 +49614,11 @@ public class ChatActivity extends BaseFragment implements
             parentChatActivity.checkUi_messagesSearchListPadding();
         }
 
+        final int sharedTopPad = OtherFeatures.isChatSharedIslandEnabled() ? 0 : 7;
         final int top = AndroidUtilities.statusBarHeight + ActionBar.getCurrentActionBarHeight() + dp(2)
-            + ((int) getTopPanelHeightWithPadding(dp(7)))
-            + (actionBarSearchTags != null ? dp((28 + 7) * actionBarSearchTags.shownT) : 0)
-            + dp((36 + 7) * getHashtagTabsShownT());
+            + ((int) getTopPanelHeightWithPadding(sharedTopPad))
+            + (actionBarSearchTags != null ? dp((28 + sharedTopPad) * actionBarSearchTags.shownT) : 0)
+            + dp((36 + sharedTopPad) * getHashtagTabsShownT());
 
         final int bottom = (int) windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(60);
         if (messagesSearchListView != null) {

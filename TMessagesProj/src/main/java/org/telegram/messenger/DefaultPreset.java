@@ -7,7 +7,7 @@ import android.text.TextUtils;
 
 import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.tgnet.TLRPC;
-import org.telegram.tgnet.tl.TL_account;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.LaunchActivity;
@@ -168,13 +168,13 @@ public class DefaultPreset {
 
     private static void applyLanguage(final int account) {
         try {
-            TLRPC.TL_langpack_getLanguage req = new TLRPC.TL_langpack_getLanguage();
+            TLMethod_langpack_getLanguage req = new TLMethod_langpack_getLanguage();
             req.lang_code = LANG_PACK;
             req.lang_pack = "android";
             ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 try {
-                    if (!(response instanceof TLRPC.TL_langPackLanguage)) return;
-                    TLRPC.TL_langPackLanguage language = (TLRPC.TL_langPackLanguage) response;
+                    if (!(response instanceof TLGen_LangPackLanguage)) return;
+                    TLGen_LangPackLanguage language = (TLGen_LangPackLanguage) response;
                     language.lang_code = language.lang_code.replace('-', '_').toLowerCase();
                     language.plural_code = language.plural_code.replace('-', '_').toLowerCase();
                     if (language.base_lang_code != null) {
@@ -215,9 +215,9 @@ public class DefaultPreset {
 
     private static void applyTheme(final int account) {
         try {
-            TL_account.getTheme req = new TL_account.getTheme();
+            TLMethod_account_getTheme req = new TLMethod_account_getTheme();
             req.format = "android";
-            TLRPC.TL_inputThemeSlug inputThemeSlug = new TLRPC.TL_inputThemeSlug();
+            TLGen_InputTheme_inputThemeSlug inputThemeSlug = new TLGen_InputTheme_inputThemeSlug();
             inputThemeSlug.slug = THEME_SLUG;
             req.theme = inputThemeSlug;
             ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
@@ -225,12 +225,12 @@ public class DefaultPreset {
                     if (!(response instanceof TLRPC.TL_theme)) return;
                     TLRPC.TL_theme t = (TLRPC.TL_theme) response;
                     if (t.settings == null || t.settings.isEmpty()) return;
-                    TLRPC.ThemeSettings settings = t.settings.get(0);
+                    TLGen_ThemeSettings settings = t.settings.get(0);
                     if (settings == null) return;
                     String key = Theme.getBaseThemeKey(settings);
                     final Theme.ThemeInfo info = Theme.getTheme(key);
                     if (info == null) return;
-                    final TLRPC.TL_wallPaper wp = settings.wallpaper instanceof TLRPC.TL_wallPaper ? (TLRPC.TL_wallPaper) settings.wallpaper : null;
+                    final TLGen_WallPaper_wallPaper wp = settings.wallpaper instanceof TLGen_WallPaper_wallPaper ? (TLGen_WallPaper_wallPaper) settings.wallpaper : null;
                     final Runnable apply = () -> {
                         try {
                             Theme.ThemeAccent accent = info.createNewAccent(t, account);
@@ -266,14 +266,14 @@ public class DefaultPreset {
 
     private static void applyWallpaper(final int account) {
         try {
-            TL_account.getWallPaper req = new TL_account.getWallPaper();
-            TLRPC.TL_inputWallPaperSlug inputWallPaperSlug = new TLRPC.TL_inputWallPaperSlug();
+            TLMethod_account_getWallPaper req = new TLMethod_account_getWallPaper();
+            TLGen_InputWallPaper_inputWallPaperSlug inputWallPaperSlug = new TLGen_InputWallPaper_inputWallPaperSlug();
             inputWallPaperSlug.slug = WALLPAPER_SLUG;
             req.wallpaper = inputWallPaperSlug;
             ConnectionsManager.getInstance(account).sendRequest(req, (response, error) -> AndroidUtilities.runOnUIThread(() -> {
                 try {
-                    if (!(response instanceof TLRPC.TL_wallPaper)) return;
-                    final TLRPC.TL_wallPaper res = (TLRPC.TL_wallPaper) response;
+                    if (!(response instanceof TLGen_WallPaper_wallPaper)) return;
+                    final TLGen_WallPaper_wallPaper res = (TLGen_WallPaper_wallPaper) response;
                     if (res.document == null) return;
                     final File src = FileLoader.getInstance(account).getPathToAttach(res.document, true);
                     final Runnable apply = () -> {

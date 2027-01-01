@@ -925,7 +925,7 @@ public class CachedMediaLayout extends FrameLayout implements Theme.Colorable, N
             if (entity == null) return "other";
             if (entity.dialogId == UNKNOWN_CHATS_DIALOG_ID) return "other";
             if (entity.dialogId > 0) return "users";
-            TLRPC.Chat chat = parentFragment != null && parentFragment.getMessagesController() != null
+            TLGen_Chat chat = parentFragment != null && parentFragment.getMessagesController() != null
                     ? parentFragment.getMessagesController().getChat(-entity.dialogId) : null;
             if (chat != null && chat.broadcast) return "channels";
             return "groups";

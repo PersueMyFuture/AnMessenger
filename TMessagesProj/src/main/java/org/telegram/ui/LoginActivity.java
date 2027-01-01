@@ -1736,7 +1736,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         onAuthSuccess(res);
     }
 
-    private void onAuthSuccess(TLGen_auth_Authorization_authorization res) {
+    void onAuthSuccess(TLGen_auth_Authorization_authorization res) {
         onAuthSuccess(res, false);
     }
 

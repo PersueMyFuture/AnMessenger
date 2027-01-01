@@ -576,7 +576,7 @@ public class AlertsCreator {
                         showSimpleToast(fragment, LocaleController.getString(R.string.MessageScheduledLimitReached));
                         break;
                     default:
-                        if (request instanceof TLRPC.TL_messages_forwardMessages && OtherFeatures.isSendErrorDialogEnabled()) {
+                        if (request instanceof TLMethod_messages_forwardMessages && OtherFeatures.isSendErrorDialogEnabled()) {
                             showSimpleAlert(fragment, LocaleController.getString(R.string.ErrorOccurred) + "\n" + error.text);
                         }
                         break;

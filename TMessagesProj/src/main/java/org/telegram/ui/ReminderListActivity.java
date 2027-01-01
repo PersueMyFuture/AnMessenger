@@ -31,6 +31,7 @@ import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -184,10 +185,10 @@ public class ReminderListActivity extends BaseFragment {
             final int account = object.optInt("a");
             final MessagesController controller = MessagesController.getInstance(account);
             if (dialogId > 0) {
-                final TLRPC.User user = controller.getUser(dialogId);
+                final TLGen_User user = controller.getUser(dialogId);
                 return user == null ? "私聊" : ContactsController.formatName(user.first_name, user.last_name);
             }
-            final TLRPC.Chat chat = controller.getChat(-dialogId);
+            final TLGen_Chat chat = controller.getChat(-dialogId);
             return chat == null ? "群组" : chat.title;
         } catch (Exception e) {
             return "聊天";

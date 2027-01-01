@@ -17240,7 +17240,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             return;
         }
         if (richDraftActive) {
-            final TL_iv.RichMessage rich = richDraftMessage;
+            final TLGen_RichMessage rich = richDraftMessage;
             if (rich == null) {
                 return;
             }
@@ -17259,7 +17259,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             if (TextUtils.isEmpty(fieldText)) {
                 return;
             }
-            final TL_iv.RichMessage rich = RichMessageConvert.fromCharSequence(parseFieldMarkdown(fieldText));
+            final TLGen_RichMessage rich = RichMessageConvert.fromCharSequence(parseFieldMarkdown(fieldText));
             if (rich == null) {
                 return;
             }

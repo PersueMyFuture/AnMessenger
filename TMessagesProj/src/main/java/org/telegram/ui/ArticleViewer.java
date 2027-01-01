@@ -155,7 +155,6 @@ import org.telegram.tgnet.TLObject;
 import org.telegram.tgnet.TLRPC;
 import org.telegram.tgnet.tl.TL_iv;
 import org.telegram.tgnet.tl.TL_keyboard;
-import org.telegram.tgnet.tl.TL_update;
 import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.ActionBarLayout;
@@ -13267,7 +13266,7 @@ public class ArticleViewer extends IArticleViewer implements NotificationCenter.
 
         private void didPressedButton(boolean animated) {
             if (currentPhotoObject == null) return;
-            boolean localFullTextPage = currentPage instanceof TLRPC.WebPage && ((TLRPC.WebPage) currentPage).cached_page != null && ((TLRPC.WebPage) currentPage).cached_page.local != null;
+            boolean localFullTextPage = currentPage instanceof TLGen_WebPage && ((TLGen_WebPage) currentPage).cached_page != null && ((TLGen_WebPage) currentPage).cached_page.local != null;
             if (buttonState == 0) {
                 radialProgress.setProgress(0, animated);
                 if (currentDocument != null) {

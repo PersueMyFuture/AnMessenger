@@ -1078,7 +1078,7 @@ public class ChatActionCell extends BaseCell implements NotificationCenter.Notif
             String colorKey = Theme.key_paint_chatActionText;
             if (currentMessageObject.drawServiceWithDefaultTypeface) {
                 colorKey = Theme.key_paint_chatActionText2;
-            } else if (isMessageActionSuggestedPostApproval() || currentMessageObject.type == MessageObject.TYPE_GIFT_OFFER_REJECTED || currentMessageObject.type == MessageObject.TYPE_SHARING_OFFER) {
+            } else if (currentMessageObject.messageOwner.action instanceof TLGen_MessageAction_messageActionSuggestedPostApproval || currentMessageObject.type == MessageObject.TYPE_GIFT_OFFER_REJECTED || currentMessageObject.type == MessageObject.TYPE_SHARING_OFFER) {
                 colorKey = Theme.key_paint_chatActionText3;
             }
             int color = ((android.text.TextPaint) getThemedPaint(colorKey)).getColor();

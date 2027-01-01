@@ -7416,19 +7416,19 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         if (chatId == 0) {
             return 0;
         }
-        TLRPC.Chat current = getMessagesController().getChat(chatId);
+        TLGen_Chat current = getMessagesController().getChat(chatId);
         if (current == null || !current.megagroup) {
             return 0;
         }
-        TLRPC.ChatFull chatFull = getMessagesController().getChatFull(chatId);
+        TLGen_ChatFull chatFull = getMessagesController().getChatFull(chatId);
         if (chatFull != null && chatFull.linked_chat_id != 0) {
             return chatFull.linked_chat_id;
         }
-        for (TLRPC.Chat c : getMessagesController().getChats().values()) {
+        for (TLGen_Chat c : getMessagesController().getChats().values()) {
             if (c == null || c.megagroup || c.id == chatId) {
                 continue;
             }
-            TLRPC.ChatFull cFull = getMessagesController().getChatFull(c.id);
+            TLGen_ChatFull cFull = getMessagesController().getChatFull(c.id);
             if (cFull != null && cFull.linked_chat_id == chatId) {
                 return c.id;
             }

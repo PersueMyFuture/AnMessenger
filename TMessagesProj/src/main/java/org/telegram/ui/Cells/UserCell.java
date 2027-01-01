@@ -174,9 +174,9 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 } else {
                     super.onDraw(canvas);
                 }
-                if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled() && currentObject instanceof org.telegram.tgnet.TLRPC.User) {
-                    org.telegram.tgnet.TLRPC.User dotUser = (org.telegram.tgnet.TLRPC.User) currentObject;
-                    if (dotUser.status instanceof org.telegram.tgnet.TLRPC.TL_userStatusOnline
+                if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled() && currentObject instanceof org.telegram.tgnet.TLGen_User) {
+                    org.telegram.tgnet.TLGen_User dotUser = (org.telegram.tgnet.TLGen_User) currentObject;
+                    if (dotUser.status instanceof org.telegram.tgnet.TLGen_UserStatus_userStatusOnline
                             && dotUser.status.expires > ConnectionsManager.getInstance(currentAccount).getCurrentTime()) {
                         org.telegram.messenger.OtherFeatures.drawOnlineDot(canvas, getMeasuredWidth() - AndroidUtilities.dp(8), getMeasuredHeight() - AndroidUtilities.dp(8));
                     }

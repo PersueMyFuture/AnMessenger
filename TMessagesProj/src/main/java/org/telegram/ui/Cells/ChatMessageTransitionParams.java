@@ -21,6 +21,7 @@ import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.messenger.R;
 import org.telegram.messenger.RichMessageLayout;
 import org.telegram.ui.ActionBar.Theme;
@@ -1039,7 +1040,7 @@ public class ChatMessageTransitionParams {
         boolean hasReadMax = false;
         int readMax = 0;
         if (dialogId < 0) {
-            TLRPC.Chat chat = mc.getChat(-dialogId);
+            TLGen_Chat chat = mc.getChat(-dialogId);
             if (chat != null && ChatObject.isChannel(chat) && !chat.megagroup) {
                 return true;
             }
@@ -1052,7 +1053,7 @@ public class ChatMessageTransitionParams {
             }
         }
         if (!hasReadMax) {
-            TLRPC.Dialog dialog = mc.getDialog(dialogId);
+            TLGen_Dialog dialog = mc.getDialog(dialogId);
             if (dialog != null) {
                 hasReadMax = true;
                 readMax = dialog.read_outbox_max_id;

@@ -943,14 +943,14 @@ public class TranslateController extends BaseController {
             originalButtonTexts.put(key, originals);
             loadingButtonTranslations.add(key);
         }
-        final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
+        final TLMethod_messages_translateText req = new TLMethod_messages_translateText();
         req.flags |= 2;
         req.text = texts;
         req.to_lang = normalizeLanguage(language);
         ConnectionsManager.getInstance(currentAccount).sendRequest(req, (res, err) -> {
             final java.util.ArrayList<String> translated = new java.util.ArrayList<>();
-            if (res instanceof TLRPC.TL_messages_translateResult) {
-                TLRPC.TL_messages_translateResult result = (TLRPC.TL_messages_translateResult) res;
+            if (res instanceof TLGen_messages_TranslatedText) {
+                TLGen_messages_TranslatedText result = (TLGen_messages_TranslatedText) res;
                 if (result.result != null) {
                     for (int i = 0; i < result.result.size(); i++) {
                         TLRPC.TL_textWithEntities te = result.result.get(i);

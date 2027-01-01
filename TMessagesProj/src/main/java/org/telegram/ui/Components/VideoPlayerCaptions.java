@@ -22,6 +22,7 @@ import org.telegram.tgnet.ConnectionsManager;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.Utilities;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.Paint.Views.EditTextOutline;
 import org.telegram.ui.Dictation.DictationAsr;
@@ -539,7 +540,7 @@ public class VideoPlayerCaptions {
         if (account < 0 || translationPending.contains(key)) return;
         translationPending.add(key);
         final int generation = translationGeneration;
-        final TLRPC.TL_messages_translateText req = new TLRPC.TL_messages_translateText();
+        final TLMethod_messages_translateText req = new TLMethod_messages_translateText();
         req.flags |= 2;
         final TLRPC.TL_textWithEntities text = new TLRPC.TL_textWithEntities();
         text.text = source;
@@ -547,8 +548,8 @@ public class VideoPlayerCaptions {
         req.to_lang = target;
         ConnectionsManager.getInstance(account).sendRequest(req, (res, err) -> {
             String translated = "";
-            if (res instanceof TLRPC.TL_messages_translateResult) {
-                final TLRPC.TL_messages_translateResult result = (TLRPC.TL_messages_translateResult) res;
+            if (res instanceof TLGen_messages_TranslatedText) {
+                final TLGen_messages_TranslatedText result = (TLGen_messages_TranslatedText) res;
                 if (result.result != null && !result.result.isEmpty() && result.result.get(0) != null && result.result.get(0).text != null) {
                     translated = result.result.get(0).text;
                 }

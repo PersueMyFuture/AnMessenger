@@ -17675,8 +17675,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
 
                     int pageBlocksCacheType = 1;
                     Object pageBlocksParent = pageBlocksAdapter.getParentObject(index);
-                    if (pageBlocksParent instanceof TLRPC.WebPage) {
-                        TLRPC.WebPage wp = (TLRPC.WebPage) pageBlocksParent;
+                    if (pageBlocksParent instanceof TLGen_WebPage) {
+                        TLGen_WebPage wp = (TLGen_WebPage) pageBlocksParent;
                         if (wp.cached_page != null && wp.cached_page.local != null) {
                             pageBlocksCacheType = 0;
                         }
@@ -17698,8 +17698,8 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
                         }
                         int pageBlocksCacheType = 1;
                         Object pageBlocksParent = pageBlocksAdapter.getParentObject(index);
-                        if (pageBlocksParent instanceof TLRPC.WebPage) {
-                            TLRPC.WebPage wp = (TLRPC.WebPage) pageBlocksParent;
+                        if (pageBlocksParent instanceof TLGen_WebPage) {
+                            TLGen_WebPage wp = (TLGen_WebPage) pageBlocksParent;
                             if (wp.cached_page != null && wp.cached_page.local != null) {
                                 pageBlocksCacheType = 0;
                             }
@@ -19931,7 +19931,7 @@ public class PhotoViewer implements NotificationCenter.NotificationCenterDelegat
             if (currentBotInlineResult.document != null) {
                 return MessageObject.isVideoDocument(currentBotInlineResult.document);
             }
-            if (currentBotInlineResult.content instanceof TLRPC.TL_webDocument) {
+            if (currentBotInlineResult.content instanceof TLGen_WebDocument_webDocument) {
                 return "video".equals(currentBotInlineResult.type);
             }
         }

@@ -19,6 +19,7 @@ import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.UserObject;
 import org.telegram.tgnet.TLRPC;
+import org.telegram.tlgen.*;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -149,13 +150,13 @@ public class DndWhitelistActivity extends BaseFragment {
     private CharSequence getDialogTitle(long dialogId) {
         MessagesController controller = MessagesController.getInstance(currentAccount);
         if (dialogId > 0) {
-            TLRPC.User user = controller.getUser(dialogId);
+            TLGen_User user = controller.getUser(dialogId);
             if (user != null) {
                 return UserObject.getUserName(user);
             }
             return "用户 " + dialogId;
         } else {
-            TLRPC.Chat chat = controller.getChat(-dialogId);
+            TLGen_Chat chat = controller.getChat(-dialogId);
             if (chat != null && !TextUtils.isEmpty(chat.title)) {
                 return chat.title;
             }

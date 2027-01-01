@@ -1775,7 +1775,7 @@ public class ChatActivity extends BaseFragment implements
                 ChatActionCell actionCell = (ChatActionCell) view;
                 MessageObject messageObject = actionCell.getMessageObject();
                 if (messageObject == null) return false;
-           if (messageObject.messageOwner.action instanceof TLRPC.TL_messageActionChatEditPhoto || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto) {
+           if (messageObject.messageOwner.action instanceof TLGen_MessageAction_messageActionChatEditPhoto || messageObject.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto) {
                     return false;
                 }
                 serviceSelectable = isServiceMessageSelectable(messageObject);
@@ -1828,9 +1828,9 @@ public class ChatActivity extends BaseFragment implements
     private boolean isServiceMessageSelectable(MessageObject message) {
         return message != null && message.messageOwner instanceof TLRPC.TL_messageService
                 && !message.isDateObject && message.getId() != 0 && message.messageOwner.action != null
-                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionEmpty)
-                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionHistoryClear)
-                && !(message.messageOwner.action instanceof TLRPC.TL_messageActionChatEditPhoto)
+                && !(message.messageOwner.action instanceof TLGen_MessageAction_messageActionEmpty)
+                && !(message.messageOwner.action instanceof TLGen_MessageAction_messageActionHistoryClear)
+                && !(message.messageOwner.action instanceof TLGen_MessageAction_messageActionChatEditPhoto)
                 && !(message.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto);
     }
 
@@ -2041,7 +2041,6 @@ public class ChatActivity extends BaseFragment implements
             if (!available) {
                 return false;
             }
-            final MessageObject messageObject = ChatCells.getPrimaryMessageObject(view);
             return messageObject != null && !messageObject.isDateObject && !messageObject.isSending() && messageObject.canSetReaction() && !messageObject.isEditing() && !actionBar.isActionModeShowed() && !isSecretChat() && !isInScheduleMode() && !messageObject.isSponsored();
         }
 
@@ -6689,8 +6688,8 @@ public class ChatActivity extends BaseFragment implements
                         }
                         imageReceiver.draw(canvas);
                         if (org.telegram.messenger.OtherFeatures.isOnlineDotEnabled()) {
-                            final org.telegram.tgnet.TLRPC.User dotUser = MessagesController.getInstance(currentAccount).getUser(message.getFromChatId());
-                            if (dotUser != null && dotUser.status instanceof org.telegram.tgnet.TLRPC.TL_userStatusOnline
+                            final org.telegram.tgnet.TLGen_User dotUser = MessagesController.getInstance(currentAccount).getUser(message.getFromChatId());
+                            if (dotUser != null && dotUser.status instanceof org.telegram.tgnet.TLGen_UserStatus_userStatusOnline
                                     && dotUser.status.expires > getConnectionsManager().getCurrentTime()) {
                                 org.telegram.messenger.OtherFeatures.drawOnlineDot(canvas,
                                         imageReceiver.getImageX() + imageReceiver.getImageWidth() * 0.78f,
@@ -24913,7 +24912,7 @@ public class ChatActivity extends BaseFragment implements
         if (object == null || object.messageOwner == null || object.messageOwner.fwd_from == null) {
             return null;
         }
-        TLRPC.MessageFwdHeader fwdFrom = object.messageOwner.fwd_from;
+        TLGen_MessageFwdHeader fwdFrom = object.messageOwner.fwd_from;
         long sourceDialogId = 0;
         int sourceMessageId = 0;
         if (fwdFrom.saved_from_peer != null) {
@@ -24929,13 +24928,13 @@ public class ChatActivity extends BaseFragment implements
         }
         MessagesController controller = MessagesController.getInstance(object.currentAccount);
         if (DialogObject.isUserDialog(sourceDialogId)) {
-            TLRPC.User user = controller.getUser(sourceDialogId);
+            TLGen_User user = controller.getUser(sourceDialogId);
             String username = user != null ? UserObject.getPublicUsername(user) : null;
             if (!TextUtils.isEmpty(username)) {
                 return "https://t.me/" + username + "/" + sourceMessageId;
             }
         } else {
-            TLRPC.Chat chat = controller.getChat(-sourceDialogId);
+            TLGen_Chat chat = controller.getChat(-sourceDialogId);
             if (chat == null) {
                 return null;
             }
@@ -40309,7 +40308,7 @@ public class ChatActivity extends BaseFragment implements
                         }
                         MessageObject actionMessage = cell.getMessageObject();
                         int position = chatListView.getChildAdapterPosition(cell);
-                        if (actionMessage == null || actionMessage.messageOwner == null || actionMessage.messageOwner.action instanceof TLRPC.TL_messageActionChatEditPhoto || actionMessage.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto) {
+                        if (actionMessage == null || actionMessage.messageOwner == null || actionMessage.messageOwner.action instanceof TLGen_MessageAction_messageActionChatEditPhoto || actionMessage.messageOwner.action instanceof TLRPC.TL_messageActionUserUpdatedPhoto) {
                             return false;
                         }
                         if (isServiceMessageSelectable(actionMessage)) {
@@ -45937,7 +45936,7 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
         try {
-            final TLRPC.WallPaper currentWallpaper = themeDelegate.wallpaper;
+            final TLGen_WallPaper currentWallpaper = themeDelegate.wallpaper;
             Bitmap originalBitmap = null;
             if (currentWallpaper != null) {
                 String path = null;
@@ -49426,8 +49425,8 @@ public class ChatActivity extends BaseFragment implements
     private String getFullTextSenderName(MessageObject messageObject) {
         if (messageObject == null || messageObject.messageOwner == null) return null;
         TLRPC.Message owner = messageObject.messageOwner;
-        if (owner.post && owner.peer_id instanceof TLRPC.TL_peerChannel) {
-            TLRPC.Chat chat = getMessagesController().getChat(owner.peer_id.channel_id);
+        if (owner.post && owner.peer_id instanceof TLGen_Peer_peerChannel) {
+            TLGen_Chat chat = getMessagesController().getChat(owner.peer_id.channel_id);
             if (chat != null && !TextUtils.isEmpty(chat.title)) return chat.title;
         }
         long senderId = messageObject.getSenderId();
@@ -49435,13 +49434,13 @@ public class ChatActivity extends BaseFragment implements
             senderId = getUserConfig().getClientUserId();
         }
         if (senderId > 0) {
-            TLRPC.User user = getMessagesController().getUser(senderId);
+            TLGen_User user = getMessagesController().getUser(senderId);
             if (user != null) {
                 String name = UserObject.getUserName(user);
                 if (!TextUtils.isEmpty(name)) return name;
             }
         } else if (senderId < 0) {
-            TLRPC.Chat chat = getMessagesController().getChat(-senderId);
+            TLGen_Chat chat = getMessagesController().getChat(-senderId);
             if (chat != null && !TextUtils.isEmpty(chat.title)) return chat.title;
         }
         if (owner.fwd_from != null && !TextUtils.isEmpty(owner.fwd_from.from_name)) {
@@ -49502,7 +49501,7 @@ public class ChatActivity extends BaseFragment implements
         return false;
     }
 
-    private static void appendRichBlocksForFullText(ArrayList<TL_iv.PageBlock> blocks, boolean isOut, TL_iv.RichMessage richMessage, SpannableStringBuilder out) {
+    private static void appendRichBlocksForFullText(ArrayList<TL_iv.PageBlock> blocks, boolean isOut, TLGen_RichMessage richMessage, SpannableStringBuilder out) {
         if (blocks == null) return;
         for (int i = 0; i < blocks.size(); i++) {
             TL_iv.PageBlock block = blocks.get(i);
@@ -49565,7 +49564,7 @@ public class ChatActivity extends BaseFragment implements
 
     private CharSequence getFullTextForReaderForFullText(MessageObject messageObject, ArrayList<MessageObject> mediaMessages) {
         if (messageObject == null) return "";
-        TL_iv.RichMessage richMessage = messageObject.getDisplayRichMessage();
+        TLGen_RichMessage richMessage = messageObject.getDisplayRichMessage();
         if (richMessage != null) {
             SpannableStringBuilder richOut = new SpannableStringBuilder();
             appendRichBlocksForFullText(TL_iv.pageBlockGroup.unwrap(richMessage.blocks), messageObject.isOutOwner(), richMessage, richOut);
@@ -49625,14 +49624,14 @@ public class ChatActivity extends BaseFragment implements
         return true;
     }
 
-    private static TL_iv.PageCaption emptyPageCaption() {
-        TL_iv.PageCaption caption = new TL_iv.PageCaption();
+    private static TLGen_PageCaption emptyPageCaption() {
+        TLGen_PageCaption caption = new TLGen_PageCaption();
         caption.text = new TL_iv.textEmpty();
         caption.credit = new TL_iv.textEmpty();
         return caption;
     }
 
-    private void appendMessageMediaBlocks(ArrayList<TL_iv.PageBlock> out, TL_iv.TL_page page, ArrayList<MessageObject> mediaMessages) {
+    private void appendMessageMediaBlocks(ArrayList<TL_iv.PageBlock> out, TLGen_Page_page page, ArrayList<MessageObject> mediaMessages) {
         if (mediaMessages == null) return;
         java.util.HashSet<Long> seenPhotos = new java.util.HashSet<>();
         java.util.HashSet<Long> seenDocs = new java.util.HashSet<>();
@@ -49678,16 +49677,16 @@ public class ChatActivity extends BaseFragment implements
 
     private void openMessageMarkdownReader(MessageObject messageObject, CharSequence text, ArrayList<MessageObject> mediaMessages) {
         if (getParentActivity() == null || messageObject == null || text == null) return;
-        final TL_iv.RichMessage richMessage = messageObject.getDisplayRichMessage();
+        final TLGen_RichMessage richMessage = messageObject.getDisplayRichMessage();
         final ArrayList<MessageObject> mediaCopy = mediaMessages == null ? null : new ArrayList<>(mediaMessages);
-        TLRPC.TL_webPage webpage = new TLRPC.TL_webPage();
+        TLGen_WebPage_webPage webpage = new TLGen_WebPage_webPage();
         webpage.url = "";
         webpage.display_url = "";
         String senderName = getFullTextSenderName(messageObject);
         webpage.title = TextUtils.isEmpty(senderName) ? "全文" : senderName;
         webpage.flags |= TLObject.FLAG_2;
         webpage.flags |= TLObject.FLAG_10;
-        TL_iv.TL_page page = new TL_iv.TL_page();
+        TLGen_Page_page page = new TLGen_Page_page();
         page.url = "";
         ArrayList<TL_iv.PageBlock> blocks = new ArrayList<>();
         if (richMessage != null) {
@@ -49800,7 +49799,7 @@ public class ChatActivity extends BaseFragment implements
                         AndroidUtilities.runOnUIThread(() -> {
                             String chatTitle = "";
                             if (did < 0) {
-                                TLRPC.Chat chat = getMessagesController().getChat(-did);
+                                TLGen_Chat chat = getMessagesController().getChat(-did);
                                 if (chat != null) {
                                     chatTitle = chat.title;
                                 }
@@ -49826,7 +49825,7 @@ public class ChatActivity extends BaseFragment implements
             }
 
             @Override
-            protected void onSend(LongSparseArray<TLRPC.Dialog> dids, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
+            protected void onSend(LongSparseArray<TLGen_Dialog> dids, int count, TLRPC.TL_forumTopic topic, boolean showToast) {
                 createUndoView();
                 if (undoView == null || !showToast) {
                     return;

@@ -17302,6 +17302,12 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if (forwardedFromSelfViaBot) {
             return false;
         }
+        if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()
+                && isChat && !isSavedPreviewChat && !isCompactIn()
+                && currentMessageObject != null && !currentMessageObject.isSponsored()
+                && !pinnedTop) {
+            return true;
+        }
 
         return (
             isCompactNameShown() ||

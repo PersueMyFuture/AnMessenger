@@ -89,6 +89,8 @@ public class OtherFeatures {
     public static final String KEY_SHOW_PROXY_BUTTON = "other_show_proxy_button";
     public static final String KEY_CHAT_LIST_TYPE_ICONS = "other_chat_list_type_icons";
     public static final String KEY_CHAT_SHARED_ISLAND = "other_chat_shared_island";
+    public static final String KEY_HIDE_FORWARD_DELETED = "other_hide_forward_deleted";
+    public static final String KEY_HIDE_PROFILE_USERNAMES = "other_hide_profile_usernames";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -784,6 +786,22 @@ public class OtherFeatures {
 
     public static void setHideProfileCommunity(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_COMMUNITY, value).apply();
+    }
+
+    public static boolean isHideProfileUsernames() {
+        return isProfileSanitizeEnabled(KEY_HIDE_PROFILE_USERNAMES);
+    }
+
+    public static void setHideProfileUsernames(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_PROFILE_USERNAMES, value).apply();
+    }
+
+    public static boolean isHideForwardDeletedEnabled() {
+        return prefs().getBoolean(KEY_HIDE_FORWARD_DELETED, false);
+    }
+
+    public static void setHideForwardDeletedEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_HIDE_FORWARD_DELETED, value).apply();
     }
 
     public static boolean isSendErrorDialogEnabled() {

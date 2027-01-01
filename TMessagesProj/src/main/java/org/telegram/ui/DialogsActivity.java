@@ -10594,7 +10594,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         if (addToFolderItem != null) {
-            if (folderId == 1 || filterTabsView != null && getFilterTabsVisibilityFactor(false) > 0.5f && filterTabsView.currentTabIsDefault() && !FiltersListBottomSheet.getCanAddDialogFilters(this, selectedDialogs).isEmpty()) {
+            if (folderId == 1 || filterTabsView != null && getFilterTabsVisibilityFactor(false) > 0.5f && !FiltersListBottomSheet.getCanAddDialogFilters(this, selectedDialogs).isEmpty()) {
                 addToFolderItem.setVisibility(View.VISIBLE);
             } else {
                 addToFolderItem.setVisibility(View.GONE);
@@ -11702,7 +11702,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
             return dialogs;
         } else if (dialogsType == DIALOGS_TYPE_FORWARD) {
-            return messagesController.dialogsForward;
+            return filterForwardDeletedDialogs(messagesController.dialogsForward);
         } else if (dialogsType == DIALOGS_TYPE_USERS_ONLY || dialogsType == DIALOGS_TYPE_IMPORT_HISTORY_USERS) {
             return messagesController.dialogsUsersOnly;
         } else if (dialogsType == DIALOGS_TYPE_CHANNELS_ONLY) {
@@ -11715,7 +11715,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 return messagesController.getDialogs(folderId);
             } else {
                 if (initialDialogsType == DIALOGS_TYPE_FORWARD) {
-                    return dialogFilter.dialogsForward;
+                    return filterForwardDeletedDialogs(dialogFilter.dialogsForward);
                 }
                 return dialogFilter.dialogs;
             }
@@ -11807,6 +11807,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return dialogs;
         }
         return new ArrayList<>();
+    }
+
+    private ArrayList<TLRPC.Dialog> filterForwardDeletedDialogs(ArrayList<TLRPC.Dialog> dialogs) {
+        if (dialogs == null || !OtherFeatures.isHideForwardDeletedEnabled()) {
+            return dialogs;
+        }
+        ArrayList<TLRPC.Dialog> filtered = new ArrayList<>(dialogs.size());
+        for (int i = 0; i < dialogs.size(); i++) {
+            TLRPC.Dialog dialog = dialogs.get(i);
+            if (dialog != null && dialog.id > 0) {
+                TLRPC.User user = getMessagesController().getUser(dialog.id);
+                if (user != null && UserObject.isDeleted(user)) {
+                    continue;
+                }
+            }
+            filtered.add(dialog);
+        }
+        return filtered;
     }
 
     private boolean meetRequestPeerRequirements(TLRPC.User user) {

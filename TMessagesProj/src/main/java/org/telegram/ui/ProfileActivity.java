@@ -15180,7 +15180,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             for (int i = 0; i < alsoUsernames.size(); ++i) {
                 if (
                         !alsoUsernames.get(i).active ||
-                                originalUsername != null && originalUsername.equals(alsoUsernames.get(i).username)
+                                originalUsername != null && originalUsername.equals(alsoUsernames.get(i).username) ||
+                                OtherFeatures.isHideProfileUsernames() && !alsoUsernames.get(i).editable
                 ) {
                     alsoUsernames.remove(i--);
                 }

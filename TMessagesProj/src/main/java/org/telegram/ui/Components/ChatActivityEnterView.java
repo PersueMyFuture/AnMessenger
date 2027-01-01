@@ -736,6 +736,7 @@ public class ChatActivityEnterView extends FrameLayout implements
     private AiButtonDrawable aiButtonIcon;
     private ImageView aiButton;
     private ImageView richButton;
+    private ImageView richToggleButton;
     private float attachButtonAlpha = 1.0f;
     private ImageView suggestButton;
     @Nullable
@@ -4285,6 +4286,17 @@ public class ChatActivityEnterView extends FrameLayout implements
         richButton.setAlpha(0.0f);
         richButton.setScaleX(0.6f);
         richButton.setScaleY(0.6f);
+
+        richToggleButton = new ImageView(context);
+        richToggleButton.setImageResource(R.drawable.iv_text);
+        richToggleButton.setScaleType(ImageView.ScaleType.CENTER);
+        ThemeBind.colorFilter(richToggleButton, Theme.key_glass_defaultIcon, resourcesProvider, PorterDuff.Mode.MULTIPLY);
+        ThemeBind.selectorBackground(richToggleButton, Theme.createSelectorDrawable(getThemedColor(Theme.key_listSelector), Theme.RIPPLE_MASK_CIRCLE_20DP, dp(16)), null, ThemeBind.of(Theme.key_listSelector), resourcesProvider);
+        textFieldContainer.addView(richToggleButton, LayoutHelper.createFrame(DEFAULT_HEIGHT, DEFAULT_HEIGHT, Gravity.TOP | Gravity.RIGHT, 0, 1, 44, 0));
+        richToggleButton.setContentDescription("切换富文本/纯文本");
+        ScaleStateListAnimator.apply(richToggleButton);
+        richToggleButton.setOnClickListener(v -> toggleRichTextMode());
+        richToggleButton.setVisibility(View.GONE);
 
         if (audioToSend != null) {
             createRecordAudioPanel();
@@ -15525,6 +15537,52 @@ public class ChatActivityEnterView extends FrameLayout implements
     private void updateButtons() {
         showAiButton(messageEditText != null && messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
         showRichButton(messageEditText != null && messageEditText.getLineCount() > 2 && messageEditText.getText() != null && !TextUtils.isEmpty(messageEditText.getText().toString().trim()));
+        updateRichToggleButton();
+    }
+
+    private void updateRichToggleButton() {
+        if (richToggleButton == null) {
+            return;
+        }
+        final boolean show = parentFragment != null && !parentFragment.isSecretChat() && editingMessageObject == null
+                && MessagesController.getInstance(currentAccount).richEditorAvailable();
+        richToggleButton.setVisibility(show ? View.VISIBLE : View.GONE);
+    }
+
+    private void toggleRichTextMode() {
+        if (messageEditText == null || parentFragment == null) {
+            return;
+        }
+        if (!MessagesController.getInstance(currentAccount).richEditorAvailable()) {
+            return;
+        }
+        if (richDraftActive) {
+            final TL_iv.RichMessage rich = richDraftMessage;
+            if (rich == null) {
+                return;
+            }
+            final SpannableStringBuilder simple = new SpannableStringBuilder(RichMessageConvert.toCharSequence(rich));
+            Emoji.replaceEmoji(simple, messageEditText.getPaint().getFontMetricsInt(), false, null);
+            final AnimatedEmojiSpan[] emoji = simple.getSpans(0, simple.length(), AnimatedEmojiSpan.class);
+            if (emoji != null) {
+                for (AnimatedEmojiSpan span : emoji) {
+                    span.applyFontMetrics(messageEditText.getPaint().getFontMetricsInt(), AnimatedEmojiDrawable.getCacheTypeForEnterView());
+                }
+            }
+            clearRichDraft();
+            setFieldText(simple);
+        } else {
+            final CharSequence fieldText = messageEditText.getText();
+            if (TextUtils.isEmpty(fieldText)) {
+                return;
+            }
+            final TL_iv.RichMessage rich = RichMessageConvert.fromCharSequence(parseFieldMarkdown(fieldText));
+            if (rich == null) {
+                return;
+            }
+            setFieldText("");
+            setRichDraftPreview(rich);
+        }
     }
 
     private void sendRichDraftAsSimpleMessage() {

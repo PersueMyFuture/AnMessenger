@@ -40271,6 +40271,10 @@ public class ChatActivity extends BaseFragment implements
                     if (!pinnedTopByGroup && message.messageOwner != null && message.messageOwner.paid_message_stars > 0) {
                         pinnedTop = false;
                     }
+                    if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && groupedMessages == null) {
+                        pinnedTop = false;
+                        pinnedBottom = false;
+                    }
 
                     message.updateTranslation(false);
                     if (groupedMessages != null) {

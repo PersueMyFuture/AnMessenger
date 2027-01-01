@@ -110,6 +110,7 @@ public class OtherFeaturesActivity extends BaseFragment {
     private static final int ID_SHOW_PROXY_BUTTON = 51;
     private static final int ID_CHAT_LIST_TYPE_ICONS = 52;
     private static final int ID_CHAT_SHARED_ISLAND = 53;
+    private static final int ID_HIDE_FORWARD_DELETED = 54;
     private static final int[] VIDEO_QUALITY_VALUES = {0, 144, 240, 360, 480, 720, 1080, 1440, 2160, -1};
     private static final String[] VIDEO_QUALITY_TITLES = {"自动", "144p", "240p", "360p", "480p", "720p", "1080p", "1440p", "2160p", "原画"};
 
@@ -275,6 +276,9 @@ public class OtherFeaturesActivity extends BaseFragment {
                 OtherFeatures.setChatSharedIslandEnabled(!OtherFeatures.isChatSharedIslandEnabled());
                 ((TextCheckCell) view).setChecked(OtherFeatures.isChatSharedIslandEnabled());
                 if (getParentActivity() != null) getParentActivity().recreate();
+            } else if (item.id == ID_HIDE_FORWARD_DELETED) {
+                OtherFeatures.setHideForwardDeletedEnabled(!OtherFeatures.isHideForwardDeletedEnabled());
+                ((TextCheckCell) view).setChecked(OtherFeatures.isHideForwardDeletedEnabled());
             } else if (item.id == ID_VKUI_ICONS) {
                 boolean enabled = !OtherFeatures.isVkuiIconsEnabled();
                 OtherFeatures.setVkuiIconsEnabled(enabled);
@@ -463,6 +467,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (OtherFeatures.isHideProfilePersonalChannel()) count++;
         if (OtherFeatures.isHideProfileAffiliate()) count++;
         if (OtherFeatures.isHideProfileCommunity()) count++;
+        if (OtherFeatures.isHideProfileUsernames()) count++;
         return count == 0 ? "未启用" : "已启用 " + count + " 项";
     }
 
@@ -470,7 +475,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         if (getParentActivity() == null) {
             return;
         }
-        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额", "资料音乐", "活跃度评级标识", "营业时间", "生日", "定位", "个人频道", "联盟计划", "社群聊天"};
+        String[] titles = {"屏蔽收藏品状态气泡", "会员配色", "背景表情", "礼物列表", "TON余额", "资料音乐", "活跃度评级标识", "营业时间", "生日", "定位", "个人频道", "联盟计划", "社群聊天", "隐藏典藏 @username 别名"};
         LinearLayout layout = new LinearLayout(getParentActivity());
         layout.setOrientation(LinearLayout.VERTICAL);
         layout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
@@ -488,7 +493,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                 () -> OtherFeatures.setHideProfileLocation(!OtherFeatures.isHideProfileLocation()),
                 () -> OtherFeatures.setHideProfilePersonalChannel(!OtherFeatures.isHideProfilePersonalChannel()),
                 () -> OtherFeatures.setHideProfileAffiliate(!OtherFeatures.isHideProfileAffiliate()),
-                () -> OtherFeatures.setHideProfileCommunity(!OtherFeatures.isHideProfileCommunity())
+                () -> OtherFeatures.setHideProfileCommunity(!OtherFeatures.isHideProfileCommunity()),
+                () -> OtherFeatures.setHideProfileUsernames(!OtherFeatures.isHideProfileUsernames())
         };
         final boolean[] values = new boolean[] {
                 OtherFeatures.isHideProfileCollectibleStatus(),
@@ -503,7 +509,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                 OtherFeatures.isHideProfileLocation(),
                 OtherFeatures.isHideProfilePersonalChannel(),
                 OtherFeatures.isHideProfileAffiliate(),
-                OtherFeatures.isHideProfileCommunity()
+                OtherFeatures.isHideProfileCommunity(),
+                OtherFeatures.isHideProfileUsernames()
         };
         for (int i = 0; i < titles.length; i++) {
             final int idx = i;
@@ -590,6 +597,7 @@ public class OtherFeaturesActivity extends BaseFragment {
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_ARROW, "隐藏频道消息转发箭头", "默认关闭。开启后频道消息右侧的转发箭头不显示，同时隐藏对应的长按转发头像入口。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_CHANNEL_FORWARD_QUICK_SHARE, "隐藏长按转发箭头的头像菜单", "默认关闭。开启后长按频道消息右侧转发箭头不再弹出可转发到私聊的头像快捷菜单。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_ALL_FORWARD_ARROW, "所有聊天消息显示转发箭头", "默认关闭。开启后在所有聊天气泡右侧显示转发箭头（频道隐藏转发箭头开关优先生效）。"));
+        items.add(new ItemInner(VIEW_TYPE_CHECK, ID_HIDE_FORWARD_DELETED, "转发列表隐藏已注销账号", "默认关闭。开启后转发消息时的聊天列表不显示已注销的账号。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHANNEL_JOIN_BUTTON, "未加入频道底栏显示加入频道", "默认关闭。开启后，未加入的频道底栏默认按钮由「添加到新闻」改为「加入频道」，点击后按普通加入频道处理；不在新闻中的频道使用普通静音按钮。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_SHOW_PROXY_BUTTON, "常驻显示代理按钮", "默认关闭。开启后在聊天列表顶栏和频道底栏常驻显示代理按钮，长按输入框表情按钮可跳转代理设置；关闭恢复原版样式。"));
         items.add(new ItemInner(VIEW_TYPE_CHECK, ID_CHAT_LIST_TYPE_ICONS, "聊天列表显示类型图标", "默认关闭。开启后在聊天列表昵称前显示频道/群组/机器人图标。"));
@@ -753,6 +761,8 @@ public class OtherFeaturesActivity extends BaseFragment {
                     checked = OtherFeatures.isChatListTypeIconsEnabled();
                 } else if (item.id == ID_CHAT_SHARED_ISLAND) {
                     checked = OtherFeatures.isChatSharedIslandEnabled();
+                } else if (item.id == ID_HIDE_FORWARD_DELETED) {
+                    checked = OtherFeatures.isHideForwardDeletedEnabled();
                 } else if (item.id == ID_VKUI_ICONS) {
                     checked = OtherFeatures.isVkuiIconsEnabled();
                 } else if (item.id == ID_FAST_SCROLLBAR) {

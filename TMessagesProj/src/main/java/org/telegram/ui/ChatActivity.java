@@ -8849,7 +8849,7 @@ public class ChatActivity extends BaseFragment implements
             chatInputViewsContainer.setInputBubbleOffsets(l, r);
         });
 
-        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.BOTTOM, 0, 0, 0, (44 - 56) / 2));
+        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, OtherFeatures.isChatSharedIslandEnabled() ? 44 : 56, Gravity.BOTTOM, 0, 0, 0, OtherFeatures.isChatSharedIslandEnabled() ? 0 : (44 - 56) / 2));
 
         bottomOverlayStartButton = new TextView(context) {
             CellFlickerDrawable cellFlickerDrawable;
@@ -11107,7 +11107,7 @@ public class ChatActivity extends BaseFragment implements
             index = index2 + 1;
         }
 
-        contentView.addView(topicsTabs, index, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, -dp(5), 0, 0));
+        contentView.addView(topicsTabs, index, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, OtherFeatures.isChatSharedIslandEnabled() ? 0 : -dp(5), 0, 0));
         topicsTabs.updateSidemenuPosition();
         updateTopicsPanelItem();
         if (mentionContainer != null) {
@@ -12866,9 +12866,11 @@ public class ChatActivity extends BaseFragment implements
         if (!invalidateChatListViewTopPadding || chatListView == null || (fixedKeyboardHeight > 0 && searchExpandProgress == 0)) {
             return;
         }
-        float pinnedViewH = Math.max(getTopPanelHeightWithPadding(dp(7)), newsReservePinned ? dp(48 + 7) : 0)
-            + (actionBarSearchTags != null ? dp((28 + 7) * actionBarSearchTags.shownT) : 0)
-            + (dp(36 + 7) * getHashtagTabsShownT());
+        final boolean sharedIslandTop = OtherFeatures.isChatSharedIslandEnabled();
+        final float topPanelPadding = sharedIslandTop ? 0 : dp(7);
+        float pinnedViewH = Math.max(getTopPanelHeightWithPadding(topPanelPadding), newsReservePinned ? dp(48) + topPanelPadding : 0)
+            + (actionBarSearchTags != null ? dp((28 + (sharedIslandTop ? 0 : 7)) * actionBarSearchTags.shownT) : 0)
+            + (dp(36 + (sharedIslandTop ? 0 : 7)) * getHashtagTabsShownT());
 
         float oldPadding = chatListViewPaddingTop;
         chatListViewPaddingTop = dp(4) + contentPaddingTop + (paddingTopHeight = pinnedViewH)
@@ -13032,7 +13034,11 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (topPanelLayout != null) {
-            topPanelLayout.setTranslationY(ty - dp(5) - getTopicTabsSideSize(TopicsTabsView.Position.TOP) * getHashtagTabsShownT());
+            final boolean sharedIslandLayout = OtherFeatures.isChatSharedIslandEnabled();
+            topPanelLayout.setTranslationY(ty - (sharedIslandLayout ? 0 : dp(5)) - getTopicTabsSideSize(TopicsTabsView.Position.TOP) * getHashtagTabsShownT());
+            if (actionBar != null && actionBar.isSharedIslandEnabled()) {
+                actionBar.setSharedIslandDividerVisible(topPanelLayout.getVisibility() == View.VISIBLE && topPanelLayout.getBackgroundVisibility() > 0.01f);
+            }
         }
     }
 
@@ -18576,6 +18582,9 @@ public class ChatActivity extends BaseFragment implements
     private boolean shouldHaveLightNavigationBarIcons;
 
     public boolean isShouldHaveLightNavigationBarIcons() {
+        if (OtherFeatures.isChatSharedIslandEnabled() && !inPreviewMode) {
+            return false;
+        }
         return shouldHaveLightNavigationBarIcons && (!windowInsetsStateHolder.inAppViewIsVisible() || themeDelegate != null && themeDelegate.isDark);
     }
 
@@ -30122,6 +30131,9 @@ public class ChatActivity extends BaseFragment implements
             showProxyButton = OtherFeatures.isShowProxyButtonEnabled();
         }
 
+        if (chatInputViewsContainer != null) {
+            chatInputViewsContainer.drawInputBackground = !inPreviewMode;
+        }
         if (inPreviewMode) {
             bottomViewsVisibilityController.setViewVisible(MESSAGE_SEARCH_CONTAINER, false, false);
             bottomChannelButtonsLayout.setVisibility(View.INVISIBLE);
@@ -30277,7 +30289,7 @@ public class ChatActivity extends BaseFragment implements
 
 
 
-        bottomOverlayChatText.setTextColorKey(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
+        bottomOverlayChatText.setTextColorKey((accentTextButton && !OtherFeatures.isChatSharedIslandEnabled()) ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
 
         bottomChannelButtonsLayout.setCenterAccentBackground(accentTextButton, animated);
         bottomChannelButtonsLayout.updateWrappingVisible(animated);
@@ -50307,7 +50319,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private float getTopicTabsSideSize(TopicsTabsView.Position position) {
-        return topicsTabs != null ? topicsTabs.getTabsVisibleSpaceWithPadding(position, dp(7)) : 0;
+        return topicsTabs != null ? topicsTabs.getTabsVisibleSpaceWithPadding(position, dp(OtherFeatures.isChatSharedIslandEnabled() ? 0 : 7)) : 0;
     }
 
     private void invalidateBlurCaptures(int flags) {

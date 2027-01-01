@@ -245,7 +245,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     }
 
     public void setSharedIslandDividerVisible(boolean visible) {
-        sharedIslandDrawDivider = visible;
+        if (sharedIslandDrawDivider != visible) {
+            sharedIslandDrawDivider = visible;
+            invalidate();
+        }
     }
 
     public boolean isSharedIslandEnabled() {

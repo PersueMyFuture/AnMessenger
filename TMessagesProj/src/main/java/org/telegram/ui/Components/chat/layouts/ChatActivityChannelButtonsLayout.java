@@ -16,6 +16,7 @@ import android.widget.FrameLayout;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
@@ -130,7 +131,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 colorProvider,
                 resourcesProvider,
                 buttonIcons[buttonId],
-                48
+                OtherFeatures.isChatSharedIslandEnabled() ? 40 : 48
             );
 
             button.setDrawBackground(!sharedIsland);
@@ -153,7 +154,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                     onClickListeners[buttonId].onClick(v);
                 }
             });
-            addView(button, LayoutHelper.createFrame(56, 56));
+            addView(button, LayoutHelper.createFrame(OtherFeatures.isChatSharedIslandEnabled() ? 44 : 56, OtherFeatures.isChatSharedIslandEnabled() ? 44 : 56));
 
             buttonHolders[buttonId] = new ButtonHolder(button, visibilityAnimator);
             checkButtonsPositionsAndVisibility();

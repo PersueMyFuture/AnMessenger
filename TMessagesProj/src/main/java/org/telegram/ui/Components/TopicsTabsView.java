@@ -134,8 +134,9 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
         setClipToPadding(true);
         setWillNotDraw(false);
 
+        final boolean sharedIslandStyle = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
         topTabsContainer = new FrameLayout(context);
-        addView(topTabsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, TOP_TABS_HEIGHT, Gravity.TOP | Gravity.FILL_HORIZONTAL, 7, 7, 7, 7));
+        addView(topTabsContainer, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, TOP_TABS_HEIGHT, Gravity.TOP | Gravity.FILL_HORIZONTAL, sharedIslandStyle ? 0 : 7, sharedIslandStyle ? 0 : 7, sharedIslandStyle ? 0 : 7, sharedIslandStyle ? 0 : 7));
 
         sideTabsContainer = new FrameLayout(context);
         addView(sideTabsContainer, LayoutHelper.createFrame(64, LayoutHelper.MATCH_PARENT, Gravity.LEFT | Gravity.FILL_VERTICAL, 7, 7, 7, 7));
@@ -511,7 +512,7 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
             topMenuBackgroundDrawable.setAlpha((int) (255 * topTabsContainer.getAlpha()));
             topMenuBackgroundDrawable.setBounds(
                     0, (int) topTabsContainer.getTranslationY(),
-                    getMeasuredWidth(), (int) (topTabsContainer.getTranslationY() + dp(TOP_TABS_HEIGHT + 7 + 7)));
+                    getMeasuredWidth(), (int) (topTabsContainer.getTranslationY() + dp(TOP_TABS_HEIGHT + (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() ? 0 : 7 + 7))));
             topMenuBackgroundDrawable.draw(canvas);
         }
 
@@ -549,8 +550,13 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
 
     public void setTopMenuBackgroundDrawable(BlurredBackgroundDrawable sideMenuBackgroundDrawable) {
         this.topMenuBackgroundDrawable = sideMenuBackgroundDrawable;
-        this.topMenuBackgroundDrawable.setRadius(dp(18));
-        this.topMenuBackgroundDrawable.setPadding(dp(7));
+        if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
+            this.topMenuBackgroundDrawable.setRadius(0);
+            this.topMenuBackgroundDrawable.setPadding(0);
+        } else {
+            this.topMenuBackgroundDrawable.setRadius(dp(18));
+            this.topMenuBackgroundDrawable.setPadding(dp(7));
+        }
     }
 
 
@@ -595,6 +601,7 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
     }
 
     private boolean topicBottom;
+    private boolean sharedIslandStyle;
     private boolean sidemenuEnabled;
     private float sidemenuT = 0.0f;
     private boolean sidemenuAnimating;
@@ -651,12 +658,15 @@ public class TopicsTabsView extends FrameLayout implements NotificationCenter.No
     }
 
     private void checkUi_topicsVerticalPosition() {
+        final boolean shared = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+        if (shared) topicBottom = false;
+        final int extra = shared ? 0 : 7;
         topTabsContainer.setAlpha(lerp(1.0f, 0f, sidemenuT));
         topTabsContainer.setVisibility(((1f - sidemenuT) * animatorTopicsVisibility.getFloatValue() * (1f - animatorTabsHidden.getFloatValue())) > 0 ? View.VISIBLE : View.GONE);
         if (topicBottom) {
-            topTabsContainer.setTranslationY(getMeasuredHeight() - dp(TOP_TABS_HEIGHT + 7 + 7) - sideMenuBackgroundMarginBottom + lerp(dp(TOP_TABS_HEIGHT + 7), 0, getTabsVisibility(Position.BOTTOM)));
+            topTabsContainer.setTranslationY(getMeasuredHeight() - dp(TOP_TABS_HEIGHT + extra + extra) - sideMenuBackgroundMarginBottom + lerp(dp(TOP_TABS_HEIGHT + extra), 0, getTabsVisibility(Position.BOTTOM)));
         } else {
-            topTabsContainer.setTranslationY(sideMenuBackgroundMarginTop + lerp(-dp(TOP_TABS_HEIGHT + 7), 0, getTabsVisibility(Position.TOP)));
+            topTabsContainer.setTranslationY(sideMenuBackgroundMarginTop + lerp(-dp(TOP_TABS_HEIGHT + extra), 0, getTabsVisibility(Position.TOP)));
         }
     }
 

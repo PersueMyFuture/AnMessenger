@@ -5402,7 +5402,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanelTabs(resourceProvider));
             filterTabsViewBackground.setRadius(dp(18));
             filterTabsViewBackground.setPadding(dp(6.666f));
-            filterTabsView.setPadding(0, dp(7), 0, dp(7));
+            filterTabsView.setPadding(0, org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(7), 0, org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(7));
             if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
                 filterTabsView.setBlurredBackground(null);
             } else {
@@ -5425,7 +5425,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     fragmentView.invalidate();
                 }
             });
-            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, 4, 0, 4, 0));
+            final boolean filterTabsShared = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+            contentView.addView(filterTabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP, filterTabsShared ? 0 : 4, 0, filterTabsShared ? 0 : 4, 0));
 
             dndFallbackBanner = new android.widget.TextView(context);
             dndFallbackBanner.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -5434,13 +5435,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             dndFallbackBanner.setTypeface(AndroidUtilities.bold());
             dndFallbackBanner.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
             if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
-                dndFallbackBanner.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+                dndFallbackBanner.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
             } else {
                 dndFallbackBanner.setBackground(Theme.createRoundRectDrawable(dp(12), Theme.getColor(Theme.key_windowBackgroundWhite)));
             }
             dndFallbackBanner.setVisibility(View.GONE);
             dndFallbackBanner.setOnClickListener(v -> presentFragment(new OtherFeaturesActivity()));
-            contentView.addView(dndFallbackBanner, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, dp(8), 0, dp(8), 0));
+            final boolean dndShared = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+            contentView.addView(dndFallbackBanner, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP | Gravity.FILL_HORIZONTAL, dndShared ? 0 : dp(8), 0, dndShared ? 0 : dp(8), 0));
             contentView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or1, ob) -> positionDndFallbackBanner());
             updateDndFallbackBanner();
         }
@@ -14714,7 +14716,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             for (int i = 0; i < viewPages.length; i++) {
                 if (viewPages[i] != null && viewPages[i].listView != null) {
                     final DialogsRecyclerView listView = viewPages[i].listView;
-                    if (listView.bottomPadding != listPaddingBottom) {
+                    if (listView.getPaddingBottom() != listPaddingBottom) {
                         listView.setPadding(0, listView.topPadding, 0, listPaddingBottom);
                     }
                     final int expectedDndExtraTop = viewPages[i].dialogsType == DIALOGS_TYPE_DEFAULT ? dndExtraTop : 0;

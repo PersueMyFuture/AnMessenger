@@ -1923,6 +1923,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         private boolean ignoreLayout;
         private final ViewPage parentPage;
         private int appliedPaddingTop;
+        private int appliedDndExtraTop;
         private int lastTop;
         private int lastListPadding;
         private float rightFragmentOpenedProgress;
@@ -2313,9 +2314,12 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
 
 
+            int dndExtraTop = 0;
             if (parentPage.dialogsType == DIALOGS_TYPE_DEFAULT && dndFallbackBanner != null && dndFallbackBanner.getVisibility() == View.VISIBLE && !searchIsShowed) {
-                t += Math.max(dp(46), dndFallbackBanner.getMeasuredHeight() + dp(14));
+                dndExtraTop = Math.max(dp(46), dndFallbackBanner.getMeasuredHeight() + dp(14));
+                t += dndExtraTop;
             }
+            appliedDndExtraTop = dndExtraTop;
             final int b = calculateListViewPaddingBottom();
             if (t != topPadding || b != getPaddingBottom()) {
                 setTopGlowOffset(t);
@@ -9581,7 +9585,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             top = actionBar.getHeight();
         }
         dndFallbackBanner.setTranslationY(top + dp(6));
-        dndFallbackBanner.post(() -> checkUi_chatListViewPaddingsBottom());
+        checkUi_chatListViewPaddingsBottom();
     }
 
     private void updateDndFallbackBanner() {
@@ -14705,10 +14709,18 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private void checkUi_chatListViewPaddingsBottom() {
         if (viewPages != null) {
             final int listPaddingBottom = calculateListViewPaddingBottom();
+            final boolean dndVisible = dndFallbackBanner != null && dndFallbackBanner.getVisibility() == View.VISIBLE && !searchIsShowed;
+            final int dndExtraTop = dndVisible ? Math.max(dp(46), dndFallbackBanner.getMeasuredHeight() + dp(14)) : 0;
             for (int i = 0; i < viewPages.length; i++) {
-                if (viewPages[i] != null) {
-                    viewPages[i].listView.requestLayout();
-                    viewPages[i].listView.setPadding(0, viewPages[i].listView.topPadding, 0, listPaddingBottom);
+                if (viewPages[i] != null && viewPages[i].listView != null) {
+                    final DialogsRecyclerView listView = viewPages[i].listView;
+                    if (listView.bottomPadding != listPaddingBottom) {
+                        listView.setPadding(0, listView.topPadding, 0, listPaddingBottom);
+                    }
+                    final int expectedDndExtraTop = viewPages[i].dialogsType == DIALOGS_TYPE_DEFAULT ? dndExtraTop : 0;
+                    if (listView.appliedDndExtraTop != expectedDndExtraTop) {
+                        listView.requestLayout();
+                    }
                 }
             }
         }

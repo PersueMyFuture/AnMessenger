@@ -2297,7 +2297,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             final float filterTabsVisibility = getFilterTabsVisibilityFactor(false);
             final float topPanelsVisibility = topPanelLayout != null ? topPanelLayout.getMetadata().getTotalVisibility() : 0f;
 
-            final float filterTabsHeight = dp(36 + 14) + (filterTabsView != null ? filterTabsView.getUnreadOnlyBannerHeight() : 0);
+            final boolean sharedFilterTabsHeight = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+            final float filterTabsHeight = (sharedFilterTabsHeight ? dp(36) : dp(44)) + (filterTabsView != null ? filterTabsView.getUnreadOnlyBannerHeight() : 0);
             t += (int) (filterTabsHeight * filterTabsVisibility);
             additionalPadding += (int) (filterTabsHeight * filterTabsVisibility);
 
@@ -3135,8 +3136,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         BirthdayController.getInstance(currentAccount).check();
-        additionNavigationBarHeight = hasMainTabs ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
-        additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
+        final boolean sharedMainTabs = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+        additionNavigationBarHeight = hasMainTabs ? dp(sharedMainTabs ? MAIN_TABS_HEIGHT + 1 : MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        additionFloatingButtonOffset = hasMainTabs ? dp(sharedMainTabs ? MAIN_TABS_HEIGHT + 1 : DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
         return true;
     }
@@ -14616,8 +14618,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (BitwiseUtils.hasFlag(flags, GlassEngine.FLAG_INVALIDATED_POSITIONS)) {
             final int additionalList = dp(48);
-            final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - dp(DialogsActivity.MAIN_TABS_MARGIN);
-            final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
+            final boolean sharedMainTabCapture = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+            final int mainTabBottom = fragmentView.getMeasuredHeight() - navigationBarHeight - (sharedMainTabCapture ? 0 : dp(DialogsActivity.MAIN_TABS_MARGIN));
+            final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT + (sharedMainTabCapture ? 1 : 0));
 
             final int actionBarHeight = actionBar.getMeasuredHeight()
                 + dp(DialogsActivity.SEARCH_FIELD_HEIGHT_HIDDEN)

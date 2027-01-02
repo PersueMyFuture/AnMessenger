@@ -501,9 +501,6 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabsView.setBackground(tabsViewBackground);
         } else {
             tabsView.setBackground(null);
-            tabsViewShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            tabsViewShadowPaint.setShader(new LinearGradient(0, 0, 0, dp(6),
-                    0x00000000, 0x55000000, Shader.TileMode.CLAMP));
         }
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
@@ -519,14 +516,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsViewWrapper = new FrameLayout(context) {
             @Override
             protected void dispatchDraw(Canvas canvas) {
-                if (sharedTabs && tabsViewShadowPaint != null) {
-                    canvas.drawRect(0, 0, getWidth(), dp(6), tabsViewShadowPaint);
+                if (sharedTabs) {
+                    canvas.drawRect(0, 0, getWidth(), Math.max(1, dp(1)),
+                            Theme.fillingPaint(Theme.getColor(Theme.key_divider)));
                 }
                 super.dispatchDraw(canvas);
             }
         };
         if (sharedTabs) {
-            tabsViewWrapper.setPadding(0, dp(6), 0, 0);
+            tabsViewWrapper.setPadding(0, dp(1), 0, 0);
             fadeView.setVisibility(View.GONE);
         }
         tabsViewWrapper.setOnClickListener(v -> {});
@@ -1177,7 +1175,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         }
 
         if (OtherFeatures.isChatSharedIslandEnabled()) {
-            tabsViewWrapper.setPadding(systemInsets.left, dp(6), systemInsets.right, 0);
+            tabsViewWrapper.setPadding(systemInsets.left, dp(1), systemInsets.right, 0);
             if (tabsViewBar != null) {
                 tabsViewBar.setPadding(0, 0, 0, navigationBarHeight);
             }

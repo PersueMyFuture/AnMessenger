@@ -8728,7 +8728,7 @@ public class ChatActivity extends BaseFragment implements
         bottomOverlay.setFocusable(true);
         bottomOverlay.setFocusableInTouchMode(true);
         bottomOverlay.setClickable(true);
-        chatInputBubbleContainer.addView(bottomOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM, 7, 0, 7, 0));
+        chatInputBubbleContainer.addView(bottomOverlay, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 51, Gravity.BOTTOM, 7, 0, 7, 0));
         if (OtherFeatures.isChatSharedIslandEnabled()) {
             ViewGroup.MarginLayoutParams overlayLp = (ViewGroup.MarginLayoutParams) bottomOverlay.getLayoutParams();
             overlayLp.leftMargin = overlayLp.rightMargin = 0;
@@ -8824,7 +8824,7 @@ public class ChatActivity extends BaseFragment implements
             chatInputViewsContainer.setInputBubbleOffsets(l, r);
         });
 
-        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM, 0, 0, 0, 0));
+        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 51, Gravity.BOTTOM, 0, 0, 0, 0));
 
         bottomOverlayStartButton = new TextView(context) {
             CellFlickerDrawable cellFlickerDrawable;
@@ -11915,10 +11915,6 @@ public class ChatActivity extends BaseFragment implements
                 - chatInputViewsContainer.getInputBubbleHeight()
                 - getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
                 - dp(ChatInputViewsContainer.INPUT_BUBBLE_BOTTOM + 4);
-            if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && ownAvatarDockedAtInput) {
-                // 滑动消息时我方头像吸附在输入框上方，跳转到最新消息的悬浮按钮上移避让
-                baseTranslationY2 -= dp(52);
-            }
             sideControlsButtonsLayout.setTranslationY(baseTranslationY2);
         }
 
@@ -13089,7 +13085,8 @@ public class ChatActivity extends BaseFragment implements
         if (isInsideContainer && parentChatActivity == null) {
             paddingBottom = AndroidUtilities.navigationBarHeight;
         } else {
-            paddingBottom = blurredViewBottomOffset + dp(9 + 7)
+            final int bottomExtra = OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(9 + 7);
+            paddingBottom = blurredViewBottomOffset + bottomExtra
                 + inputIslandHeightCurrent
                 + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
                 + windowInsetsStateHolder.getAnimatedMaxBottomInset();
@@ -13123,8 +13120,9 @@ public class ChatActivity extends BaseFragment implements
         }
 
         if (undoView != null) {
+            final int undoExtra = OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(9 + 7);
             undoView.setAdditionalTranslationY(
-                windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9 + 7)
+                windowInsetsStateHolder.getAnimatedMaxBottomInset() + undoExtra
                     + chatInputViewsContainer.getInputBubbleHeight() + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM));
         }
 
@@ -30742,6 +30740,10 @@ public class ChatActivity extends BaseFragment implements
 
 
 
+        final boolean sharedChannelBar = OtherFeatures.isChatSharedIslandEnabled();
+        if (sharedChannelBar) {
+            accentTextButton = false;
+        }
         bottomOverlayChatText.setTextColorKey(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
 
         bottomChannelButtonsLayout.setCenterAccentBackground(accentTextButton, animated);
@@ -32562,12 +32564,14 @@ public class ChatActivity extends BaseFragment implements
                     return 0;
                 }
                 if (tag == Bulletin.TAG_CHANNEL_MEMBERSHIP && bottomChannelButtonsLayout != null) {
-                    return Math.round(windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(44 + 9 + 10 - 4));
+                    int barH = OtherFeatures.isChatSharedIslandEnabled() ? 51 : 44;
+                    return Math.round(windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(barH + 9 + 10 - 4));
                 }
 
+                final int bulletinExtra = OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(9 + 7);
                 return Math.round(windowInsetsStateHolder.getAnimatedMaxBottomInset()
                     + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
-                    + (chatInputViewsContainer.getInputBubbleHeight() + dp(9 + 7)));
+                    + (chatInputViewsContainer.getInputBubbleHeight() + bulletinExtra));
             }
 
             @Override
@@ -49989,16 +49993,18 @@ public class ChatActivity extends BaseFragment implements
             return;
         }
 
+        final float tabExtra = OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(9) - dp(5);
         final float margin = windowInsetsStateHolder.getAnimatedMaxBottomInset() +
-                (chatInputViewsContainer.getInputBubbleHeight() + dp(9) - dp(5));
+                (chatInputViewsContainer.getInputBubbleHeight() + tabExtra);
 
         topicsTabs.setSideMenuBackgroundMarginBottom(margin);
     }
 
     private void checkUi_botMenuPosition() {
+        final float menuExtra = OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(9 + 6);
         final float margin = windowInsetsStateHolder.getAnimatedMaxBottomInset()
             + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM)
-            + (chatInputViewsContainer.getInputBubbleHeight() + dp(9 + 6));
+            + (chatInputViewsContainer.getInputBubbleHeight() + menuExtra);
 
         if (chatActivityEnterView != null && chatActivityEnterView.botCommandsMenuContainer != null) {
             chatActivityEnterView.botCommandsMenuContainer.setTranslationY(-margin);
@@ -50078,8 +50084,9 @@ public class ChatActivity extends BaseFragment implements
 
     private static final Rect clipBoundsRect = new Rect();
     private void checkUi_BlurHeight() {
+        final boolean sharedBottom = OtherFeatures.isChatSharedIslandEnabled();
         final float inputHeight = windowInsetsStateHolder.getAnimatedMaxBottomInset()
-            + dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7)
+            + (sharedBottom ? 0 : dp(9) + dp(7)) + chatInputViewsContainer.getInputBubbleHeight()
             + getTopicTabsSideSize(TopicsTabsView.Position.BOTTOM);
 
         chatActivityFadeView.setFadeZoneBottom((int) inputHeight);
@@ -50097,7 +50104,7 @@ public class ChatActivity extends BaseFragment implements
 
     private void checkUi_emptyContainerPosition() {
         if (emptyViewContainer != null) {
-            emptyViewContainer.setTranslationY(-0.5f * (dp(9)
+            emptyViewContainer.setTranslationY(-0.5f * ((OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(9))
                 + windowInsetsStateHolder.getAnimatedImeBottomInset()
                 + chatInputViewsContainer.getInputBubbleHeight()
             ));

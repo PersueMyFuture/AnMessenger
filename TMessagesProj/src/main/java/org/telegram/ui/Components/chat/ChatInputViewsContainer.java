@@ -296,8 +296,8 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
             tmpRect.offset(0, 0);
             blurredBackgroundDrawable.setBounds(0, top, getMeasuredWidth(), getMeasuredHeight());
             blurredBackgroundDrawable.draw(canvas);
-            canvas.drawRect(0, top, getMeasuredWidth(), top + Math.max(1, dp(1)), Theme.fillingPaint(0x33000000));
-            canvas.drawRect(0, top - dp(1), getMeasuredWidth(), top, Theme.fillingPaint(0x12000000));
+            canvas.drawRect(0, top, getMeasuredWidth(), top + Math.max(1, dp(1)),
+                    Theme.fillingPaint(Theme.getColor(Theme.key_divider)));
         } else if (drawInputBackground) {
             blurredBackgroundDrawable.setBounds(tmpRect);
             blurredBackgroundDrawable.draw(canvas);

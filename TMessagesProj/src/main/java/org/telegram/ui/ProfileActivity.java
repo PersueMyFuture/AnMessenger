@@ -293,6 +293,8 @@ import org.telegram.ui.Components.TranslateAlert2;
 import org.telegram.ui.Components.TypefaceSpan;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UndoView;
+import org.telegram.ui.Components.FiltersListBottomSheet;
+import org.telegram.ui.Components.Premium.LimitReachedBottomSheet;
 import org.telegram.ui.Components.VectorAvatarThumbDrawable;
 import org.telegram.ui.Components.blur3.BlurredBackgroundDrawableViewFactory;
 import org.telegram.ui.Components.blur3.ViewGroupPartRenderer;
@@ -590,6 +592,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private final static int leave_group = 7;
     private final static int invite_to_group = 9;
     private final static int share = 10;
+    private final static int add_to_folder = 11;
     private final static int edit_channel = 12;
     private final static int add_shortcut = 14;
     private final static int call_item = 15;
@@ -2848,6 +2851,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     presentFragment(fragment);
                 } else if (id == share) {
                     onShareClicked();
+                } else if (id == add_to_folder) {
+                    showAddToFolderSheet();
                 } else if (id == add_shortcut) {
                     try {
                         long did;
@@ -13074,6 +13079,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             }
         }
 
+        if (!selfUser && currentEncryptedChat == null && getDialogId() != 0) {
+            otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
+        }
         if (imageUpdater != null) {
             otherItem.addSubItem(set_as_main, R.drawable.msg_openprofile, LocaleController.getString(R.string.SetAsMain));
             otherItem.addSubItem(gallery_menu_save, R.drawable.msg_gallery, LocaleController.getString(R.string.SaveToGallery));
@@ -13135,6 +13143,51 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
         updateHeaderItems(animated);
         updateStoriesViewBounds(false);
+    }
+
+    private void showAddToFolderSheet() {
+        if (getParentActivity() == null) return;
+        final long targetDialogId = getDialogId();
+        if (targetDialogId == 0) return;
+        final ArrayList<Long> selectedDialogs = new ArrayList<>();
+        selectedDialogs.add(targetDialogId);
+        FiltersListBottomSheet sheet = new FiltersListBottomSheet(this, selectedDialogs);
+        sheet.setDelegate((filter, checked) -> {
+            ArrayList<Long> alwaysShow = FiltersListBottomSheet.getDialogsCount(ProfileActivity.this, filter, selectedDialogs, true, false);
+            if (!checked) {
+                int currentCount = filter != null ? filter.alwaysShow.size() : 0;
+                int totalCount = currentCount + alwaysShow.size();
+                if ((totalCount > getMessagesController().config.dialogFiltersChatsLimitDefault.get() && !getUserConfig().isPremium()) || totalCount > getMessagesController().config.dialogFiltersChatsLimitPremium.get()) {
+                    showDialog(new LimitReachedBottomSheet(ProfileActivity.this, getContext(), LimitReachedBottomSheet.TYPE_CHATS_IN_FOLDER, currentAccount, null));
+                    return;
+                }
+            }
+            final UndoView undoView = getUndoView();
+            if (filter != null) {
+                if (checked) {
+                    filter.neverShow.add(targetDialogId);
+                    filter.alwaysShow.remove(targetDialogId);
+                    FilterCreateActivity.saveFilterToServer(filter, filter.flags, filter.name, filter.entities, filter.title_noanimate, filter.color, filter.alwaysShow, filter.neverShow, filter.pinnedDialogs, false, false, true, true, false, ProfileActivity.this, null);
+                    if (undoView != null) {
+                        undoView.showWithAction(targetDialogId, UndoView.ACTION_REMOVED_FROM_FOLDER, 1, filter, null, null);
+                    }
+                } else {
+                    if (!alwaysShow.isEmpty()) {
+                        for (int a = 0; a < alwaysShow.size(); a++) {
+                            filter.neverShow.remove(alwaysShow.get(a));
+                        }
+                        filter.alwaysShow.addAll(alwaysShow);
+                        FilterCreateActivity.saveFilterToServer(filter, filter.flags, filter.name, filter.entities, filter.title_noanimate, filter.color, filter.alwaysShow, filter.neverShow, filter.pinnedDialogs, false, false, true, true, false, ProfileActivity.this, null);
+                    }
+                    if (undoView != null) {
+                        undoView.showWithAction(targetDialogId, UndoView.ACTION_ADDED_TO_FOLDER, 1, filter, null, null);
+                    }
+                }
+            } else {
+                presentFragment(new FilterCreateActivity(null, alwaysShow));
+            }
+        });
+        showDialog(sheet);
     }
 
     private void createAutoDeleteItem(Context context) {

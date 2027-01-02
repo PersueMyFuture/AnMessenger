@@ -19718,7 +19718,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                     color = getThemedColor(Theme.key_chat_inForwardedNameText);
                 }
                 nameY = dp(drawPinnedTop ? 9 : 10) + getCompactHeaderAboveNameHeight() - getCompactNameLift();
-            }
             if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
                 nameX += currentMessagesGroup.transitionParams.offsetLeft;
                 nameY += currentMessagesGroup.transitionParams.offsetTop - getTranslationY();
@@ -20529,7 +20528,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         viaSpan2.setColor(color);
                     }
                 }
-            }
             if (currentMessagesGroup != null && currentMessagesGroup.transitionParams.backgroundChangeBounds) {
                 nameX += currentMessagesGroup.transitionParams.offsetLeft;
                 nameY += currentMessagesGroup.transitionParams.offsetTop - getTranslationY();

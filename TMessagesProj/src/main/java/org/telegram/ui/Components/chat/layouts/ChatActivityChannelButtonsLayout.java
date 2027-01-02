@@ -135,7 +135,6 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             );
 
             button.setDrawBackground(!sharedIsland);
-            button.setPressBackgroundEnabled(!sharedIsland);
             if (buttonId == BUTTON_GIFT) {
                 button.setContentDescription(getString(R.string.ProfileActionsGift));
             } else if (buttonId == BUTTON_DIRECT) {
@@ -194,7 +193,6 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
         for (ButtonHolder holder : buttonHolders) {
             if (holder != null && holder.button != null) {
                 holder.button.setDrawBackground(!enabled);
-                holder.button.setPressBackgroundEnabled(!enabled);
             }
         }
         invalidate();

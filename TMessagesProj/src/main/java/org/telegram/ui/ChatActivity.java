@@ -49430,6 +49430,13 @@ public class ChatActivity extends BaseFragment implements
             btn.setGravity(Gravity.CENTER);
             btn.setSingleLine(true);
             btn.setPadding(AndroidUtilities.dp(4), 0, AndroidUtilities.dp(4), 0);
+            ThemeBind.selectorBackground(
+                    btn,
+                    Theme.createInsetRoundRectDrawable(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundWhiteBlueText), .12f), AndroidUtilities.dp(22), AndroidUtilities.dp(6)),
+                    null,
+                    ThemeBind.multAlpha(Theme.key_windowBackgroundWhiteBlueText, .12f),
+                    getResourceProvider()
+            );
             btn.setOnClickListener(v -> {
                 Runnable action = actions[actionIndex];
                 if (action != null) action.run();

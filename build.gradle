@@ -53,7 +53,7 @@ subprojects {
 subprojects {
     plugins.withId('com.android.application') {
         androidComponents {
-            onVariants { variant ->
+            onVariants(selector().all()) { variant ->
                 def appId = variant.applicationId.getOrElse("")
                 if (variant.buildType == "debug" || appId.endsWith(".debug")) {
                     variant.outputs.forEach { output ->

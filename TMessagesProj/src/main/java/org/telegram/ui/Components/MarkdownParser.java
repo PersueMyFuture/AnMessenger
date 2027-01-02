@@ -351,6 +351,14 @@ public class MarkdownParser {
     }
 
     public static String parse(String source, ArrayList<TL_iv.PageBlock> blocks) {
+        return parse(source, blocks, false);
+    }
+
+    public static String parsePreservingLineBreaks(String source, ArrayList<TL_iv.PageBlock> blocks) {
+        return parse(source, blocks, true);
+    }
+
+    private static String parse(String source, ArrayList<TL_iv.PageBlock> blocks, boolean preserveSoftLineBreaks) {
         final java.util.LinkedHashMap<String, String> footnotes = new java.util.LinkedHashMap<>();
         source = extractFootnoteDefs(source, footnotes);
         source = rewriteFootnoteRefs(source);
@@ -388,7 +396,7 @@ public class MarkdownParser {
         latexPlugin.configureParser(parserBuilder);
         final Parser parser = parserBuilder.build();
         final java.util.ArrayDeque<String> orderedMarkers = scanOrderedListMarkers(source);
-        final BlockVisitor blockVisitor = new BlockVisitor(blocks, orderedMarkers);
+        final BlockVisitor blockVisitor = new BlockVisitor(blocks, orderedMarkers, preserveSoftLineBreaks);
         parser.parse(source).accept(blockVisitor);
         blockVisitor.finish();
         appendFootnotes(parser, blocks, footnotes);
@@ -847,14 +855,20 @@ public class MarkdownParser {
         private final StringBuilder synth = new StringBuilder();
         private final MarkwonHtmlParser htmlParser = MarkwonHtmlParserImpl.create();
         private final java.util.ArrayDeque<String> orderedMarkers;
+        private final boolean preserveSoftLineBreaks;
 
         public BlockVisitor(ArrayList<TL_iv.PageBlock> blocks) {
             this(blocks, new java.util.ArrayDeque<>());
         }
 
         public BlockVisitor(ArrayList<TL_iv.PageBlock> blocks, java.util.ArrayDeque<String> orderedMarkers) {
+            this(blocks, orderedMarkers, false);
+        }
+
+        public BlockVisitor(ArrayList<TL_iv.PageBlock> blocks, java.util.ArrayDeque<String> orderedMarkers, boolean preserveSoftLineBreaks) {
             this.blocks = blocks;
             this.orderedMarkers = orderedMarkers;
+            this.preserveSoftLineBreaks = preserveSoftLineBreaks;
         }
 
         private void emit(TL_iv.PageBlock b) {
@@ -1390,7 +1404,7 @@ public class MarkdownParser {
 
         @Override
         public void visit(SoftLineBreak softLineBreak) {
-            append(plain(block instanceof TL_iv.pageBlockBlockquote ? "\n" : " "));
+            append(plain(preserveSoftLineBreaks || block instanceof TL_iv.pageBlockBlockquote ? "\n" : " "));
         }
 
         @Override

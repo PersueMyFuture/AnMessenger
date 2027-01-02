@@ -49724,7 +49724,7 @@ public class ChatActivity extends BaseFragment implements
             final String source = messageTextToMarkdown(text);
             final ArrayList<TL_iv.PageBlock> textBlocks = new ArrayList<>();
             try {
-                MarkdownParser.parse(source, textBlocks);
+                MarkdownParser.parsePreservingLineBreaks(source, textBlocks);
             } catch (Throwable t) {
                 FileLog.e(t);
             }

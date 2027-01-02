@@ -1,4 +1,4 @@
-name: Build Telegram APKs (release + web + beta, arm64)
+name: Build Telegram APKs (normal + web + debug, arm64)
 
 on:
   workflow_dispatch:
@@ -17,29 +17,29 @@ jobs:
   # 三个包名各自独立编译，互不等待：任何一个失败/超时都不会取消另一个
   # ============================================================
   build:
-    name: ${{ matrix.package }} (${{ matrix.variant }})
+    name: ${{ matrix.package }} / ${{ matrix.label }} (${{ matrix.variant }})
     runs-on: ubuntu-latest
     timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
         include:
-          # release 包改用 standalone 构建，包名 An.Messenger，支持 FCM
-          - label: release
+          # An.Messenger 对应 normal（standalone 构建，支持 FCM）
+          - label: normal
             package: An.Messenger
             variant: standalone
             task: assembleAfatStandalone
             suffix: ""
             file_suffix: ""
-          # standalone 包，包名 org.telegram.messenger.web
+          # org.telegram.messenger.web 对应 web（standalone 构建）
           - label: web
             package: org.telegram.messenger.web
             variant: standalone
             task: assembleAfatStandalone
             suffix: ".web"
             file_suffix: "-web"
-          # standalone 包 + 官方 Pc 端登录 API，包名 org.telegram.messenger.debug
-          - label: beta
+          # org.telegram.messenger.debug 对应 debug（standalone 构建 + 官方 Pc 端登录 API）
+          - label: debug
             package: org.telegram.messenger.debug
             variant: standalone
             task: assembleAfatStandalone
@@ -138,8 +138,8 @@ jobs:
 
       # =========================
       # 临时改动（只在本次 CI 工作区生效，不会提交回仓库）：
-      # 1. standalone 构建类型的 applicationIdSuffix 改成当前包名后缀（release 包不改）
-      # 2. .beta 包注入登录用 APP_ID / APP_HASH
+      # 1. standalone 构建类型的 applicationIdSuffix 改成当前包名后缀（normal 包不改）
+      # 2. debug 包注入登录用 APP_ID / APP_HASH
       # =========================
       - name: Prepare variant (${{ matrix.package }})
         env:
@@ -181,7 +181,7 @@ jobs:
           pkg = os.environ["PKG"]
           suffix = os.environ["SUFFIX"]
 
-          # 1) standalone 构建类型使用目标包名后缀（release 包为 An.Messenger，不走后缀）
+          # 1) standalone 构建类型使用目标包名后缀（normal 包为 An.Messenger，不走后缀）
           if pkg == "An.Messenger":
               props = pathlib.Path("gradle.properties")
               pt = props.read_text()
@@ -216,7 +216,7 @@ jobs:
                   raise SystemExit("standalone 构建类型中未找到 applicationIdSuffix")
               gradle.write_text(text[:match.start(2)] + new_block + text[match.end(2):])
 
-          # 2) .beta 包临时注入 APP_ID / APP_HASH
+          # 2) debug 包临时注入 APP_ID / APP_HASH
           if pkg == "org.telegram.messenger.debug":
               bv = pathlib.Path("TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java")
               src = bv.read_text()
@@ -242,7 +242,7 @@ jobs:
                       raise SystemExit(f"google-services.json 中既没有 {pkg}，也没有可替换的 beta client")
                   gs.write_text(text.replace("org.telegram.messenger.beta", pkg))
 
-          # 3) beta 包不打签名，产物为 unsigned，便于手动 apksigner 签名
+          # 3) debug 包不打签名，产物为 unsigned，便于手动 apksigner 签名
           if pkg == "org.telegram.messenger.debug":
               gradle = pathlib.Path("TMessagesProj_App/build.gradle")
               text = gradle.read_text()
@@ -252,7 +252,7 @@ jobs:
               block = match.group(2)
               new_block, count = re.subn(
                   r"signingConfig signingConfigs\.release",
-                  "// signingConfig disabled: beta 产物保持 unsigned，由用户手动签名",
+                  "// signingConfig disabled: debug 产物保持 unsigned，由用户手动签名",
                   block,
                   count=1,
               )
@@ -364,6 +364,7 @@ jobs:
         run: |
           mkdir -p release-assets
           VER="${{ steps.version.outputs.name }}"
+          BUILD="${{ github.run_number }}"
           echo "Using version: ${VER}"
 
           APK=$(find TMessagesProj_App -name "*.apk" -type f | sort | head -n 1)
@@ -371,10 +372,10 @@ jobs:
             echo "::error::未找到 APK"
             exit 1
           fi
-          if [ "${{ matrix.label }}" = "beta" ]; then
-            OUT="AnMsgDebug-${VER}-arm64${{ matrix.file_suffix }}-unsigned.apk"
+          if [ "${{ matrix.label }}" = "debug" ]; then
+            OUT="AnMsgDebug-${VER}-build${BUILD}-arm64${{ matrix.file_suffix }}-unsigned.apk"
           else
-            OUT="AnMessenger-${VER}-arm64${{ matrix.file_suffix }}.apk"
+            OUT="AnMessenger-${VER}-build${BUILD}-arm64${{ matrix.file_suffix }}.apk"
           fi
           echo "Copying $APK -> $OUT"
           cp "$APK" "release-assets/${OUT}"
@@ -385,7 +386,7 @@ jobs:
       - name: Upload Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ${{ matrix.label == 'beta' && 'AnMsgDebug' || 'AnMessenger' }}-${{ steps.version.outputs.name }}-arm64${{ matrix.file_suffix }}
+          name: ${{ matrix.label == 'debug' && 'AnMsgDebug' || 'AnMessenger' }}-${{ steps.version.outputs.name }}-build${{ github.run_number }}-arm64${{ matrix.file_suffix }}
           path: release-assets/*.apk
           if-no-files-found: error
           retention-days: 7
@@ -433,16 +434,18 @@ jobs:
       - name: Verify at least one matching APK was built
         env:
           VERSION_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ github.run_number }}
         run: |
           FOUND=0
-          for f in "AnMessenger-${VERSION_NAME}-arm64.apk" "AnMessenger-${VERSION_NAME}-arm64-web.apk" "AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk"; do
+          ASSET_VERSION="${VERSION_NAME}-build${BUILD_NUMBER}"
+          for f in "AnMessenger-${ASSET_VERSION}-arm64.apk" "AnMessenger-${ASSET_VERSION}-arm64-web.apk" "AnMsgDebug-${ASSET_VERSION}-arm64-DEBUG-unsigned.apk"; do
             if [ -f "release-assets/$f" ]; then
               FOUND=$((FOUND + 1))
               echo "Found: $f"
             fi
           done
           if [ "$FOUND" -lt 1 ]; then
-            echo "No matching APK found for version ${VERSION_NAME}"
+            echo "No matching APK found for version ${ASSET_VERSION}"
             exit 1
           fi
 
@@ -451,7 +454,9 @@ jobs:
           VERSION_NAME: ${{ steps.version.outputs.name }}
           VERSION_CODE: ${{ steps.version.outputs.code }}
           COMMIT_SHA: ${{ steps.version.outputs.sha }}
+          BUILD_NUMBER: ${{ github.run_number }}
         run: |
+          ASSET_VERSION="${VERSION_NAME}-build${BUILD_NUMBER}"
           PREV_TAG=$(git describe --tags --abbrev=0 --match 'AnMessenger-*' 2>/dev/null || git describe --tags --abbrev=0 --match 'Telegram-*' 2>/dev/null || true)
           if [ -n "$PREV_TAG" ]; then
             RANGE="${PREV_TAG}..HEAD"
@@ -467,14 +472,14 @@ jobs:
             echo ""
             echo "| 文件 | 包名 | 说明 |"
             echo "| --- | --- | --- |"
-            if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64.apk" ]; then
-              echo "| \`AnMessenger-${VERSION_NAME}-arm64.apk\` | \`An.Messenger\` | 原版 release 包（standalone 构建）：支持 FCM 消息推送 |"
+            if [ -f "release-assets/AnMessenger-${ASSET_VERSION}-arm64.apk" ]; then
+              echo "| \`AnMessenger-${ASSET_VERSION}-arm64.apk\` | \`An.Messenger\` | normal 包（standalone 构建）：支持 FCM 消息推送 |"
             fi
-            if [ -f "release-assets/AnMessenger-${VERSION_NAME}-arm64-web.apk" ]; then
-              echo "| \`AnMessenger-${VERSION_NAME}-arm64-web.apk\` | \`org.telegram.messenger.web\` | AnMessenger Web（standalone 构建） |"
+            if [ -f "release-assets/AnMessenger-${ASSET_VERSION}-arm64-web.apk" ]; then
+              echo "| \`AnMessenger-${ASSET_VERSION}-arm64-web.apk\` | \`org.telegram.messenger.web\` | web 包（standalone 构建） |"
             fi
-            if [ -f "release-assets/AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk" ]; then
-              echo "| \`AnMsgDebug-${VERSION_NAME}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | AnMessenger Web（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 \`apksigner sign\`；带 AnMsgDebug 全局水印 |"
+            if [ -f "release-assets/AnMsgDebug-${ASSET_VERSION}-arm64-DEBUG-unsigned.apk" ]; then
+              echo "| \`AnMsgDebug-${ASSET_VERSION}-arm64-DEBUG-unsigned.apk\` | \`org.telegram.messenger.debug\` | debug 包（standalone 构建）+ 使用官方 Pc 端登录 api，可绕过官方付费短信登录限制，验证码发送到其他已登录的 app；其余功能与 web 包相同；**未签名**，需自行 \`apksigner sign\`；带 AnMsgDebug 全局水印 |"
             fi
             echo ""
             echo "**主要更新：**"
@@ -518,6 +523,8 @@ jobs:
           tag = "AnMessenger-%s-%s#%s" % (os.environ["VERSION_NAME"], os.environ["COMMIT_SHA"], os.environ["GITHUB_RUN_NUMBER"])
           base = "https://github.com/%s/releases/download/%s/" % (repo, urllib.parse.quote(tag, safe=""))
           ver = os.environ["VERSION_NAME"]
+          build = os.environ["GITHUB_RUN_NUMBER"]
+          asset_ver = f"{ver}-build{build}"
           body = ""
           try:
               with open("release-body.md", "r", encoding="utf-8") as f:
@@ -525,9 +532,9 @@ jobs:
           except Exception:
               pass
           expected = {
-              "release": "AnMessenger-" + ver + "-arm64.apk",
-              "web": "AnMessenger-" + ver + "-arm64-web.apk",
-              "debug": "AnMsgDebug-" + ver + "-arm64-DEBUG-unsigned.apk",
+              "release": "AnMessenger-" + asset_ver + "-arm64.apk",
+              "web": "AnMessenger-" + asset_ver + "-arm64-web.apk",
+              "debug": "AnMsgDebug-" + asset_ver + "-arm64-DEBUG-unsigned.apk",
           }
           assets = {k: base + name for k, name in expected.items() if os.path.exists(os.path.join("release-assets", name))}
           if not assets:

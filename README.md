@@ -12,9 +12,9 @@
 
 | 文件 | 包名 | 用途 |
 | --- | --- | --- |
-| `AnMessenger-{version}-arm64.apk` | `An.Messenger` | 原版 release 包（standalone 构建），走官方 FCM 推送通道，适合日常使用 |
-| `AnMessenger-{version}-arm64-web.apk` | `org.telegram.messenger.web` | AnMessenger Web 的 standalone 构建，不依赖 GMS 也能独立运行，用于 Web 客户端相关测试 |
-| `AnMsgDebug-{version}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | 与 `.web` 相同的 standalone 构建，使用官方 Pc 端登录 API，带 AnMsgDebug 全局水印；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
+| `AnMessenger-{version}-build{build}-arm64.apk` | `An.Messenger` | normal 包（standalone 构建），走官方 FCM 推送通道，适合日常使用 |
+| `AnMessenger-{version}-build{build}-arm64-web.apk` | `org.telegram.messenger.web` | web 包（standalone 构建），不依赖 GMS 也能独立运行，用于 Web 客户端相关测试 |
+| `AnMsgDebug-{version}-build{build}-arm64-DEBUG-unsigned.apk` | `org.telegram.messenger.debug` | debug 包（standalone 构建），使用官方 Pc 端登录 API，带 AnMsgDebug 全局水印；**未签名**，需自行 `apksigner sign`。如遇登录问题可参照 [opentele API 说明](https://deepwiki.com/thedemons/opentele/2.4-api-system#1) 自行修改 api_id/api_hash |
 
 三者可以同时安装在同一台设备上，互不覆盖。
 
@@ -202,9 +202,9 @@ GIF：
 版本号来自 `gradle.properties` 的 `APP_VERSION_NAME`，产物命名规则：
 
 ```
-AnMessenger-{version}-arm64.apk        # An.Messenger
-AnMessenger-{version}-arm64-web.apk    # org.telegram.messenger.web
-AnMsgDebug-{version}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（未签名）
+AnMessenger-{version}-build{build}-arm64.apk        # An.Messenger
+AnMessenger-{version}-build{build}-arm64-web.apk    # org.telegram.messenger.web
+AnMsgDebug-{version}-build{build}-arm64-DEBUG-unsigned.apk   # org.telegram.messenger.debug（未签名）
 ```
 
 ## 签名

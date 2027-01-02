@@ -135,9 +135,11 @@ public class GithubUpdateHelper {
 
     private static String assetNameForPackage(String pkg, String tag) {
         String ver = tagVersion(tag);
-        if (pkg.endsWith(".web")) return "AnMessenger-" + ver + "-arm64-web.apk";
-        if (pkg.endsWith(".debug")) return "AnMsgDebug-" + ver + "-arm64-DEBUG-unsigned.apk";
-        return "AnMessenger-" + ver + "-arm64.apk";
+        int build = tagNumber(tag);
+        String buildSuffix = build > 0 ? "-build" + build : "";
+        if (pkg.endsWith(".web")) return "AnMessenger-" + ver + buildSuffix + "-arm64-web.apk";
+        if (pkg.endsWith(".debug")) return "AnMsgDebug-" + ver + buildSuffix + "-arm64-DEBUG-unsigned.apk";
+        return "AnMessenger-" + ver + buildSuffix + "-arm64.apk";
     }
 
     private static final String XGET_PREFIX = "https://xget.xi-xu.me/gh/";

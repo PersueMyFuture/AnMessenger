@@ -567,7 +567,11 @@ public class MarkdownParser {
     }
 
     private static TL_iv.RichText richTextOf(Node node, TL_iv.PageBlock block) {
-        final RichTextParser p = new RichTextParser(block);
+        return richTextOf(node, block, false);
+    }
+
+    private static TL_iv.RichText richTextOf(Node node, TL_iv.PageBlock block, boolean preserveSoftLineBreaks) {
+        final RichTextParser p = new RichTextParser(block, preserveSoftLineBreaks);
         node.accept(p);
         return materializeStyles(pairHtml(p.getText()));
     }
@@ -1059,7 +1063,7 @@ public class MarkdownParser {
 
         @Override
         public void visit(Heading heading) {
-            final TL_iv.RichText text = first(richTextOf(heading, null));
+            final TL_iv.RichText text = first(richTextOf(heading, null, preserveSoftLineBreaks));
             if (items.isEmpty()) {
                 title = text;
             }
@@ -1104,7 +1108,7 @@ public class MarkdownParser {
 
         @Override
         public void visit(Paragraph paragraph) {
-            for (TL_iv.RichText text : split(richTextOf(paragraph, null))) {
+            for (TL_iv.RichText text : split(richTextOf(paragraph, null, preserveSoftLineBreaks))) {
                 final TL_iv.pageBlockParagraph b = new TL_iv.pageBlockParagraph();
                 b.text = text;
                 emit(b);
@@ -1113,7 +1117,7 @@ public class MarkdownParser {
 
         @Override
         public void visit(BlockQuote blockQuote) {
-            for (TL_iv.RichText text : split(richTextOf(blockQuote, null))) {
+            for (TL_iv.RichText text : split(richTextOf(blockQuote, null, preserveSoftLineBreaks))) {
                 final TL_iv.pageBlockBlockquote b = new TL_iv.pageBlockBlockquote();
                 b.text = text;
                 b.caption = new TL_iv.textEmpty();
@@ -1153,7 +1157,7 @@ public class MarkdownParser {
                         item.checkbox = true;
                         item.checked = checkbox == 1;
                     }
-                    item.text = first(richTextOf(child, block));
+                    item.text = first(richTextOf(child, block, preserveSoftLineBreaks));
                     block.items.add(item);
                 }
             }
@@ -1176,7 +1180,7 @@ public class MarkdownParser {
                         item.checked = checkbox == 1;
                     }
                     item.num = marker;
-                    item.text = first(richTextOf(child, block));
+                    item.text = first(richTextOf(child, block, preserveSoftLineBreaks));
                     block.items.add(item);
                 }
             }
@@ -1266,7 +1270,7 @@ public class MarkdownParser {
             } else if (align == TableCell.Alignment.RIGHT) {
                 c.align_right = true;
             }
-            c.text = first(richTextOf(cell, null));
+            c.text = first(richTextOf(cell, null, preserveSoftLineBreaks));
             c.flags |= TLObject.FLAG_7;
             return c;
         }
@@ -1278,10 +1282,16 @@ public class MarkdownParser {
         private int blockDepth;
 
         private final TL_iv.PageBlock block;
+        private final boolean preserveSoftLineBreaks;
         private TL_iv.textConcat current = new TL_iv.textConcat();
 
         public RichTextParser(TL_iv.PageBlock block) {
+            this(block, false);
+        }
+
+        public RichTextParser(TL_iv.PageBlock block, boolean preserveSoftLineBreaks) {
             this.block = block;
+            this.preserveSoftLineBreaks = preserveSoftLineBreaks;
         }
 
         @Override

@@ -271,6 +271,7 @@ import org.telegram.ui.Cells.StickerCell;
 import org.telegram.ui.Cells.TextSelectionHelper;
 import org.telegram.ui.Cells.UserInfoCell;
 import org.telegram.ui.Components.*;
+import org.telegram.ui.Components.FiltersListBottomSheet;
 import org.telegram.ui.Components.FloatingDebug.FloatingDebugController;
 import org.telegram.ui.Components.FloatingDebug.FloatingDebugProvider;
 import org.telegram.ui.Components.Forum.ForumUtilities;
@@ -9016,7 +9017,7 @@ public class ChatActivity extends BaseFragment implements
                         endAddToChatsOffer();
                         addToChatsTapped = true;
                         changeChannelNews(false, false);
-                    } else if (isNewsChannel()) {
+                    } else if (ChatObject.isChannelAndNotMegaGroup(currentChat)) {
                         showChannelMembershipMenu();
                     } else {
                         toggleMute(true);
@@ -18182,6 +18183,20 @@ public class ChatActivity extends BaseFragment implements
         return text;
     }
 
+    private CharSequence channelMuteMenuLabel() {
+        final boolean muted = getMessagesController().isDialogMuted(dialog_id, 0);
+        SpannableStringBuilder text = new SpannableStringBuilder("\uFFFC ");
+        ColoredImageSpan leading = new ColoredImageSpan(muted ? R.drawable.news_muted : R.drawable.news_unmuted, ColoredImageSpan.ALIGN_CENTER);
+        leading.setSize(dp(20));
+        text.setSpan(leading, 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        text.append(LocaleController.getString(muted ? R.string.ChannelUnmuteNoCaps : R.string.ChannelMuteNoCaps));
+        text.append(" \uFFFC");
+        ColoredImageSpan arrow = new ColoredImageSpan(R.drawable.news_menu_arrow, ColoredImageSpan.ALIGN_CENTER);
+        arrow.setSize(dp(18));
+        text.setSpan(arrow, text.length() - 1, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        return text;
+    }
+
     private org.telegram.ui.bots.AgentChipMenu agentModelMenu;
     private org.telegram.ui.bots.AgentChipMenu.Glass agentMenuGlass;
 
@@ -18248,7 +18263,7 @@ public class ChatActivity extends BaseFragment implements
     }
 
     private void showChannelMembershipMenu() {
-        if (!isNewsChannel() || channelMembershipRequest || getParentActivity() == null) return;
+        if (currentChat == null || !ChatObject.isChannelAndNotMegaGroup(currentChat) || channelMembershipRequest || getParentActivity() == null) return;
         final boolean inNews = currentChat.in_news;
         final boolean muted = getMessagesController().isDialogMuted(dialog_id, 0);
         final TLGen_Dialog dialog = getMessagesController().dialogs_dict.get(dialog_id);
@@ -18307,6 +18322,7 @@ public class ChatActivity extends BaseFragment implements
                     updateBottomOverlay();
                     showChannelMembershipBulletin(muted ? R.string.ChannelNotifyBulletin : R.string.ChannelDoNotNotifyBulletin);
                 });
+        options.add(R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo), this::showChannelAddToFolderSheet);
         if (inNews) {
             options.add(R.drawable.msg2_chats_add, LocaleController.getString(R.string.ChannelAddToChats),
                     () -> changeChannelNews(false, false));
@@ -18322,6 +18338,49 @@ public class ChatActivity extends BaseFragment implements
                     () -> changeChannelNews(true, false));
         }
         options.show();
+    }
+
+    private void showChannelAddToFolderSheet() {
+        if (getParentActivity() == null || currentChat == null) return;
+        final ArrayList<Long> selectedDialogs = new ArrayList<>();
+        selectedDialogs.add(dialog_id);
+        FiltersListBottomSheet sheet = new FiltersListBottomSheet(this, selectedDialogs);
+        sheet.setDelegate((filter, checked) -> {
+            ArrayList<Long> alwaysShow = FiltersListBottomSheet.getDialogsCount(ChatActivity.this, filter, selectedDialogs, true, false);
+            if (!checked) {
+                int currentCount = filter != null ? filter.alwaysShow.size() : 0;
+                int totalCount = currentCount + alwaysShow.size();
+                if ((totalCount > getMessagesController().config.dialogFiltersChatsLimitDefault.get() && !getUserConfig().isPremium()) || totalCount > getMessagesController().config.dialogFiltersChatsLimitPremium.get()) {
+                    showDialog(new LimitReachedBottomSheet(ChatActivity.this, getContext(), LimitReachedBottomSheet.TYPE_CHATS_IN_FOLDER, currentAccount, null));
+                    return;
+                }
+            }
+            final UndoView undoView = getUndoView();
+            if (filter != null) {
+                if (checked) {
+                    filter.neverShow.add(dialog_id);
+                    filter.alwaysShow.remove(dialog_id);
+                    FilterCreateActivity.saveFilterToServer(filter, filter.flags, filter.name, filter.entities, filter.title_noanimate, filter.color, filter.alwaysShow, filter.neverShow, filter.pinnedDialogs, false, false, true, true, false, ChatActivity.this, null);
+                    if (undoView != null) {
+                        undoView.showWithAction(dialog_id, UndoView.ACTION_REMOVED_FROM_FOLDER, 1, filter, null, null);
+                    }
+                } else {
+                    if (!alwaysShow.isEmpty()) {
+                        for (int a = 0; a < alwaysShow.size(); a++) {
+                            filter.neverShow.remove(alwaysShow.get(a));
+                        }
+                        filter.alwaysShow.addAll(alwaysShow);
+                        FilterCreateActivity.saveFilterToServer(filter, filter.flags, filter.name, filter.entities, filter.title_noanimate, filter.color, filter.alwaysShow, filter.neverShow, filter.pinnedDialogs, false, false, true, true, false, ChatActivity.this, null);
+                    }
+                    if (undoView != null) {
+                        undoView.showWithAction(dialog_id, UndoView.ACTION_ADDED_TO_FOLDER, 1, filter, null, null);
+                    }
+                }
+            } else {
+                presentFragment(new FilterCreateActivity(null, alwaysShow));
+            }
+        });
+        showDialog(sheet);
     }
 
     private void changeChannelNews(boolean news, boolean leave) {
@@ -30490,11 +30549,21 @@ public class ChatActivity extends BaseFragment implements
                         // the offer uses the settled state's white glass pill
                         bottomOverlayChatText.setEnabled(!channelMembershipRequest);
                     } else if (!getMessagesController().isDialogMuted(dialog_id, getTopicId())) {
-                        bottomOverlayChatText.setText(LocaleController.getString(R.string.ChannelMuteNoCaps), false);
-                        bottomOverlayChatText.setEnabled(true);
+                        if (ChatObject.isChannelAndNotMegaGroup(currentChat)) {
+                            setChannelMembershipText(channelMuteMenuLabel(), "mute_menu");
+                            bottomOverlayChatText.setEnabled(true);
+                        } else {
+                            bottomOverlayChatText.setText(LocaleController.getString(R.string.ChannelMuteNoCaps), false);
+                            bottomOverlayChatText.setEnabled(true);
+                        }
                     } else {
-                        bottomOverlayChatText.setText(LocaleController.getString(R.string.ChannelUnmuteNoCaps), true);
-                        bottomOverlayChatText.setEnabled(true);
+                        if (ChatObject.isChannelAndNotMegaGroup(currentChat)) {
+                            setChannelMembershipText(channelMuteMenuLabel(), "mute_menu_muted");
+                            bottomOverlayChatText.setEnabled(true);
+                        } else {
+                            bottomOverlayChatText.setText(LocaleController.getString(R.string.ChannelUnmuteNoCaps), true);
+                            bottomOverlayChatText.setEnabled(true);
+                        }
                     }
                     showBottomOverlayProgress(false, bottomOverlayProgress.getTag() != null);
                     if (channelMembershipRequest) showBottomOverlayProgress(true, false);

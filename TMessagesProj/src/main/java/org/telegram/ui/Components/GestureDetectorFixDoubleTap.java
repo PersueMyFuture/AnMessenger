@@ -264,6 +264,7 @@ public class GestureDetectorFixDoubleTap {
                                 mCurrentDownEvent, mPreviousUpEvent, ev)) {
                             // This is a second tap
                             mIsDoubleTapping = true;
+                            mHandler.removeMessages(LONG_PRESS);
                             // Give a callback with the first tap of the double-tap
                             handled |= mDoubleTapListener.onDoubleTap(mCurrentDownEvent);
                             // Give a callback with down event of the double-tap
@@ -286,7 +287,7 @@ public class GestureDetectorFixDoubleTap {
                     mInLongPress = false;
                     mDeferConfirmSingleTap = false;
 
-                    if (mIsLongpressEnabled) {
+                    if (mIsLongpressEnabled && !mIsDoubleTapping) {
                         mHandler.removeMessages(LONG_PRESS);
                         mHandler.sendEmptyMessageAtTime(LONG_PRESS, mCurrentDownEvent.getDownTime()
                                 + TAP_TIMEOUT + mLongpressDuration);
@@ -426,6 +427,9 @@ public class GestureDetectorFixDoubleTap {
         }
 
         void dispatchLongPress() {
+            if (mIsDoubleTapping) {
+                return;
+            }
             mHandler.removeMessages(TAP);
             mDeferConfirmSingleTap = false;
             mInLongPress = true;

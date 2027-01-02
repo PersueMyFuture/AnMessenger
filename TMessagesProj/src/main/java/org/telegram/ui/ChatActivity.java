@@ -50375,7 +50375,7 @@ public class ChatActivity extends BaseFragment implements
 
     private float bottomBarSharedShift;
     private float getBottomOverlaySharedShift() {
-        return OtherFeatures.isChatSharedIslandEnabled() ? windowInsetsStateHolder.getAnimatedMaxBottomInset() / 2f : 0f;
+        return 0f;
     }
     private void updateBottomBarSharedShift() {
         if (bottomChannelButtonsLayout == null && bottomOverlay == null) {

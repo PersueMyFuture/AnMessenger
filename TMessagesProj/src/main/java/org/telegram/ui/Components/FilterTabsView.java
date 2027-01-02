@@ -1168,7 +1168,6 @@ public class FilterTabsView extends FrameLayout {
     private UnreadOnlyBanner unreadOnlyBanner;
     private boolean unreadOnlyBannerVisible;
     private float unreadOnlyBannerProgress;
-    private Paint bottomShadowPaint;
     private ValueAnimator unreadOnlyBannerAnimator;
     private Runnable onUnreadOnlyBannerClick;
     private Runnable onUnreadOnlyBannerHeightChanged;
@@ -1690,21 +1689,11 @@ public class FilterTabsView extends FrameLayout {
         clipPath.rewind();
         clipPath.addRoundRect(dp(9), dp(9), w - dp(9), h - dp(9),
             dp(16), dp(16), Path.Direction.CW);
-        if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() && h > 0) {
-            if (bottomShadowPaint == null) {
-                bottomShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            }
-            bottomShadowPaint.setShader(new LinearGradient(0, Math.max(0, h - dp(6)), 0, h,
-                    0x00000000, 0x55000000, Shader.TileMode.CLAMP));
-        }
     }
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
         final boolean sharedIsland = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
-        if (sharedIsland) {
-            canvas.drawRect(0, 0, getWidth(), getHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
-        }
         canvas.save();
         if (!sharedIsland) {
             canvas.clipPath(clipPath);
@@ -1718,9 +1707,6 @@ public class FilterTabsView extends FrameLayout {
             Theme.dividerPaint.setAlpha(wasAlpha);
         }
         canvas.restore();
-        if (sharedIsland && bottomShadowPaint != null) {
-            canvas.drawRect(0, Math.max(0, getHeight() - dp(6)), getWidth(), getHeight(), bottomShadowPaint);
-        }
     }
 
     public void updateColors() {

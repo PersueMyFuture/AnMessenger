@@ -13386,7 +13386,7 @@ public class MessageObject {
     }
 
     public boolean hasLinkMediaToMakeSmall() {
-        final boolean hasLinkPreview = !isRestrictedMessage && !linksHidden && MessageObject.getMedia(messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageOwner).webpage instanceof TLGen_WebPage_webPage;
+        final boolean hasLinkPreview = OtherFeatures.isShowLinkPreviewEnabled() && !isRestrictedMessage && !linksHidden && MessageObject.getMedia(messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageOwner).webpage instanceof TLGen_WebPage_webPage;
         final TLGen_WebPage webpage = hasLinkPreview ? MessageObject.getMedia(messageOwner).webpage : null;
         final String webpageType = webpage != null ? webpage.type : null;
         return hasLinkPreview && !isGiveawayOrGiveawayResults() &&
@@ -13407,7 +13407,7 @@ public class MessageObject {
     }
 
     public boolean isLinkMediaSmall() {
-        final boolean hasLinkPreview = !isRestrictedMessage && !linksHidden && MessageObject.getMedia(messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageOwner).webpage instanceof TLGen_WebPage_webPage;
+        final boolean hasLinkPreview = OtherFeatures.isShowLinkPreviewEnabled() && !isRestrictedMessage && !linksHidden && MessageObject.getMedia(messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageOwner).webpage instanceof TLGen_WebPage_webPage;
         final TLGen_WebPage webpage = hasLinkPreview ? MessageObject.getMedia(messageOwner).webpage : null;
         final String webpageType = webpage != null ? webpage.type : null;
         return !(webpage != null && TextUtils.isEmpty(webpage.description) && TextUtils.isEmpty(webpage.title)) && (

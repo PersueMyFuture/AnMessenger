@@ -92,6 +92,7 @@ public class OtherFeatures {
     public static final String KEY_HIDE_FORWARD_DELETED = "other_hide_forward_deleted";
     public static final String KEY_HIDE_PROFILE_USERNAMES = "other_hide_profile_usernames";
     public static final String KEY_RICH_TOGGLE = "other_rich_toggle";
+    public static final String KEY_SHOW_LINK_PREVIEW = "other_show_link_preview";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -811,6 +812,14 @@ public class OtherFeatures {
 
     public static void setHideForwardDeletedEnabled(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_FORWARD_DELETED, value).apply();
+    }
+
+    public static boolean isShowLinkPreviewEnabled() {
+        return prefs().getBoolean(KEY_SHOW_LINK_PREVIEW, true);
+    }
+
+    public static void setShowLinkPreviewEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_SHOW_LINK_PREVIEW, value).apply();
     }
 
     public static boolean isSendErrorDialogEnabled() {

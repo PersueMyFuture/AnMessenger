@@ -213,6 +213,7 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
 
     private boolean glassMode;
     private boolean sharedIslandEnabled;
+    private boolean sharedIslandBackgroundEnabled = true;
     private boolean sharedIslandDrawDivider = true;
     private Runnable sharedIslandInvalidator;
     private boolean glassOnlyBack;
@@ -236,6 +237,17 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
     public void setSharedIslandEnabled(boolean enabled) {
         if (sharedIslandEnabled != enabled) {
             sharedIslandEnabled = enabled;
+            if (enabled && glassDrawable != null) {
+                glassDrawable.setRadius(0);
+                glassDrawable.setPadding(0);
+            }
+            invalidate();
+        }
+    }
+
+    public void setSharedIslandBackgroundEnabled(boolean enabled) {
+        if (sharedIslandBackgroundEnabled != enabled) {
+            sharedIslandBackgroundEnabled = enabled;
             invalidate();
         }
     }
@@ -279,7 +291,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         glassDrawable = factory.create(this)
                 .setColorProvider(colorProvider)
                 .setPadding(dp(6));
-        if (isForum) {
+        if (sharedIslandEnabled) {
+            glassDrawable.setRadius(0);
+            glassDrawable.setPadding(0);
+        } else if (isForum) {
             glassDrawable.setRadius(dp(18.33f), dp(23), dp(23), dp(18.33f));
         } else {
             glassDrawable.setRadius(dp(23));
@@ -2533,7 +2548,10 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
         }
 
         if (sharedIslandEnabled) {
-            canvas.drawRect(0, 0, getWidth(), getHeight(), Theme.fillingPaint(getThemedColor(Theme.key_windowBackgroundWhite)));
+            if (sharedIslandBackgroundEnabled && glassDrawable != null) {
+                glassDrawable.setBounds(0, 0, getWidth(), getHeight());
+                glassDrawable.draw(canvas);
+            }
             if (sharedIslandDrawDivider) {
                 canvas.drawRect(0, getHeight() - Math.max(1, dp(1)), getWidth(), getHeight(), Theme.fillingPaint(getThemedColor(Theme.key_divider)));
             }

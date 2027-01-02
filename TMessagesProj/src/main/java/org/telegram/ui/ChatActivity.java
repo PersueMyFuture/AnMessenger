@@ -521,6 +521,7 @@ public class ChatActivity extends BaseFragment implements
     private HintView2 bottomSuggestHintView;
     private ChatActivityTopPanelLayout topPanelLayout;
     private BlurredBackgroundDrawable chatSharedIslandDrawable;
+    private BlurredBackgroundDrawable chatSharedBottomDrawable;
     private boolean chatSharedIslandDrawn;
 
     private boolean ignoreItemAnimation;
@@ -4832,12 +4833,17 @@ public class ChatActivity extends BaseFragment implements
         final boolean sharedChatIsland = OtherFeatures.isChatSharedIslandEnabled();
         actionBar.setSharedIslandEnabled(sharedChatIsland);
         if (sharedChatIsland) {
+            actionBar.setSharedIslandBackgroundEnabled(false);
             actionBar.setSharedIslandDividerVisible(false);
             actionBar.setSharedIslandInvalidator(contentView::invalidate);
             chatSharedIslandDrawable = glassBackgroundDrawableFactory.create(contentView)
                 .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate))
-                .setRadius(dp(23))
-                .setPadding(dp(6));
+                .setRadius(0)
+                .setPadding(0);
+            chatSharedBottomDrawable = glassBackgroundDrawableFactory.create(contentView)
+                .setColorProvider(blurredBackgroundButtonsColorProvider)
+                .setRadius(0)
+                .setPadding(0);
         }
         setupHeaderMenuOverlay(parentView);
 
@@ -19650,7 +19656,8 @@ public class ChatActivity extends BaseFragment implements
                 bottom = Math.max(bottom, topPanelLayout.getTop() + Math.round(topPanelLayout.getTranslationY()) + (int) Math.ceil(topPanelLayout.getBackgroundBottom()));
             }
             if (bottom > 0) {
-                canvas.drawRect(0, 0, getWidth(), bottom, Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
+                chatSharedIslandDrawable.setBounds(0, 0, getWidth(), bottom);
+                chatSharedIslandDrawable.draw(canvas);
                 canvas.drawRect(0, bottom - Math.max(1, dp(1)), getWidth(), bottom, Theme.fillingPaint(0x33000000));
                 canvas.drawRect(0, bottom, getWidth(), bottom + dp(1), Theme.fillingPaint(0x22000000));
                 canvas.drawRect(0, bottom + dp(1), getWidth(), bottom + dp(2), Theme.fillingPaint(0x12000000));
@@ -19845,7 +19852,10 @@ public class ChatActivity extends BaseFragment implements
                 getLocationInWindow(rootLoc);
                 final int top = buttonLoc[1] - rootLoc[1];
                 if (top > 0 && top < getHeight()) {
-                    canvas.drawRect(0, top, getWidth(), getHeight(), Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
+                    if (chatSharedBottomDrawable != null) {
+                        chatSharedBottomDrawable.setBounds(0, top, getWidth(), getHeight());
+                        chatSharedBottomDrawable.draw(canvas);
+                    }
                     canvas.drawRect(0, top, getWidth(), top + Math.max(1, dp(1)), Theme.fillingPaint(Theme.getColor(Theme.key_divider)));
                 }
             }

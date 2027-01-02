@@ -5398,14 +5398,16 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
         if (filterTabsView != null) {
             BlurredBackgroundDrawable filterTabsViewBackground = iBlur3FactoryLiquidGlass.create(filterTabsView, BlurredBackgroundProviderImpl.topPanelTabs(resourceProvider));
-            filterTabsViewBackground.setRadius(dp(18));
-            filterTabsViewBackground.setPadding(dp(6.666f));
-            filterTabsView.setPadding(0, org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(7), 0, org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() ? 0 : dp(7));
-            if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
-                filterTabsView.setBlurredBackground(null);
+            final boolean sharedFilterTabs = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+            if (sharedFilterTabs) {
+                filterTabsViewBackground.setRadius(0);
+                filterTabsViewBackground.setPadding(0);
             } else {
-                filterTabsView.setBlurredBackground(filterTabsViewBackground);
+                filterTabsViewBackground.setRadius(dp(18));
+                filterTabsViewBackground.setPadding(dp(6.666f));
             }
+            filterTabsView.setPadding(0, sharedFilterTabs ? 0 : dp(7), 0, sharedFilterTabs ? 0 : dp(7));
+            filterTabsView.setBlurredBackground(filterTabsViewBackground);
             filterTabsView.setOnUnreadOnlyBannerListeners(() -> {
                 if (org.telegram.messenger.OtherFeatures.isDndActiveNow()) {
                     presentFragment(new OtherFeaturesActivity());

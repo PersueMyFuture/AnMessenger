@@ -6380,7 +6380,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
     }
 
     private boolean isUserDataChanged() {
-        if (currentMessageObject != null && (!hasLinkPreview && !currentMessageObject.linksHidden && MessageObject.getMedia(currentMessageObject.messageOwner) != null && MessageObject.getMedia(currentMessageObject.messageOwner).webpage instanceof TLGen_WebPage_webPage)) {
+        if (org.telegram.messenger.OtherFeatures.isShowLinkPreviewEnabled() && currentMessageObject != null && (!hasLinkPreview && !currentMessageObject.linksHidden && MessageObject.getMedia(currentMessageObject.messageOwner) != null && MessageObject.getMedia(currentMessageObject.messageOwner).webpage instanceof TLGen_WebPage_webPage)) {
             return true;
         }
         if (currentMessageObject == null || currentUser == null && currentChat == null) {
@@ -7683,7 +7683,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                         hasInvoicePrice = false;
                     }
                 }
-                hasLinkPreview = !messageObject.isRestrictedMessage && !messageObject.linksHidden && MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageObject.messageOwner).webpage instanceof TLGen_WebPage_webPage;
+                hasLinkPreview = org.telegram.messenger.OtherFeatures.isShowLinkPreviewEnabled() && !messageObject.isRestrictedMessage && !messageObject.linksHidden && MessageObject.getMedia(messageObject.messageOwner) instanceof TLRPC.TL_messageMediaWebPage && MessageObject.getMedia(messageObject.messageOwner).webpage instanceof TLGen_WebPage_webPage;
                 TLGen_WebPage webpage = hasLinkPreview ? MessageObject.getMedia(messageObject.messageOwner).webpage : null;
                 if (messageObject.isStoryMention()) {
                     hasLinkPreview = true;
@@ -15495,6 +15495,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             // compact mode: the name's line spans the chat, whatever the size of the media under it
             return getCompactContentWidth();
         }
+        if (documentAttachType == DOCUMENT_ATTACH_TYPE_STICKER && currentMessageObject != null && currentMessageObject.shouldDrawWithoutBackground()) {
+            // Sticker names should share the same width as the sticker message itself.
+            return backgroundWidth;
+        }
         if (documentAttachType == DOCUMENT_ATTACH_TYPE_STICKER || documentAttachType == DOCUMENT_ATTACH_TYPE_WALLPAPER || currentMessageObject.type == MessageObject.TYPE_ROUND_VIDEO) {
             int maxWidth;
             if (AndroidUtilities.isTablet()) {
@@ -17256,6 +17260,10 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (nameLayout.getLineCount() > 0) {
                     nameWidth = nameLayoutWidth = (int) Math.ceil(nameLayout.getLineWidth(0));
                     namesOffset += getNameHeight();
+                    if (currentMessageObject != null && currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
+                        // Keep a little breathing room above the sticker so the name never touches it.
+                        namesOffset += dp(4);
+                    }
                     nameOffsetX = nameLayout.getLineLeft(0);
                 } else {
                     nameWidth = nameLayoutWidth = 0;

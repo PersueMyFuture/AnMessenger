@@ -10,7 +10,9 @@ import android.animation.Animator;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
+import android.graphics.Shader;
 import android.graphics.RectF;
 import android.graphics.drawable.ShapeDrawable;
 import android.os.Build;
@@ -153,8 +155,10 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private UpdateLayoutWrapper updateLayoutWrapper;
     private FrameLayout tabsViewWrapper;
+    private FrameLayout tabsViewBar;
     private MainTabsLayout tabsView;
     private BlurredBackgroundDrawable tabsViewBackground;
+    private Paint tabsViewShadowPaint;
     private View fadeView;
     private TextView githubUpdateBanner;
     private GithubUpdateHelper.UpdateInfo pendingUpdateInfo;
@@ -489,14 +493,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         iBlur3FactoryGlass.setSourceRootView(viewPositionWatcher, contentView);
         iBlur3FactoryGlass.setLiquidGlassEffectAllowed(true);
 
-        tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
-        tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
-        tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
-        if (OtherFeatures.isChatSharedIslandEnabled()) {
-            tabsView.setBackground(null);
-            tabsViewBackground = null;
-        } else {
+        final boolean sharedTabs = OtherFeatures.isChatSharedIslandEnabled();
+        if (!sharedTabs) {
+            tabsViewBackground = iBlur3FactoryGlass.create(tabsView, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+            tabsViewBackground.setRadius(dp(DialogsActivity.MAIN_TABS_HEIGHT / 2f));
+            tabsViewBackground.setPadding(dp(DialogsActivity.MAIN_TABS_MARGIN - 0.334f));
             tabsView.setBackground(tabsViewBackground);
+        } else {
+            tabsView.setBackground(null);
+            tabsViewShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            tabsViewShadowPaint.setShader(new LinearGradient(0, 0, 0, dp(6),
+                    0x00000000, 0x55000000, Shader.TileMode.CLAMP));
         }
 
         BlurredBackgroundDrawableViewFactory iBlur3FactoryFade = new BlurredBackgroundDrawableViewFactory(iBlur3SourceColor);
@@ -509,15 +516,29 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
         contentView.addView(fadeView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 0, Gravity.BOTTOM));
 
-        tabsViewWrapper = new FrameLayout(context);
-        if (OtherFeatures.isChatSharedIslandEnabled()) {
-            tabsViewWrapper.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundWhite));
-            tabsViewWrapper.setElevation(dp(8));
-            tabsViewWrapper.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        tabsViewWrapper = new FrameLayout(context) {
+            @Override
+            protected void dispatchDraw(Canvas canvas) {
+                if (sharedTabs && tabsViewShadowPaint != null) {
+                    canvas.drawRect(0, 0, getWidth(), dp(6), tabsViewShadowPaint);
+                }
+                super.dispatchDraw(canvas);
+            }
+        };
+        if (sharedTabs) {
+            tabsViewWrapper.setPadding(0, dp(6), 0, 0);
             fadeView.setVisibility(View.GONE);
         }
         tabsViewWrapper.setOnClickListener(v -> {});
-        tabsViewWrapper.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        tabsViewBar = new FrameLayout(context);
+        tabsViewWrapper.addView(tabsViewBar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
+        tabsViewBar.addView(tabsView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, DialogsActivity.MAIN_TABS_HEIGHT, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL));
+        if (sharedTabs) {
+            tabsViewBackground = iBlur3FactoryGlass.create(tabsViewBar, BlurredBackgroundProviderImpl.mainTabs(resourceProvider));
+            tabsViewBackground.setRadius(0);
+            tabsViewBackground.setPadding(0);
+            tabsViewBar.setBackground(tabsViewBackground);
+        }
         tabsViewWrapper.setClipToPadding(false);
         contentView.addView(tabsViewWrapper, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.BOTTOM));
 
@@ -1155,7 +1176,17 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             }
         }
 
-        tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
+        if (OtherFeatures.isChatSharedIslandEnabled()) {
+            tabsViewWrapper.setPadding(systemInsets.left, dp(6), systemInsets.right, 0);
+            if (tabsViewBar != null) {
+                tabsViewBar.setPadding(0, 0, 0, navigationBarHeight);
+            }
+        } else {
+            tabsViewWrapper.setPadding(systemInsets.left, 0, systemInsets.right, navigationBarHeight);
+            if (tabsViewBar != null) {
+                tabsViewBar.setPadding(0, 0, 0, 0);
+            }
+        }
         if (githubUpdateBanner != null) {
             final ViewGroup.MarginLayoutParams bannerLp = (ViewGroup.MarginLayoutParams) githubUpdateBanner.getLayoutParams();
             final boolean desktopBars = OtherFeatures.isChatSharedIslandEnabled();

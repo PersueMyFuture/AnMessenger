@@ -90,7 +90,11 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
     public void setInputIslandBubbleDrawable(BlurredBackgroundDrawable drawable) {
         blurredBackgroundDrawable = drawable;
         blurredBackgroundDrawable.setPadding(0);
-        blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+        if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
+            blurredBackgroundDrawable.setRadius(0);
+        } else {
+            blurredBackgroundDrawable.setRadius(dp(INPUT_BUBBLE_RADIUS));
+        }
     }
 
     public void setUnderKeyboardBackgroundDrawable(BlurredBackgroundDrawable drawable) {
@@ -286,13 +290,16 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.inset(0, 0);
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
-        blurredBackgroundDrawable.setBounds(tmpRect);
         if (drawInputBackground && org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
             final int top = tmpRect.top;
-            canvas.drawRect(0, top, getMeasuredWidth(), getMeasuredHeight(), Theme.fillingPaint(Theme.getColor(Theme.key_windowBackgroundWhite)));
+            tmpRect.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
+            tmpRect.offset(0, 0);
+            blurredBackgroundDrawable.setBounds(0, top, getMeasuredWidth(), getMeasuredHeight());
+            blurredBackgroundDrawable.draw(canvas);
             canvas.drawRect(0, top, getMeasuredWidth(), top + Math.max(1, dp(1)), Theme.fillingPaint(0x33000000));
             canvas.drawRect(0, top - dp(1), getMeasuredWidth(), top, Theme.fillingPaint(0x12000000));
         } else if (drawInputBackground) {
+            blurredBackgroundDrawable.setBounds(tmpRect);
             blurredBackgroundDrawable.draw(canvas);
         }
         if (dictationDrawer != null && drawInputBackground && !org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) { // [DICTATION] glow above the island's glass, under its content

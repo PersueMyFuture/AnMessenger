@@ -128,6 +128,13 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
     private BlurredBackgroundDrawable backgroundDrawable;
     private boolean drawBackground = true;
 
+    private boolean pressBackgroundEnabled = true;
+    public void setPressBackgroundEnabled(boolean enabled) {
+        pressBackgroundEnabled = enabled;
+        if (!enabled) {
+            setBackground(null);
+        }
+    }
     public void setDrawBackground(boolean draw) {
         if (drawBackground != draw) {
             drawBackground = draw;
@@ -188,7 +195,9 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         button.setIconColor(color);
         int rad = dp(22);
         int pressedColor = Theme.multAlpha(color, .15f);
-        ThemeBind.selectorBackground(button, Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)), null, ThemeBind.multAlpha(Theme.key_glass_defaultIcon, .15f), resourcesProvider);
+        if (button.pressBackgroundEnabled) {
+            ThemeBind.selectorBackground(button, Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)), null, ThemeBind.multAlpha(Theme.key_glass_defaultIcon, .15f), resourcesProvider);
+        }
 
         return button;
     }
@@ -211,7 +220,9 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         button.setIconColor(color);
         int rad = dp(22);
         int pressedColor = Theme.multAlpha(color, .15f);
-        ThemeBind.selectorBackground(button, Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)), null, ThemeBind.multAlpha(Theme.key_glass_defaultIcon, .15f), resourcesProvider);
+        if (button.pressBackgroundEnabled) {
+            ThemeBind.selectorBackground(button, Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)), null, ThemeBind.multAlpha(Theme.key_glass_defaultIcon, .15f), resourcesProvider);
+        }
 
         return button;
     }
@@ -229,7 +240,9 @@ public class ChatActivityBlurredRoundButton extends FrameLayout implements Facto
         }
         int rad = dp(22);
         int pressedColor = Theme.multAlpha(color, .15f);
-        if (getBackground() instanceof RippleDrawable) {
+        if (!pressBackgroundEnabled) {
+            if (getBackground() != null) setBackground(null);
+        } else if (getBackground() instanceof RippleDrawable) {
             Theme.setSelectorDrawableColor(getBackground(), pressedColor, true);
         } else {
             setBackground(Theme.createInsetRoundRectDrawable(pressedColor, rad, dp(6)));

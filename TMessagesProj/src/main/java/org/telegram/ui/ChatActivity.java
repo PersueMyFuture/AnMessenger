@@ -9498,6 +9498,7 @@ public class ChatActivity extends BaseFragment implements
     private boolean lastInAppInputVisible;
     private void checkInsets() {
         chatInputViewsContainer.checkInsets();
+        updateBottomBarSharedShift();
         updatePagedownButtonsPosition();
         updateBotforumTabsBottomMargin();
         checkUi_botMenuPosition();
@@ -50365,6 +50366,27 @@ public class ChatActivity extends BaseFragment implements
         }
     }
 
+    private float bottomBarSharedShift;
+    private float getBottomOverlaySharedShift() {
+        return OtherFeatures.isChatSharedIslandEnabled() ? windowInsetsStateHolder.getAnimatedMaxBottomInset() / 2f : 0f;
+    }
+    private void updateBottomBarSharedShift() {
+        if (bottomChannelButtonsLayout == null && bottomOverlay == null) {
+            return;
+        }
+        final float shift = getBottomOverlaySharedShift();
+        if (bottomBarSharedShift != shift) {
+            final float delta = shift - bottomBarSharedShift;
+            bottomBarSharedShift = shift;
+            if (bottomChannelButtonsLayout != null) {
+                bottomChannelButtonsLayout.setTranslationY(bottomChannelButtonsLayout.getTranslationY() + delta);
+            }
+            if (bottomOverlay != null) {
+                bottomOverlay.setTranslationY(bottomOverlay.getTranslationY() + delta);
+            }
+        }
+    }
+
     private void onBottomItemsVisibilityChanged() {
         checkBottomViewVisibility(actionsButtonsLayout, MESSAGE_ACTION_CONTAINER, true);
         checkBottomViewVisibility(chatActivityEnterView, MESSAGE_INPUT_CONTAINER, false);
@@ -50386,12 +50408,14 @@ public class ChatActivity extends BaseFragment implements
         if (searchContainer != null) {
             searchContainer.setTranslationY(dp(54) * hideFactor);
         }
+        final float bottomOverlayShift = getBottomOverlaySharedShift();
         if (bottomChannelButtonsLayout != null) {
-            bottomChannelButtonsLayout.setTranslationY(dp(54) * hideFactor);
+            bottomChannelButtonsLayout.setTranslationY(dp(54) * hideFactor + bottomOverlayShift);
         }
         if (bottomOverlay != null) {
-            bottomOverlay.setTranslationY(dp(54) * hideFactor);
+            bottomOverlay.setTranslationY(dp(54) * hideFactor + bottomOverlayShift);
         }
+        bottomBarSharedShift = bottomOverlayShift;
         if (chatInputViewsContainer != null) {
             chatInputViewsContainer.setInputBubbleAlpha((int) (255 * (1f - hideFactor)));
             chatInputViewsContainer.setInputBubbleTranslationY(dp(54) * hideFactor);

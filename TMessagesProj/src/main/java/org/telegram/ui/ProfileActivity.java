@@ -7742,7 +7742,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     }
                 };
                 showDialog(shareAlert);
-                if (usernameObj != null && !usernameObj.editable) {
+                if (usernameObj != null && !usernameObj.editable && !OtherFeatures.isHideProfileUsernames()) {
                     TLMethod_fragment_getCollectibleInfo req = new TLMethod_fragment_getCollectibleInfo();
                     TLGen_InputCollectible_inputCollectibleUsername input = new TLGen_InputCollectible_inputCollectibleUsername();
                     input.username = usernameObj.username;
@@ -7782,7 +7782,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             } else {
                 if (editRow(view, position)) return true;
 
-                if (usernameObj != null && !usernameObj.editable) {
+                if (usernameObj != null && !usernameObj.editable && !OtherFeatures.isHideProfileUsernames()) {
                     TLMethod_fragment_getCollectibleInfo req = new TLMethod_fragment_getCollectibleInfo();
                     TLGen_InputCollectible_inputCollectibleUsername input = new TLGen_InputCollectible_inputCollectibleUsername();
                     input.username = usernameObj.username;
@@ -14257,7 +14257,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             value = LocaleController.getString(R.string.Username);
                             if (username != null) {
                                 text = "@" + username;
-                                if (usernameObj != null && !usernameObj.editable) {
+                                if (usernameObj != null && !usernameObj.editable && !OtherFeatures.isHideProfileUsernames()) {
                                     text = new SpannableString(text);
                                     ((SpannableString) text).setSpan(makeUsernameLinkSpan(usernameObj), 0, text.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                                 }
@@ -14944,12 +14944,14 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (alsoUsernames == null) {
                 return fallback;
             }
+            if (OtherFeatures.isHideProfileUsernames()) {
+                return fallback;
+            }
             alsoUsernames = new ArrayList<>(alsoUsernames);
             for (int i = 0; i < alsoUsernames.size(); ++i) {
                 if (
                         !alsoUsernames.get(i).active ||
-                                originalUsername != null && originalUsername.equals(alsoUsernames.get(i).username) ||
-                                OtherFeatures.isHideProfileUsernames() && !alsoUsernames.get(i).editable
+                                originalUsername != null && originalUsername.equals(alsoUsernames.get(i).username)
                 ) {
                     alsoUsernames.remove(i--);
                 }
@@ -14989,6 +14991,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             span = new ClickableSpan() {
                 @Override
                 public void onClick(@NonNull View view) {
+                    if (OtherFeatures.isHideProfileUsernames()) {
+                        return;
+                    }
                     if (!usernameObj.editable) {
                         if (loadingSpan == this) return;
                         setLoadingSpan(this);

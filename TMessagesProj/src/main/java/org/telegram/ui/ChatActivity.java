@@ -8114,9 +8114,11 @@ public class ChatActivity extends BaseFragment implements
                 .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider))
                 .setRadius(sharedHashtagTabs ? 0 : dp(18)).setPadding(sharedHashtagTabs ? 0 : dp(7f)));
 
-            contentView.addView(hashtagSearchTabs, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, sharedHashtagTabs ? 36 : 50, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, sharedHashtagTabs ? 0 : -dp(5), 0, 0));
         }
         contentView.addView(topPanelLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
+        if (hashtagSearchTabs != null) {
+            contentView.addView(hashtagSearchTabs, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, OtherFeatures.isChatSharedIslandEnabled() ? 36 : 50, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, OtherFeatures.isChatSharedIslandEnabled() ? 0 : -dp(5), 0, 0));
+        }
 
         contentView.addView(actionBar);
 

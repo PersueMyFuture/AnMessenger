@@ -50079,12 +50079,33 @@ public class ChatActivity extends BaseFragment implements
         inputIslandHeightTarget = calculateInputIslandHeight(true);
 
         chatInputViewsContainer.setInputBubbleHeight(inputIslandHeightCurrent);
+        updateSharedBottomBarsHeight(inputIslandHeightCurrent);
         updatePagedownButtonsPosition();
         updateBotforumTabsBottomMargin();
         checkUi_botMenuPosition();
         checkUi_BlurHeight();
         checkUi_emptyContainerPosition();
         checkUi_chatListViewPaddings();
+    }
+
+    private void updateSharedBottomBarsHeight(float inputHeight) {
+        if (!OtherFeatures.isChatSharedIslandEnabled()) {
+            return;
+        }
+        final int height = Math.max(dp(44), Math.round(inputHeight));
+        setViewLayoutHeight(bottomOverlay, height);
+        setViewLayoutHeight(bottomChannelButtonsLayout, height);
+    }
+
+    private static void setViewLayoutHeight(View view, int height) {
+        if (view == null) {
+            return;
+        }
+        final ViewGroup.LayoutParams lp = view.getLayoutParams();
+        if (lp != null && lp.height != height) {
+            lp.height = height;
+            view.setLayoutParams(lp);
+        }
     }
 
     private static final Rect clipBoundsRect = new Rect();

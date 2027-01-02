@@ -49,8 +49,9 @@ class TelegramBuildAppPlugin : Plugin<Project> {
             val baseVersionCode = project.extensions.getByType(ApplicationExtension::class.java)
                 .defaultConfig.versionCode
                 ?: error("defaultConfig.versionCode is not set in ${project.path}")
+            val debugPackage = variant.buildType == "debug" || variant.applicationId.getOrElse("").endsWith(".debug")
             (variant as ApplicationVariant).outputs.forEach { output ->
-                output.versionCode.set(baseVersionCode * 10 + abiVersionCode)
+                output.versionCode.set(if (debugPackage) 1 else baseVersionCode * 10 + abiVersionCode)
                 if (telegramApp.apkName.isPresent) {
                     output.outputFileName.set(telegramApp.apkName)
                 }

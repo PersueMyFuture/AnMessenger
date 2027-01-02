@@ -82,6 +82,7 @@ import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.MessagesStorage;
 import org.telegram.messenger.NotificationCenter;
+import org.telegram.messenger.OtherFeatures;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SendMessagesHelper;
 import org.telegram.messenger.SharedConfig;
@@ -1831,6 +1832,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                         if (recentSearchObject.object instanceof TLGen_Chat && !ChatObject.canWriteToChat((TLGen_Chat) recentSearchObject.object)) {
                             arrayList.remove(i);
                             i--;
+                        } else if (recentSearchObject.object instanceof TLGen_User && isHiddenDeletedUser((TLGen_User) recentSearchObject.object)) {
+                            arrayList.remove(i);
+                            i--;
                         }
                     }
                 }
@@ -2867,6 +2871,18 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
         NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.dialogsNeedReload);
     }
 
+    private boolean isHiddenDeletedUser(long dialogId) {
+        if (!OtherFeatures.isHideForwardDeletedEnabled() || dialogId <= 0) {
+            return false;
+        }
+        TLGen_User user = MessagesController.getInstance(currentAccount).getUser(dialogId);
+        return user != null && UserObject.isDeleted(user);
+    }
+
+    private boolean isHiddenDeletedUser(TLGen_User user) {
+        return OtherFeatures.isHideForwardDeletedEnabled() && user != null && UserObject.isDeleted(user);
+    }
+
     private class ShareDialogsAdapter extends RecyclerListView.SelectionAdapter {
 
         private class MyStoryDialog extends TLGen_Dialog {
@@ -2894,8 +2910,10 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             }
             if (!MessagesController.getInstance(currentAccount).dialogsForward.isEmpty()) {
                 TLGen_Dialog dialog = MessagesController.getInstance(currentAccount).dialogsForward.get(0);
-                dialogs.add(dialog);
-                dialogsMap.put(dialog.id, dialog);
+                if (!isHiddenDeletedUser(dialog.id)) {
+                    dialogs.add(dialog);
+                    dialogsMap.put(dialog.id, dialog);
+                }
             }
             ArrayList<TLGen_Dialog> archivedDialogs = new ArrayList<>();
             ArrayList<TLGen_Dialog> allDialogs = MessagesController.getInstance(currentAccount).getAllDialogs();
@@ -2909,6 +2927,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                 }
                 if (!DialogObject.isEncryptedDialog(dialog.id)) {
                     if (DialogObject.isUserDialog(dialog.id)) {
+                        if (isHiddenDeletedUser(dialog.id)) {
+                            continue;
+                        }
                         if (dialog.folder_id == 1) {
                             archivedDialogs.add(dialog);
                         } else {
@@ -3130,6 +3151,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
             searchAdapterHelper = new SearchAdapterHelper(false) {
                 @Override
                 protected boolean filter(TLObject obj) {
+                    if (obj instanceof TLGen_User && isHiddenDeletedUser((TLGen_User) obj)) {
+                        return false;
+                    }
                     return !(obj instanceof TLGen_Chat) || ChatObject.canWriteToChat((TLGen_Chat) obj);
                 }
             };
@@ -3226,6 +3250,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                                     if (data != null) {
                                         TLGen_User user = TLGen_User.TLdeserialize(data, data.readInt32(false), false);
                                         data.reuse();
+                                        if (isHiddenDeletedUser(user)) {
+                                            break;
+                                        }
                                         DialogSearchResult dialogSearchResult = dialogsResult.get(user.id);
                                         if (user.status != null) {
                                             user.status.expires = cursor.intValue(1);
@@ -3312,6 +3339,9 @@ public class ShareAlert extends BottomSheet implements NotificationCenter.Notifi
                                 if (data != null) {
                                     TLGen_User user = TLGen_User.TLdeserialize(data, data.readInt32(false), false);
                                     data.reuse();
+                                    if (isHiddenDeletedUser(user)) {
+                                        break;
+                                    }
                                     DialogSearchResult dialogSearchResult = new DialogSearchResult();
                                     if (user.status != null) {
                                         user.status.expires = cursor.intValue(1);

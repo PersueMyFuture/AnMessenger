@@ -10584,22 +10584,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             }
         }
         if (removeFromFolderItem != null) {
-            boolean cantRemoveFromFolder = filterTabsView == null || filterTabsView.getVisibility() != View.VISIBLE || filterTabsView.currentTabIsDefault();
-            if (!cantRemoveFromFolder) {
-                try {
-                    final int dialogsCount = getDialogsArray(currentAccount, viewPages[0].dialogsAdapter.getDialogsType(), folderId, dialogsListFrozen).size();
-                    cantRemoveFromFolder = count >= dialogsCount;
-                } catch (Exception ignore) {
-                }
-            }
-            if (cantRemoveFromFolder) {
-                removeFromFolderItem.setVisibility(View.GONE);
-            } else {
-                removeFromFolderItem.setVisibility(View.VISIBLE);
-            }
+            removeFromFolderItem.setVisibility(View.GONE);
         }
         if (addToFolderItem != null) {
-            if (folderId == 1 || filterTabsView != null && getFilterTabsVisibilityFactor(false) > 0.5f && !FiltersListBottomSheet.getCanAddDialogFilters(this, selectedDialogs).isEmpty()) {
+            if (folderId == 0 && filterTabsView != null && getFilterTabsVisibilityFactor(false) > 0.5f && !FiltersListBottomSheet.getCanAddDialogFilters(this, selectedDialogs).isEmpty()) {
                 addToFolderItem.setVisibility(View.VISIBLE);
             } else {
                 addToFolderItem.setVisibility(View.GONE);

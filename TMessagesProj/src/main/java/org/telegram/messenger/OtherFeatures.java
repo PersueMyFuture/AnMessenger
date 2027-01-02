@@ -91,6 +91,7 @@ public class OtherFeatures {
     public static final String KEY_CHAT_SHARED_ISLAND = "other_chat_shared_island";
     public static final String KEY_HIDE_FORWARD_DELETED = "other_hide_forward_deleted";
     public static final String KEY_HIDE_PROFILE_USERNAMES = "other_hide_profile_usernames";
+    public static final String KEY_RICH_TOGGLE = "other_rich_toggle";
 
     private static final String DND_SUMMARY_CHANNEL = "other_dnd_summary";
     private static final int DND_SUMMARY_ID = 0x6f6e;
@@ -794,6 +795,14 @@ public class OtherFeatures {
 
     public static void setHideProfileUsernames(boolean value) {
         prefs().edit().putBoolean(KEY_HIDE_PROFILE_USERNAMES, value).apply();
+    }
+
+    public static boolean isRichToggleEnabled() {
+        return prefs().getBoolean(KEY_RICH_TOGGLE, true);
+    }
+
+    public static void setRichToggleEnabled(boolean value) {
+        prefs().edit().putBoolean(KEY_RICH_TOGGLE, value).apply();
     }
 
     public static boolean isHideForwardDeletedEnabled() {

@@ -14306,15 +14306,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         CharSequence value = LocaleController.getString(R.string.Username);
                         String username = null;
                         if (user != null && user.usernames.size() > 0) {
-                            for (int i = 0; i < user.usernames.size(); ++i) {
-                                TLGen_Username u = user.usernames.get(i);
-                                if (u != null && u.active && !TextUtils.isEmpty(u.username)) {
-                                    username = u.username;
-                                    break;
-                                }
+                            if (!TextUtils.isEmpty(user.username)) {
+                                username = user.username;
                             }
                             if (username == null) {
-                                username = user.username;
+                                for (int i = 0; i < user.usernames.size(); ++i) {
+                                    TLGen_Username u = user.usernames.get(i);
+                                    if (u != null && u.active && !TextUtils.isEmpty(u.username)) {
+                                        username = u.username;
+                                        break;
+                                    }
+                                }
                             }
                             if (username == null || TextUtils.isEmpty(username)) {
                                 text = LocaleController.getString(R.string.UsernameEmpty);

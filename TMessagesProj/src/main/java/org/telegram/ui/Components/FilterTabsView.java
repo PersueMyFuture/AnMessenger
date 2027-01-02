@@ -21,6 +21,8 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
+import android.graphics.Shader;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PorterDuff;
@@ -947,9 +949,6 @@ public class FilterTabsView extends FrameLayout {
 
             @Override
             protected void dispatchDraw(@NonNull Canvas canvas) {
-        if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled()) {
-            canvas.drawRect(0, 0, getWidth(), getHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
-        }
                 // drawSelector(canvas);
                 super.dispatchDraw(canvas);
             }
@@ -1169,6 +1168,7 @@ public class FilterTabsView extends FrameLayout {
     private UnreadOnlyBanner unreadOnlyBanner;
     private boolean unreadOnlyBannerVisible;
     private float unreadOnlyBannerProgress;
+    private Paint bottomShadowPaint;
     private ValueAnimator unreadOnlyBannerAnimator;
     private Runnable onUnreadOnlyBannerClick;
     private Runnable onUnreadOnlyBannerHeightChanged;
@@ -1690,21 +1690,37 @@ public class FilterTabsView extends FrameLayout {
         clipPath.rewind();
         clipPath.addRoundRect(dp(9), dp(9), w - dp(9), h - dp(9),
             dp(16), dp(16), Path.Direction.CW);
+        if (org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled() && h > 0) {
+            if (bottomShadowPaint == null) {
+                bottomShadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            }
+            bottomShadowPaint.setShader(new LinearGradient(0, Math.max(0, h - dp(6)), 0, h,
+                    0x00000000, 0x55000000, Shader.TileMode.CLAMP));
+        }
     }
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        final boolean sharedIsland = org.telegram.messenger.OtherFeatures.isChatSharedIslandEnabled();
+        if (sharedIsland) {
+            canvas.drawRect(0, 0, getWidth(), getHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
+        }
         canvas.save();
-        canvas.clipPath(clipPath);
+        if (!sharedIsland) {
+            canvas.clipPath(clipPath);
+        }
         super.dispatchDraw(canvas);
         if (unreadOnlyBannerProgress > 0 && unreadOnlyBanner != null) {
             final int wasAlpha = Theme.dividerPaint.getAlpha();
             Theme.dividerPaint.setAlpha((int) (wasAlpha * unreadOnlyBannerProgress));
             final float y = unreadOnlyBanner.getTop();
-            canvas.drawLine(dp(9), y, getMeasuredWidth() - dp(9), y, Theme.dividerPaint);
+            canvas.drawLine(sharedIsland ? 0 : dp(9), y, getMeasuredWidth() - (sharedIsland ? 0 : dp(9)), y, Theme.dividerPaint);
             Theme.dividerPaint.setAlpha(wasAlpha);
         }
         canvas.restore();
+        if (sharedIsland && bottomShadowPaint != null) {
+            canvas.drawRect(0, Math.max(0, getHeight() - dp(6)), getWidth(), getHeight(), bottomShadowPaint);
+        }
     }
 
     public void updateColors() {

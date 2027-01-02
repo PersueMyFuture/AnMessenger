@@ -17255,10 +17255,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 nameLayout = new StaticLayout(nameStringFinal, Theme.chat_namePaint, nameWidth + additionalWidth + dp(2), Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
                 if (nameLayout.getLineCount() > 0) {
                     nameWidth = nameLayoutWidth = (int) Math.ceil(nameLayout.getLineWidth(0));
-                    if (!messageObject.isAnyKindOfSticker() || isCompactIn()) {
-                        // compact mode names stickers above them too, like any other message
-                        namesOffset += getNameHeight();
-                    }
+                    namesOffset += getNameHeight();
                     nameOffsetX = nameLayout.getLineLeft(0);
                 } else {
                     nameWidth = nameLayoutWidth = 0;
@@ -18198,7 +18195,7 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
             return false;
         }
         if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()
-                && isChat && !isSavedPreviewChat && !isCompactIn()
+                && !isSavedPreviewChat && !isCompactIn()
                 && currentMessageObject != null && !currentMessageObject.isSponsored()
                 && !pinnedTop) {
             return true;
@@ -19665,20 +19662,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
         if ((currentNameStatusDrawable != null || currentNameEmojiStatusDrawable != null || topicButton != null && (drawTopic || transitionParams.animateDrawTopic)) && drawNameLayout && nameLayout != null && (currentPosition == null || currentPosition.minX == 0 && currentPosition.minY == 0) && !(currentMessageObject.deleted && !drawingToBitmap && currentMessagesGroup != null && currentMessagesGroup.messages.size() >= 1)) {
             int color;
             float nameX, nameY;
-            // compact mode names stickers on their own line above them (drawNamesLayout), so their status follows there
-            if (currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
-                color = getThemedColor(Theme.key_chat_stickerNameText);
-                if (currentMessageObject.isOutOwner()) {
-                    nameX = dp(28);
-                } else {
-                    nameX = backgroundDrawableLeft + transitionParams.deltaLeft + backgroundDrawableRight + dp(22);
-                }
-                if (currentNameBotVerificationId != 0) {
-                    nameX += dp(20);
-                }
-                nameY = layoutHeight - dp(38);
-                nameX -= nameOffsetX;
-            } else {
                 if (mediaBackground || currentMessageObject.isOutOwner()) {
                     nameX = backgroundDrawableLeft + transitionParams.deltaLeft + dp(isSideMenuEnabled && currentPosition != null && !currentMessageObject.isOutOwner() && currentMessagesGroup != null && !currentMessagesGroup.isDocuments ? -4 : 11) + getExtraTextX();
                 } else {
@@ -19687,7 +19670,16 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentNameBotVerificationId != 0) {
                     nameX += dp(20);
                 }
-                if (currentMessageObject.isOutOwner() && ChatObject.isChannel(currentChat)) {
+                if (currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
+                    color = getThemedColor(Theme.key_chat_stickerNameText);
+                    Theme.chat_namePaint.setColor(color);
+                    if (viaSpan1 != null || viaSpan2 != null) {
+                        int viaColor = getThemedColor(Theme.key_chat_stickerViaBotNameText);
+                        viaColor = (viaColor & 0x00ffffff) | ((int) (Color.alpha(viaColor)) << 24);
+                        if (viaSpan1 != null) viaSpan1.setColor(viaColor);
+                        if (viaSpan2 != null) viaSpan2.setColor(viaColor);
+                    }
+                } else if (currentMessageObject.isOutOwner() && ChatObject.isChannel(currentChat)) {
                     if (currentBackgroundDrawable != null && currentBackgroundDrawable.hasGradient()) {
                         color = getThemedColor(Theme.key_chat_messageTextOut);
                     } else {
@@ -20476,36 +20468,6 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
 
             int oldAlpha;
 
-            // compact mode names stickers on their own line above them, as any other message
-            if (currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
-                Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_stickerNameText));
-                if (currentMessageObject.isOutOwner()) {
-                    nameX = dp(28);
-                } else {
-                    nameX = backgroundDrawableLeft + transitionParams.deltaLeft + backgroundDrawableRight + dp(22);
-                }
-                if (currentNameBotVerificationId != 0) {
-                    nameX += dp(20);
-                }
-                nameY = layoutHeight - dp(38);
-                float alphaProgress = currentMessageObject.isOut() && (checkBoxVisible || checkBoxAnimationInProgress) ? (1.0f - checkBoxAnimationProgress) : 1.0f;
-
-                rect.set((int) nameX - dp(12), (int) nameY - dp(5), (int) nameX + dp(12) + nameWidth, (int) nameY + dp(22));
-                setServicePosition();
-                canvas.drawRoundRect(rect, dp(6), dp(6), getServicePaint(ServiceType.ACTION, alphaProgress * replyForwardAlpha));
-
-                if (viaSpan1 != null || viaSpan2 != null) {
-                    int color = getThemedColor(Theme.key_chat_stickerViaBotNameText);
-                    color = (getThemedColor(Theme.key_chat_stickerViaBotNameText) & 0x00ffffff) | ((int) (Color.alpha(color) * alphaProgress) << 24);
-                    if (viaSpan1 != null) {
-                        viaSpan1.setColor(color);
-                    }
-                    if (viaSpan2 != null) {
-                        viaSpan2.setColor(color);
-                    }
-                }
-                nameX -= nameOffsetX;
-            } else {
                 if (mediaBackground || currentMessageObject.isOutOwner()) {
                     nameX = backgroundDrawableLeft + transitionParams.deltaLeft + dp(isSideMenuEnabled && currentPosition != null && !currentMessageObject.isOutOwner() && currentMessagesGroup != null && !currentMessagesGroup.isDocuments ? -4 : 11) - nameOffsetX + getExtraTextX();
                 } else {
@@ -20514,7 +20476,15 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
                 if (currentNameBotVerificationId != 0) {
                     nameX += dp(20);
                 }
-                if (currentMessageObject.isOutOwner() && ChatObject.isChannel(currentChat)) {
+                if (currentMessageObject.shouldDrawWithoutBackground() && !isCompactIn()) {
+                    Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_stickerNameText));
+                    if (viaSpan1 != null || viaSpan2 != null) {
+                        int color = getThemedColor(Theme.key_chat_stickerViaBotNameText);
+                        color = (color & 0x00ffffff) | ((int) (Color.alpha(color)) << 24);
+                        if (viaSpan1 != null) viaSpan1.setColor(color);
+                        if (viaSpan2 != null) viaSpan2.setColor(color);
+                    }
+                } else if (currentMessageObject.isOutOwner() && ChatObject.isChannel(currentChat)) {
                     if (currentBackgroundDrawable != null && currentBackgroundDrawable.hasGradient()) {
                         Theme.chat_namePaint.setColor(getThemedColor(Theme.key_chat_messageTextOut));
                     } else {

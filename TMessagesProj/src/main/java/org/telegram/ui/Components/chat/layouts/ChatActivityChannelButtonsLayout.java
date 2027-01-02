@@ -131,7 +131,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                 colorProvider,
                 resourcesProvider,
                 buttonIcons[buttonId],
-                OtherFeatures.isChatSharedIslandEnabled() ? 40 : 48
+                40
             );
 
             button.setDrawBackground(!sharedIsland);
@@ -154,7 +154,7 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
                     onClickListeners[buttonId].onClick(v);
                 }
             });
-            addView(button, LayoutHelper.createFrame(OtherFeatures.isChatSharedIslandEnabled() ? 44 : 56, OtherFeatures.isChatSharedIslandEnabled() ? 44 : 56));
+            addView(button, LayoutHelper.createFrame(44, 44));
 
             buttonHolders[buttonId] = new ButtonHolder(button, visibilityAnimator);
             checkButtonsPositionsAndVisibility();
@@ -468,6 +468,9 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
 
     @Override
     protected void dispatchDraw(@NonNull Canvas canvas) {
+        if (!centerMenuVisible) {
+            canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
+        }
         final int accentAlpha = (int) (255 * totalVisibilityFactor * animatorCenterAccentBackground.getFloatValue());
         if (accentAlpha > 0 && !centerMenuVisible) {
             tmpRect.set(
@@ -479,10 +482,6 @@ public class ChatActivityChannelButtonsLayout extends FrameLayout implements Fac
             backgroundAccentPaint.setColor(accentColor);
             backgroundAccentPaint.setAlpha(accentAlpha);
             canvas.drawRoundRect(tmpRect, dp(19), dp(19), backgroundAccentPaint);
-        }
-
-        if (sharedIsland && !centerMenuVisible) {
-            canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), org.telegram.ui.ActionBar.Theme.fillingPaint(org.telegram.ui.ActionBar.Theme.getColor(org.telegram.ui.ActionBar.Theme.key_windowBackgroundWhite)));
         }
 
         super.dispatchDraw(canvas);

@@ -8472,10 +8472,9 @@ public class ChatActivity extends BaseFragment implements
             updateSelectedMessageReactions();
         });
         bottomViewsVisibilityController.setViewVisible(MESSAGE_ACTION_CONTAINER, false, false);
-        final boolean sharedActionsBar = OtherFeatures.isChatSharedIslandEnabled();
-        actionsButtonsLayout.setPadding(0, sharedActionsBar ? 0 : dp(56), 0, 0);
+        actionsButtonsLayout.setPadding(0, 0, 0, 0);
         actionsButtonsLayout.setClipToPadding(false);
-        chatInputBubbleContainer.addView(actionsButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, sharedActionsBar ? 56 : 106, Gravity.BOTTOM));
+        chatInputBubbleContainer.addView(actionsButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 56, Gravity.BOTTOM));
         chatActivityEnterView.setSuggestionButtonVisible(ChatObject.isMonoForum(currentChat), false);
 
         chatActivityEnterTopView = new ChatActivityEnterTopView(context) {
@@ -8819,7 +8818,7 @@ public class ChatActivity extends BaseFragment implements
             chatInputViewsContainer.setInputBubbleOffsets(l, r);
         });
 
-        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, OtherFeatures.isChatSharedIslandEnabled() ? 44 : 56, Gravity.BOTTOM, 0, 0, 0, OtherFeatures.isChatSharedIslandEnabled() ? 0 : (44 - 56) / 2));
+        chatInputBubbleContainer.addView(bottomChannelButtonsLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 44, Gravity.BOTTOM, 0, 0, 0, 0));
 
         bottomOverlayStartButton = new TextView(context) {
             CellFlickerDrawable cellFlickerDrawable;
@@ -10956,6 +10955,7 @@ public class ChatActivity extends BaseFragment implements
             }
             checkInsets();
             checkUi_topFade();
+            checkUi_topPanelPositions();
         });
 
         topicsTabs.setSideMenuBackgroundDrawable(glassBackgroundDrawableFactory.create(topicsTabs, BlurredBackgroundProviderImpl.topPanelChatActivity(themeDelegate)));
@@ -11192,9 +11192,14 @@ public class ChatActivity extends BaseFragment implements
             //
         });
 
-        final int index2 = contentView.indexOfChild(chatActivityFadeView);
+        final int index2 = contentView.indexOfChild(topPanelLayout);
         if (index2 >= 0) {
             index = index2 + 1;
+        } else {
+            final int fadeIndex = contentView.indexOfChild(chatActivityFadeView);
+            if (fadeIndex >= 0) {
+                index = fadeIndex + 1;
+            }
         }
 
         contentView.addView(topicsTabs, index, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP | Gravity.LEFT, 0, OtherFeatures.isChatSharedIslandEnabled() ? 0 : -dp(5), 0, 0));
@@ -30727,7 +30732,7 @@ public class ChatActivity extends BaseFragment implements
 
 
 
-        bottomOverlayChatText.setTextColorKey((accentTextButton && !OtherFeatures.isChatSharedIslandEnabled()) ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
+        bottomOverlayChatText.setTextColorKey(accentTextButton ? Theme.key_featuredStickers_buttonText : Theme.key_glass_defaultText);
 
         bottomChannelButtonsLayout.setCenterAccentBackground(accentTextButton, animated);
         bottomChannelButtonsLayout.updateWrappingVisible(animated);
@@ -40727,7 +40732,7 @@ public class ChatActivity extends BaseFragment implements
                     if (!pinnedTopByGroup && message.messageOwner != null && message.messageOwner.paid_message_stars > 0) {
                         pinnedTop = false;
                     }
-                    if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled() && groupedMessages == null) {
+                    if (org.telegram.messenger.OtherFeatures.isBubbleAvatarsEnabled()) {
                         pinnedTop = false;
                         pinnedBottom = false;
                     }

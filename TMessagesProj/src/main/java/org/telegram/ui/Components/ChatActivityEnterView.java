@@ -9280,6 +9280,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         final boolean show = !dictating && (richDraftActive || show_) && parentFragment != null && !parentFragment.isSecretChat() && editingMessageObject == null && MessagesController.getInstance(currentAccount).richEditorAvailable()
             && !isAgentModelBarShown(); // [AGENT-MODEL]
 
+        updateRichToggleButton();
         if (shownRichButton == show) return;
         shownRichButton = show;
         richButton.setVisibility(View.VISIBLE);
@@ -17227,8 +17228,12 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (richToggleButton == null) {
             return;
         }
-        final boolean show = parentFragment != null && !parentFragment.isSecretChat() && editingMessageObject == null
-                && MessagesController.getInstance(currentAccount).richEditorAvailable();
+        final Editable text = messageEditText == null ? null : messageEditText.getText();
+        final boolean hasText = text != null && !TextUtils.isEmpty(text.toString().trim());
+        final boolean show = org.telegram.messenger.OtherFeatures.isRichToggleEnabled()
+                && parentFragment != null && !parentFragment.isSecretChat() && editingMessageObject == null
+                && MessagesController.getInstance(currentAccount).richEditorAvailable()
+                && (richDraftActive || hasText);
         richToggleButton.setVisibility(show ? View.VISIBLE : View.GONE);
     }
 

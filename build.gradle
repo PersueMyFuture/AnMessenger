@@ -48,3 +48,16 @@ subprojects {
         }
     }
 }
+
+// 永久覆盖 debug 包 versionCode 为 1，不随上游 APP_VERSION_CODE 变更
+subprojects {
+    plugins.withId('com.android.application') {
+        androidComponents {
+            onVariants(selector().withBuildType('debug')) { variant ->
+                variant.outputs.forEach { output ->
+                    output.versionCode.set(1)
+                }
+            }
+        }
+    }
+}

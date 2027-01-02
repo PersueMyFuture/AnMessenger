@@ -53,7 +53,7 @@ import java.util.ArrayList;
  * a single owner.
  */
 public class SimpleActionBarMenuOverlay extends FrameLayout {
-    private static final float MENU_RADIUS = 22;
+    private static final float MENU_RADIUS = 12;
 
     private float glassColorsFactor = 1f;
     private PopupSwipeBackLayout swipeBackListening;

@@ -203,7 +203,6 @@ import org.telegram.messenger.VideoEditedInfo;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.messenger.camera.CameraView;
 import org.telegram.messenger.support.LongSparseIntArray;
-import org.telegram.messenger.utils.FBool;
 import org.telegram.messenger.utils.PhotoUtilities;
 import org.telegram.messenger.utils.ViewOutlineProviderImpl;
 import org.telegram.messenger.utils.tlutils.TLKeyboardHelper;
@@ -8109,12 +8108,13 @@ public class ChatActivity extends BaseFragment implements
             };
             hashtagSearchTabs.setVisibility(View.GONE);
             hashtagSearchTabs.setTabs(searchViewPager.createTabsView(true, ViewPagerFixed.SELECTOR_TYPE_BUBBLE_STYLE));
-            hashtagSearchTabs.setPadding(0, dp(7.66f), 0, dp(7.66f));
+            final boolean sharedHashtagTabs = OtherFeatures.isChatSharedIslandEnabled();
+            hashtagSearchTabs.setPadding(0, sharedHashtagTabs ? 0 : dp(7.66f), 0, sharedHashtagTabs ? 0 : dp(7.66f));
             hashtagSearchTabs.setBackground(glassBackgroundDrawableFactory.create(hashtagSearchTabs)
                 .setColorProvider(BlurredBackgroundProviderImpl.topPanelChatActivity(resourceProvider))
-                .setRadius(dp(18)).setPadding(dp(7f)));
+                .setRadius(sharedHashtagTabs ? 0 : dp(18)).setPadding(sharedHashtagTabs ? 0 : dp(7f)));
 
-            contentView.addView(hashtagSearchTabs, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, 50, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, -dp(5), 0, 0));
+            contentView.addView(hashtagSearchTabs, LayoutHelper.createFrameMarginPx(LayoutHelper.MATCH_PARENT, sharedHashtagTabs ? 36 : 50, Gravity.FILL_HORIZONTAL | Gravity.TOP, 0, sharedHashtagTabs ? 0 : -dp(5), 0, 0));
         }
         contentView.addView(topPanelLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.TOP));
 
@@ -13146,10 +13146,7 @@ public class ChatActivity extends BaseFragment implements
 
         if (topicsTabs != null) {
             topicsTabs.setSideMenuBackgroundMarginTop(ty   + getTopPanelHeightWithPadding(sharedIslandPos ? 0 : dp(7)) * getHashtagTabsShownT());
-            ty += getTopicTabsSideSize(TopicsTabsView.Position.TOP) * FBool.or(
-                FBool.not(animatorSearchResultAsListVisibility.getFloatValue()),
-                getHashtagTabsShownT()
-            );
+            ty += getTopicTabsSideSize(TopicsTabsView.Position.TOP);
         }
 
         if (topPanelLayout != null) {

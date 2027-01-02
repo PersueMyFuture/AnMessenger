@@ -17228,6 +17228,13 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (richToggleButton == null) {
             return;
         }
+        final boolean reserveAttachButton = sideButtons != null && !isCaptionNearAttach();
+        final FrameLayout.LayoutParams toggleLayout = (FrameLayout.LayoutParams) richToggleButton.getLayoutParams();
+        final int toggleRightMargin = dp(reserveAttachButton ? 88 : 44);
+        if (toggleLayout.rightMargin != toggleRightMargin) {
+            toggleLayout.rightMargin = toggleRightMargin;
+            richToggleButton.setLayoutParams(toggleLayout);
+        }
         final Editable text = messageEditText == null ? null : messageEditText.getText();
         final boolean hasText = text != null && !TextUtils.isEmpty(text.toString().trim());
         final boolean show = org.telegram.messenger.OtherFeatures.isRichToggleEnabled()
@@ -22432,6 +22439,7 @@ public class ChatActivityEnterView extends FrameLayout implements
             .setInterpolator(CubicBezierInterpolator.EASE_OUT_QUINT)
             .setDuration(320);
         attachButtonAnimator.start();
+        updateRichToggleButton();
     }
 
     private boolean isCaptionNearAttach() {
